@@ -11,10 +11,10 @@
       style="width: 320px; min-width: 220px; max-width: 1000px;"
     >
       <!-- Tree Filter / Search Bar -->
-      <div class="p-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900">
+      <div class="p-1.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900">
         <div class="input-icon relative">
           <span class="input-icon-addon">
-            <i class="ti ti-search text-slate-400"></i>
+            <i class="ti ti-search text-slate-400 fs-4"></i>
           </span>
           <input
             type="text"
@@ -24,32 +24,32 @@
             autocomplete="off"
           />
           <span class="input-icon-addon cursor-pointer d-none end-0 pe-2" id="clearTreeSearch">
-            <i class="ti ti-x text-slate-400 hover:text-slate-600 transition"></i>
+            <i class="ti ti-x text-slate-400 hover:text-slate-600 transition fs-4"></i>
           </span>
         </div>
       </div>
 
       <!-- Quick Action Toolbar for Tree -->
-      <div class="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 d-flex align-items-center justify-content-between small text-slate-500 select-none">
-        <span class="font-bold text-uppercase font-monospace text-slate-400 dark:text-slate-500" style="font-size: 0.65rem; letter-spacing: 0.08em;">
+      <div class="px-2.5 py-1 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 d-flex align-items-center justify-content-between small text-slate-500 select-none">
+        <span class="font-bold text-uppercase font-monospace text-slate-400 dark:text-slate-500" style="font-size: 0.62rem; letter-spacing: 0.08em;">
           Content Tree
         </span>
-        <div class="d-flex align-items-center gap-1">
+        <div class="d-flex align-items-center gap-0.5">
           <button
             type="button"
-            class="btn btn-sm btn-ghost-secondary p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all duration-150"
+            class="btn btn-sm btn-ghost-secondary p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all duration-150"
             id="btnCollapseAllTree"
             title="Collapse All"
           >
-            <i class="ti ti-arrows-collapse fs-3 text-slate-500"></i>
+            <i class="ti ti-arrows-collapse fs-4 text-slate-500"></i>
           </button>
           <button
             type="button"
-            class="btn btn-sm btn-ghost-secondary p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all duration-150"
+            class="btn btn-sm btn-ghost-secondary p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition-all duration-150"
             id="btnReloadTree"
             title="Reload Tree"
           >
-            <i class="ti ti-refresh fs-3 text-slate-500"></i>
+            <i class="ti ti-refresh fs-4 text-slate-500"></i>
           </button>
         </div>
       </div>
@@ -95,7 +95,7 @@
     <!-- Center Workspace Pane: Breadcrumbs + View Mode + Form/Folder View -->
     <main class="content-workspace-pane flex-fill d-flex flex-column bg-slate-50/70 dark:bg-slate-950 overflow-hidden">
       <!-- Workspace Action Bar (Breadcrumbs + Mode Toggle) -->
-      <div class="workspace-top-bar bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2 d-flex align-items-center justify-content-between gap-2 flex-wrap shadow-2xs">
+      <div class="workspace-top-bar bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-1 d-flex align-items-center justify-content-between gap-2 flex-wrap shadow-2xs">
         <!-- Breadcrumb Path Trail -->
         <nav aria-label="breadcrumb">
           <ol class="breadcrumb m-0 font-medium text-xs text-slate-500" id="workspaceBreadcrumb">
@@ -124,22 +124,22 @@
           <div class="btn-group btn-group-sm rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800" role="group" aria-label="View Mode">
             <button
               type="button"
-              class="btn btn-sm border-0 rounded-md active d-flex align-items-center gap-1.5 px-2.5 py-1 text-xs font-semibold active:scale-95 transition-all duration-150"
+              class="btn btn-sm border-0 rounded-md active d-flex align-items-center gap-1 px-2 py-0.5 text-[11px] font-semibold active:scale-95 transition-all duration-150"
               id="btnModeContent"
               data-mode="content"
               title="Content Editing Form"
             >
-              <i class="ti ti-forms"></i>
+              <i class="ti ti-forms fs-5"></i>
               <span>Content</span>
             </button>
             <button
               type="button"
-              class="btn btn-sm border-0 rounded-md d-flex align-items-center gap-1.5 px-2.5 py-1 text-xs font-semibold active:scale-95 transition-all duration-150"
+              class="btn btn-sm border-0 rounded-md d-flex align-items-center gap-1 px-2 py-0.5 text-[11px] font-semibold active:scale-95 transition-all duration-150"
               id="btnModeFolder"
               data-mode="folder"
               title="Child Items Grid"
             >
-              <i class="ti ti-layout-grid"></i>
+              <i class="ti ti-layout-grid fs-5"></i>
               <span>Folder</span>
             </button>
           </div>

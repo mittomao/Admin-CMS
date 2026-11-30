@@ -1,32 +1,32 @@
 <header class="navbar navbar-expand-lg d-print-none border-bottom sticky-top bg-body shadow-xs">
   <div class="container-xl">
     <!-- Left: Brand, Waffle App Switcher, Breadcrumb -->
-    <div class="d-flex align-items-center gap-3">
+    <div class="d-flex align-items-center gap-2">
       <!-- Brand Logo -->
       <a href="/admin/launchpad"
-        class="navbar-brand d-flex align-items-center gap-2 text-decoration-none group rounded-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30 p-1 transition-all duration-150">
+        class="navbar-brand d-flex align-items-center gap-1.5 text-decoration-none group rounded-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30 p-0.5 transition-all duration-150">
         <div
-          style="width: 28px; height: 28px; min-width: 28px; min-height: 28px; background-color: var(--sc-red); color: #ffffff; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px;"
+          style="width: 22px; height: 22px; min-width: 22px; min-height: 22px; background-color: var(--sc-red); color: #ffffff; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;"
           class="group-hover:scale-105 group-active:scale-95 transition-transform duration-150 shadow-xs">
-          <i class="ti ti-trees fs-3"></i>
+          <i class="ti ti-trees fs-5"></i>
         </div>
-        <span class="fw-bold fs-2 text-heading group-hover:text-sc-red transition-colors duration-150">Treecraft</span>
+        <span class="fw-bold fs-4 text-heading group-hover:text-sc-red transition-colors duration-150">Treecraft</span>
       </a>
 
       <!-- Direct Launchpad Link -->
       <a href="/admin/launchpad"
-        class="btn btn-sm btn-ghost-primary d-none d-sm-inline-flex align-items-center gap-1 transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 focus-visible:ring-2 focus-visible:ring-sc-red/30 focus-visible:outline-none <%= typeof activeApp !== 'undefined' && activeApp === 'launchpad' ? 'active' : '' %>"
+        class="btn btn-sm btn-ghost-primary d-none d-sm-inline-flex align-items-center gap-1 py-1 px-2 text-xs transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 focus-visible:ring-2 focus-visible:ring-sc-red/30 focus-visible:outline-none <%= typeof activeApp !== 'undefined' && activeApp === 'launchpad' ? 'active' : '' %>"
         title="Về Launchpad">
-        <i class="ti ti-layout-grid fs-2"></i>
+        <i class="ti ti-layout-grid fs-4"></i>
         <span>Launchpad</span>
       </a>
 
       <!-- Waffle Menu (App Switcher 9 Chấm) -->
       <div class="dropdown">
         <button
-          class="btn btn-sm btn-outline-secondary dropdown-toggle d-inline-flex align-items-center gap-1 transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 focus-visible:ring-2 focus-visible:ring-sc-red/30 focus-visible:outline-none"
+          class="btn btn-sm btn-outline-secondary dropdown-toggle d-inline-flex align-items-center gap-1 py-1 px-2 text-xs transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 focus-visible:ring-2 focus-visible:ring-sc-red/30 focus-visible:outline-none"
           type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Menu ứng dụng nhanh">
-          <i class="ti ti-apps fs-2"></i>
+          <i class="ti ti-apps fs-4"></i>
           <span class="d-none d-md-inline">Ứng Dụng</span>
         </button>
         <div class="dropdown-menu dropdown-menu-card p-3 shadow-lg rounded-3" style="min-width: 340px;">
@@ -122,8 +122,8 @@
       </div>
 
       <!-- Context Breadcrumb -->
-      <div class="d-none d-lg-flex align-items-center border-start ps-3 text-muted small">
-        <i class="ti ti-chevron-right me-1 fs-3"></i>
+      <div class="d-none d-lg-flex align-items-center border-start ps-2.5 text-muted text-xs">
+        <i class="ti ti-chevron-right me-1 fs-4"></i>
         <span class="fw-medium text-heading">
           <%= typeof activeApp !=='undefined' && activeApp==='content-editor' ? 'Content Editor' : (typeof activeApp
             !=='undefined' && activeApp==='template-manager' ? 'Template Manager' : (typeof activeApp !=='undefined' &&
@@ -134,17 +134,17 @@
     </div>
 
     <!-- Right: Global Search, Theme Switcher, Notifications, User Menu -->
-    <div class="navbar-nav flex-row align-items-center gap-2">
+    <div class="navbar-nav flex-row align-items-center gap-1.5">
       <!-- Global Quick Search with Ctrl+K shortcut -->
-      <div class="d-none d-md-block" style="width: 220px;">
+      <div class="d-none d-md-block" style="width: 200px;">
         <div class="input-icon">
-          <span class="input-icon-addon"><i class="ti ti-search text-muted"></i></span>
+          <span class="input-icon-addon"><i class="ti ti-search text-muted fs-4"></i></span>
           <input type="text" id="globalSearchInput"
             class="form-control form-control-sm transition-all duration-150 hover:border-slate-400 dark:hover:border-slate-600 focus:border-sc-red focus:ring-2 focus:ring-sc-red/20 focus:outline-none"
             placeholder="Tìm kiếm nhanh...">
-          <span class="input-icon-addon end-0 pe-2" style="left: auto;">
+          <span class="input-icon-addon end-0 pe-1.5" style="left: auto;">
             <kbd class="kbd kbd-sm"
-              style="font-size: 10px; padding: 2px 4px; border: 1px solid var(--tblr-border-color); border-radius: 3px; background: var(--tblr-bg-surface-secondary); color: var(--tblr-muted);">Ctrl
+              style="font-size: 9px; padding: 1px 4px; border: 1px solid var(--tblr-border-color); border-radius: 3px; background: var(--tblr-bg-surface-secondary); color: var(--tblr-muted);">Ctrl
               K</kbd>
           </span>
         </div>
@@ -152,28 +152,28 @@
 
       <!-- Environment Badge (DEC-052) -->
       <% if (typeof envBadge !== 'undefined' && envBadge) { %>
-        <span class="badge d-inline-flex align-items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full shadow-2xs"
+        <span class="badge d-inline-flex align-items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full shadow-2xs"
               style="background-color: <%= envBadge.bgHex %>; color: <%= envBadge.textHex %>; border: 1px solid <%= envBadge.borderHex %>;"
               title="Môi trường: <%= envBadge.label %> | DB: <%= typeof dbName !== 'undefined' ? dbName : 'admin_cms' %>">
-          <span style="width: 6px; height: 6px; border-radius: 50%; background-color: <%= envBadge.textHex %>; opacity: 0.9;"></span>
+          <span style="width: 5px; height: 5px; border-radius: 50%; background-color: <%= envBadge.textHex %>; opacity: 0.9;"></span>
           <span class="font-mono"><%= envBadge.label %></span>
         </span>
       <% } %>
 
       <!-- Theme Switcher (Dark / Light Mode) -->
       <a href="javascript:void(0);"
-        class="nav-link px-2 text-muted rounded-2 transition-all duration-150 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
+        class="nav-link px-1.5 text-muted rounded-2 transition-all duration-150 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
         data-theme-toggle title="Đổi giao diện Sáng / Tối">
-        <i class="ti ti-sun theme-icon-sun fs-2"></i>
-        <i class="ti ti-moon theme-icon-moon fs-2"></i>
+        <i class="ti ti-sun theme-icon-sun fs-4"></i>
+        <i class="ti ti-moon theme-icon-moon fs-4"></i>
       </a>
 
       <!-- Notifications Bell -->
       <div class="nav-item dropdown">
         <a href="javascript:void(0);"
-          class="nav-link px-2 text-muted position-relative rounded-2 transition-all duration-150 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
+          class="nav-link px-1.5 text-muted position-relative rounded-2 transition-all duration-150 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
           data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo hệ thống">
-          <i class="ti ti-bell fs-2"></i>
+          <i class="ti ti-bell fs-4"></i>
           <span
             class="badge badge-sm bg-red badge-blink position-absolute top-0 end-0 mt-1 me-1 p-1 rounded-circle"></span>
         </a>
@@ -187,20 +187,20 @@
       </div>
 
       <!-- User Profile Dropdown -->
-      <div class="nav-item dropdown ms-2">
+      <div class="nav-item dropdown ms-1">
         <a href="javascript:void(0);"
-          class="nav-link d-flex lh-1 text-reset p-1 rounded-2 transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
+          class="nav-link d-flex align-items-center lh-1 text-reset p-0.5 rounded-2 transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
           data-bs-toggle="dropdown" aria-label="Mở thực đơn người dùng">
           <span
-            class="avatar avatar-sm rounded-circle bg-primary-lt text-primary fw-bold transition-transform duration-150 hover:scale-105"
-            style="width: 32px; height: 32px; min-width: 32px; min-height: 32px;">
+            class="avatar avatar-xs rounded-circle bg-primary-lt text-primary fw-bold transition-transform duration-150 hover:scale-105"
+            style="width: 24px; height: 24px; min-width: 24px; min-height: 24px; font-size: 11px;">
             <%= typeof user !=='undefined' && user && user.fullName ? user.fullName.charAt(0).toUpperCase() : 'A' %>
           </span>
-          <div class="d-none d-xl-block ps-2">
-            <div class="fw-semibold small">
+          <div class="d-none d-xl-block ps-1.5">
+            <div class="fw-semibold" style="font-size: 12px; line-height: 1.15;">
               <%= typeof user !=='undefined' && user && user.fullName ? user.fullName : 'System Administrator' %>
             </div>
-            <div class="text-muted" style="font-size: 11px;">
+            <div class="text-muted" style="font-size: 10px; line-height: 1.1;">
               <%= typeof user !=='undefined' && user && user.roleNames && user.roleNames.length> 0 ?
                 user.roleNames.join(', ') : 'Administrator' %>
             </div>

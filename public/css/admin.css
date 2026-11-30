@@ -746,6 +746,101 @@ body.tree-resizing * {
   user-select: none !important;
 }
 
+/* ==========================================================================
+   COMPACT HEADER & RIBBON (75% HEIGHT DESKTOP IDE OPTIMIZATION)
+   ========================================================================== */
+
+/* 1. Compact Topbar Navbar (~40px) */
+header.navbar {
+  min-height: 40px !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+
+header.navbar .navbar-brand {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  font-size: 0.95rem !important;
+}
+
+header.navbar .nav-link {
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+}
+
+header.navbar #globalSearchInput {
+  height: 26px !important;
+  min-height: 26px !important;
+  font-size: 0.75rem !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+
+/* 2. Compact Ribbon Tabs & Action Groups (~96px total) */
+.ribbon-nav-tabs {
+  padding-top: 2px !important;
+  padding-bottom: 0 !important;
+}
+
+.ribbon-nav-tabs .nav-link {
+  padding: 4px 10px !important;
+  font-size: 0.7rem !important;
+  line-height: 1.2 !important;
+}
+
+.ribbon-content-panel {
+  padding: 4px 8px !important;
+}
+
+.ribbon-group {
+  padding: 4px 8px !important;
+  border-radius: 8px !important;
+}
+
+.ribbon-group-actions {
+  gap: 4px !important;
+}
+
+.ribbon-btn-large {
+  min-width: 52px !important;
+  height: 42px !important;
+  padding: 2px 5px !important;
+  font-size: 0.67rem !important;
+  line-height: 1.1 !important;
+}
+
+.ribbon-btn-large i {
+  font-size: 15px !important;
+  margin-bottom: 2px !important;
+}
+
+.ribbon-btn-small {
+  padding: 2px 6px !important;
+  font-size: 0.72rem !important;
+  line-height: 1.2 !important;
+}
+
+.ribbon-btn-small i {
+  font-size: 13px !important;
+}
+
+.ribbon-group-title {
+  margin-top: 3px !important;
+  padding-top: 2px !important;
+  font-size: 0.56rem !important;
+  line-height: 1 !important;
+}
+
+/* 3. Compact Tree Search Input */
+#contentTreePane #treeSearchInput {
+  height: 26px !important;
+  min-height: 26px !important;
+  font-size: 0.75rem !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+}
+
+
 
 
 

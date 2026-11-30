@@ -36,36 +36,34 @@
         role="tabpanel"
       >
         <% if (tab.groups && tab.groups.length > 0) { %>
-          <div class="d-flex align-items-stretch flex-wrap gap-2">
+          <div class="d-flex align-items-stretch flex-wrap gap-1.5">
             <% tab.groups.forEach((group) => { %>
-              <div class="ribbon-group d-flex flex-column justify-content-between px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs">
+              <div class="ribbon-group d-flex flex-column justify-content-between px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xs">
                 <!-- Group Actions -->
-                <div class="d-flex align-items-center gap-1.5 ribbon-group-actions">
+                <div class="d-flex align-items-center gap-1 ribbon-group-actions">
                   <% group.actions.forEach(act => { %>
                     <% if (act.size === 'large') { %>
                       <button
                         type="button"
-                        class="btn btn-outline-secondary ribbon-btn-large d-flex flex-column align-items-center justify-content-center p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100/70 dark:hover:bg-slate-800 active:scale-95 transition-all duration-150 <%= act.isDestructive ? 'hover-danger text-danger hover:border-red-300 dark:hover:border-red-800' : 'text-slate-700 dark:text-slate-200' %>"
+                        class="btn btn-outline-secondary ribbon-btn-large d-flex flex-column align-items-center justify-content-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100/70 dark:hover:bg-slate-800 active:scale-95 transition-all duration-150 <%= act.isDestructive ? 'hover-danger text-danger hover:border-red-300 dark:hover:border-red-800' : 'text-slate-700 dark:text-slate-200' %>"
                         id="<%= act.id %>"
                         data-action="<%= act.action %>"
                         data-bs-toggle="tooltip"
                         data-bs-placement="bottom"
                         title="<%= act.tooltip %>"
-                        style="min-width: 66px; height: 56px; font-size: 0.72rem;"
                       >
-                        <i class="<%= act.icon %> fs-2 mb-1 <%= act.isDestructive ? 'text-danger' : 'text-slate-600 dark:text-slate-300' %>"></i>
-                        <span class="text-truncate font-medium" style="max-width: 76px;"><%= act.title %></span>
+                        <i class="<%= act.icon %> <%= act.isDestructive ? 'text-danger' : 'text-slate-600 dark:text-slate-300' %>"></i>
+                        <span class="text-truncate font-medium" style="max-width: 68px;"><%= act.title %></span>
                       </button>
                     <% } else { %>
                       <button
                         type="button"
-                        class="btn btn-sm btn-ghost-secondary ribbon-btn-small d-flex align-items-center gap-1.5 px-2.5 py-1 rounded-md text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all duration-150"
+                        class="btn btn-sm btn-ghost-secondary ribbon-btn-small d-flex align-items-center gap-1 rounded-md text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all duration-150"
                         id="<%= act.id %>"
                         data-action="<%= act.action %>"
                         data-bs-toggle="tooltip"
                         data-bs-placement="bottom"
                         title="<%= act.tooltip %>"
-                        style="font-size: 0.78rem;"
                       >
                         <i class="<%= act.icon %> text-slate-500 dark:text-slate-400"></i>
                         <span class="font-medium"><%= act.title %></span>
@@ -74,15 +72,15 @@
                   <% }) %>
                 </div>
                 <!-- Group Footer Label -->
-                <div class="ribbon-group-title text-center text-slate-400 dark:text-slate-500 font-bold border-t border-slate-100 dark:border-slate-800/80 mt-1.5 pt-1" style="font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.6px;">
+                <div class="ribbon-group-title text-center text-slate-400 dark:text-slate-500 font-bold border-t border-slate-100 dark:border-slate-800/80" style="text-transform: uppercase; letter-spacing: 0.5px;">
                   <%= group.title %>
                 </div>
               </div>
             <% }) %>
           </div>
         <% } else { %>
-          <div class="py-2.5 px-3 text-slate-500 dark:text-slate-400 text-xs d-flex align-items-center gap-2">
-            <i class="ti ti-info-circle text-azure fs-3"></i>
+          <div class="py-1.5 px-2.5 text-slate-500 dark:text-slate-400 text-xs d-flex align-items-center gap-1.5">
+            <i class="ti ti-info-circle text-azure fs-4"></i>
             <span><%= tab.phaseNotice || 'This ribbon section is planned for upcoming CMS milestones.' %></span>
           </div>
         <% } %>
