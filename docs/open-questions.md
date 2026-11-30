@@ -904,3 +904,48 @@ Tài liệu này lưu trữ danh sách 10 câu hỏi kỹ thuật then chốt ch
   Mỗi file $\le 12.000$ ký tự, liên kết trực tiếp tới `docs/rules/`.
 - **Lựa chọn B:** Chỉ duy trì duy nhất file `AGENTS.md` tại thư mục gốc.
 - **Lý do đề xuất:** Tận dụng tính năng modular rules của Antigravity để AI agents tự động nạp ngữ cảnh chính xác mà không làm phình to file `AGENTS.md`.
+
+---
+
+## Giai đoạn NAVIGATE: Triển khai Tab NAVIGATE trong Content Editor
+
+### Câu hỏi N.1: Cấu trúc nút `Open ▾`
+- **Bối cảnh:** Nút `Open ▾` dự kiến gom các cách mở nhanh item vào một menu.
+- **Đề xuất:** **Có**, gồm đủ 3 mục: (1) "Mở item…" qua `ItemPicker`, (2) "Mở theo đường dẫn hoặc ID" (nhập `/root/...` hoặc ObjectId), và (3) danh sách "Mở gần đây" (tối đa 20 mục, riêng từng user).
+
+### Câu hỏi N.2: Hành vi `Back / Forward` khi đổi ngôn ngữ hoặc phiên bản
+- **Bối cảnh:** Người dùng đang ở item A (lang `vi`, version `1`) rồi chuyển sang lang `en` hoặc version `2`.
+- **Đề xuất:** **Không** tạo mục mới trong stack `Back / Forward` (chỉ đồng bộ URL bằng `replaceState`), để tránh làm rác lịch sử điều hướng giữa các item.
+
+### Câu hỏi N.3: Fallback của nút `Home`
+- **Bối cảnh:** Start item của site lấy từ cấu hình `siteConfig.startItemPath` (mặc định `${branding.PATHS.CONTENT}/Home`).
+- **Đề xuất:** **Có**, nếu Start item chưa tồn tại hoặc user không có quyền `read`, tự động chuyển về `${branding.PATHS.CONTENT}` (gốc nội dung) và hiển thị thông báo ngắn.
+
+### Câu hỏi N.4: Giới hạn và phạm vi của `Favorites ▾`
+- **Bối cảnh:** Dữ liệu yêu thích cá nhân của biên tập viên.
+- **Đề xuất:** **Có**, giới hạn tối đa **50** mục/người dùng, lưu theo từng `userId` (dữ liệu riêng tư), **không** tạo thành Item trên cây và **không** serialize/publish.
+
+### Câu hỏi N.5: Phạm vi của `Links ▾` và trường hợp field type chưa có hook
+- **Bối cảnh:** Một số custom field type đặc thù (như Repeater lồng nhau) có thể chưa có hook `extractReferences`.
+- **Đề xuất:** Hỗ trợ đủ cả **"Tham chiếu đến (Referrers)"** và **"Liên kết đi (Links)"** thông qua `referenceService` (ẩn item không có quyền `read`). Các field type chưa có hook sẽ được liệt kê minh bạch trong báo cáo nghiệm thu (phần chưa phủ) thay vì tự suy diễn.
+
+### Câu hỏi N.6: Phân tách Ô tìm kiếm cây và Panel `Search`
+- **Bối cảnh:** Hiện tại trên đầu cây Fancytree đã có `#treeSearchInput`.
+- **Đề xuất:** **Có**, giữ `#treeSearchInput` làm ô tìm nhanh theo tên/path; nút `Search` trên tab NAVIGATE mở Panel tìm kiếm nâng cao có bộ lọc và phân trang (không làm rời form đang soạn).
+
+### Câu hỏi N.7: Các bộ lọc của Panel `Search` làm ngay
+- **Bối cảnh:** Khảo sát Model `Item` cho thấy đã có index cho `templateId`, `ancestors`, `languages.code`, `languages.versions.workflowState`, `updatedAt`, `updatedBy`.
+- **Đề xuất:** Làm ngay tất cả **7 bộ lọc có cấu trúc** mà dữ liệu hiện có hỗ trợ tốt: (1) Từ khoá, (2) Template, (3) Vị trí (nhánh `ancestors`), (4) Ngôn ngữ, (5) Trạng thái Workflow, (6) Trạng thái Publish (đối chiếu `items_web`), (7) Người cập nhật & khoảng ngày cập nhật.
+
+### Câu hỏi N.8: Phím tắt cho các nút Navigate
+- **Bối cảnh:** Trình duyệt có sẵn phím tắt `Alt+Left` / `Alt+Right` cho Back/Forward.
+- **Đề xuất:** **Không** thêm phím tắt điều hướng ở bản đầu (ngoài `Ctrl+S` của Save và `Esc` để đóng dropdown/panel) để tránh xung đột với phím tắt gốc của trình duyệt.
+
+### Câu hỏi N.9: Hoạt động của Navigate ở chế độ `db=web`
+- **Bối cảnh:** Chế độ `db=web` dùng để biên tập viên/approver xem dữ liệu đã xuất bản (chỉ đọc).
+- **Đề xuất:** **Có**, toàn bộ các nút điều hướng và tìm kiếm (`Open`, `Back`, `Forward`, `Up`, `Subitems`, `Home`, `Favorites`, `Links`, `Search`) hoạt động đầy đủ ở chế độ `db=web`, chỉ khóa nút `Save`.
+
+### Câu hỏi N.10: Nơi lưu trữ Favorites & Recent Items
+- **Bối cảnh:** Dữ liệu `recentItems` ghi mỗi khi mở item, nếu nhúng vào `User` dễ gây contention ghi và phình document.
+- **Đề xuất:** Tạo collection riêng **`user_preferences`** (Model `UserPreference`) với index unique theo `userId` (chi tiết tại DEC-059).
+

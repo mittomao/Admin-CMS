@@ -1,0 +1,25 @@
+<!-- Favorites Manager Modal (GĐ NAVIGATE) -->
+<div class="modal modal-blur fade" id="favoritesManagerModal" tabindex="-1" aria-labelledby="favoritesManagerModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl">
+      <div class="modal-header border-b border-slate-200 dark:border-slate-800 py-2.5 px-4">
+        <h5 class="modal-title fw-bold text-sm d-flex align-items-center gap-2" id="favoritesManagerModalLabel">
+          <i class="ti ti-star-filled text-warning"></i>
+          <span>Quản lý Yêu thích (Favorites)</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body p-3">
+        <div class="text-xs text-muted mb-2">
+          Dữ liệu yêu thích lưu riêng cho tài khoản của bạn (tối đa 50 mục). Dùng nút lên/xuống để sắp xếp thứ tự.
+        </div>
+        <div id="favoritesManagerList" class="list-group list-group-flush border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+          <div class="p-3 text-center text-muted text-xs">Đang tải danh sách...</div>
+        </div>
+      </div>
+      <div class="modal-footer border-t border-slate-200 dark:border-slate-800 py-2 px-4">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>

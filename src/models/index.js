@@ -13,6 +13,7 @@ const PublishJob = require('./PublishJob');
 const AccessControl = require('./AccessControl');
 const Domain = require('./Domain');
 const Setting = require('./Setting');
+const UserPreference = require('./UserPreference');
 
 module.exports = {
   Role,
@@ -30,4 +31,5 @@ module.exports = {
   AccessControl,
   Domain,
   Setting,
+  UserPreference,
 };

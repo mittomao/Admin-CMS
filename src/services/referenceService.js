@@ -457,6 +457,357 @@ class ReferenceService {
       references,
     };
   }
+
+  /**
+   * Extract ObjectId references and Rich Text data-item-id/data-media-id from arbitrary field values
+   */
+  extractIdsFromFieldValue(val, depth = 0, outSet = new Set()) {
+    if (val === null || val === undefined || depth > 5) return outSet;
+
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (/^[a-fA-F0-9]{24}$/.test(trimmed)) {
+        outSet.add(trimmed);
+      }
+      // Match data-item-id="..." or data-media-id="..." in Rich Text HTML
+      const attrRegex = /data-(?:item|media)-id=["']([a-fA-F0-9]{24})["']/g;
+      let m;
+      while ((m = attrRegex.exec(val)) !== null) {
+        outSet.add(m[1]);
+      }
+      return outSet;
+    }
+
+    if (Array.isArray(val)) {
+      for (const entry of val) {
+        this.extractIdsFromFieldValue(entry, depth + 1, outSet);
+      }
+      return outSet;
+    }
+
+    if (typeof val === 'object') {
+      if (val._bsontype === 'ObjectId' || val._bsontype === 'ObjectID') {
+        outSet.add(val.toString());
+        return outSet;
+      }
+      const entries = val instanceof Map ? Array.from(val.entries()) : Object.entries(val);
+      for (const [, v] of entries) {
+        this.extractIdsFromFieldValue(v, depth + 1, outSet);
+      }
+    }
+
+    return outSet;
+  }
+
+  /**
+   * Collect outgoing link entries [{ targetId, group, fieldLabel }] from an item
+   */
+  collectOutgoingRawLinks(item, templateDoc = null) {
+    const rawLinks = [];
+    const seenKeys = new Set();
+
+    const pushLink = (targetId, group, fieldLabel) => {
+      if (!targetId) return;
+      const idStr = targetId.toString();
+      if (!mongoose.Types.ObjectId.isValid(idStr) || idStr === item._id.toString()) return;
+      const dedupeKey = `${idStr}:${group}:${fieldLabel}`;
+      if (seenKeys.has(dedupeKey)) return;
+      seenKeys.add(dedupeKey);
+      rawLinks.push({ targetId: idStr, group, fieldLabel });
+    };
+
+    // 1. Template reference
+    if (item.templateId) {
+      const tplId = item.templateId._id ? item.templateId._id : item.templateId;
+      pushLink(tplId, 'Template', 'Template');
+    }
+
+    // 2. Presentation (shared & final)
+    const presLayers = [
+      { key: 'shared', label: 'Shared Presentation' },
+      { key: 'final', label: 'Final Presentation' },
+    ];
+    for (const layer of presLayers) {
+      const pData = item.presentation && item.presentation[layer.key];
+      if (!pData) continue;
+      if (pData.layoutId) {
+        pushLink(pData.layoutId, 'Presentation', `${layer.label} — Layout`);
+      }
+      if (Array.isArray(pData.renderings)) {
+        for (const r of pData.renderings) {
+          if (r.renderingId) {
+            pushLink(r.renderingId, 'Presentation', `${layer.label} — Rendering`);
+          }
+          if (r.datasourceId) {
+            pushLink(r.datasourceId, 'Datasource', `${layer.label} — Datasource (${r.placeholderKey || 'default'})`);
+          }
+        }
+      }
+    }
+
+    // Build fieldId -> field label map from template if available
+    const fieldLabelMap = new Map();
+    if (templateDoc && Array.isArray(templateDoc.sections)) {
+      for (const sec of templateDoc.sections) {
+        for (const f of sec.fields || []) {
+          if (f._id) fieldLabelMap.set(f._id.toString(), f.displayName || f.name || f._id.toString());
+          if (f.name) fieldLabelMap.set(f.name, f.displayName || f.name);
+        }
+      }
+    }
+
+    // 3. Item fields, sharedFields, and language/version fields
+    const scanFieldMap = (fieldContainer, scopePrefix) => {
+      if (!fieldContainer) return;
+      const entries = fieldContainer instanceof Map
+        ? Array.from(fieldContainer.entries())
+        : Object.entries(fieldContainer);
+      for (const [fKey, fVal] of entries) {
+        const ids = this.extractIdsFromFieldValue(fVal);
+        const label = fieldLabelMap.get(fKey) || fKey;
+        for (const idStr of ids) {
+          pushLink(idStr, 'Fields', `${scopePrefix}${label}`);
+        }
+      }
+    };
+
+    scanFieldMap(item.fields, '');
+    scanFieldMap(item.sharedFields, 'Shared — ');
+    if (Array.isArray(item.languages)) {
+      for (const langEntry of item.languages) {
+        for (const ver of langEntry.versions || []) {
+          scanFieldMap(ver.fields, `[${langEntry.code} v${ver.version}] `);
+        }
+      }
+    }
+
+    return rawLinks;
+  }
+
+  /**
+   * Find outgoing links for an item, filtered by user's read ACL
+   */
+  async findOutgoingLinksForUser(user, item, db = 'master') {
+    const aclService = require('./aclService');
+    const { resolveItemIcon, getIconUrl } = require('../config/icons');
+    const Repo = db === 'web' ? PublishedItem : Item;
+
+    let templateDoc = null;
+    if (item.templateId) {
+      const tplId = item.templateId._id ? item.templateId._id : item.templateId;
+      templateDoc = await Template.findById(tplId).select('sections').lean();
+    }
+
+    const rawLinks = this.collectOutgoingRawLinks(item, templateDoc);
+    if (rawLinks.length === 0) return [];
+
+    const uniqueIds = Array.from(new Set(rawLinks.map((l) => l.targetId))).map(
+      (id) => new mongoose.Types.ObjectId(id)
+    );
+
+    const targetItems = await Repo.find({
+      _id: { $in: uniqueIds },
+      deleted: { $ne: true },
+      isDeleted: { $ne: true },
+    })
+      .select('_id name displayName path icon templateId ancestors')
+      .populate('templateId', 'name displayName icon')
+      .lean();
+
+    const readableItems = await aclService.filterReadable(user, targetItems);
+    const readableMap = new Map(readableItems.map((d) => [d._id.toString(), d]));
+
+    // Also resolve Template items if templateId isn't an Item doc
+    const missingTemplateIds = rawLinks
+      .filter((l) => l.group === 'Template' && !readableMap.has(l.targetId))
+      .map((l) => new mongoose.Types.ObjectId(l.targetId));
+
+    const templateItemMap = new Map();
+    if (missingTemplateIds.length > 0) {
+      const tpls = await Template.find({ _id: { $in: missingTemplateIds } })
+        .select('_id name displayName path icon')
+        .lean();
+      for (const t of tpls) {
+        templateItemMap.set(t._id.toString(), t);
+      }
+    }
+
+    const results = [];
+    for (const link of rawLinks) {
+      const doc = readableMap.get(link.targetId) || templateItemMap.get(link.targetId);
+      if (!doc) continue; // Hidden if deleted or user lacks read permission
+      const iconKey = doc.templateId
+        ? resolveItemIcon(doc, doc.templateId)
+        : doc.icon || 'template';
+      results.push({
+        itemId: doc._id.toString(),
+        name: doc.name,
+        displayName: doc.displayName || doc.name,
+        path: doc.path || '',
+        icon: iconKey,
+        iconUrl: getIconUrl(iconKey),
+        group: link.group,
+        fieldLabel: link.fieldLabel,
+      });
+    }
+
+    return results;
+  }
+
+  /**
+   * Find incoming referrers for an item, filtered by user's read ACL
+   */
+  async findIncomingLinksForUser(user, item, db = 'master') {
+    const aclService = require('./aclService');
+    const { resolveItemIcon, getIconUrl } = require('../config/icons');
+    const Repo = db === 'web' ? PublishedItem : Item;
+
+    // Only check direct references to this specific item (not subtree)
+    const itemIdStr = item._id.toString();
+    const rawRefs = [];
+    const seen = new Set();
+
+    const addRef = (sourceId, group, fieldLabel) => {
+      if (!sourceId) return;
+      const sId = sourceId.toString();
+      if (sId === itemIdStr || !mongoose.Types.ObjectId.isValid(sId)) return;
+      const key = `${sId}:${group}:${fieldLabel}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      rawRefs.push({ sourceId: sId, group, fieldLabel });
+    };
+
+    const objId = new mongoose.Types.ObjectId(itemIdStr);
+
+    // 1. Presentation & Datasource references in Items
+    const presDocs = await Repo.find({
+      _id: { $ne: objId },
+      deleted: { $ne: true },
+      isDeleted: { $ne: true },
+      $or: [
+        { 'presentation.shared.layoutId': objId },
+        { 'presentation.final.layoutId': objId },
+        { 'presentation.shared.renderings.renderingId': objId },
+        { 'presentation.final.renderings.renderingId': objId },
+        { 'presentation.shared.renderings.datasourceId': objId },
+        { 'presentation.final.renderings.datasourceId': objId },
+        { templateId: objId },
+      ],
+    })
+      .select('_id templateId presentation')
+      .lean();
+
+    for (const d of presDocs) {
+      if (d.templateId && d.templateId.toString() === itemIdStr) {
+        addRef(d._id, 'Template Usage', 'Template');
+      }
+      for (const layer of ['shared', 'final']) {
+        const p = d.presentation && d.presentation[layer];
+        if (!p) continue;
+        if (p.layoutId && p.layoutId.toString() === itemIdStr) {
+          addRef(d._id, 'Presentation', `${layer === 'shared' ? 'Shared' : 'Final'} Layout`);
+        }
+        for (const r of p.renderings || []) {
+          if (r.renderingId && r.renderingId.toString() === itemIdStr) {
+            addRef(d._id, 'Presentation', `${layer === 'shared' ? 'Shared' : 'Final'} Rendering`);
+          }
+          if (r.datasourceId && r.datasourceId.toString() === itemIdStr) {
+            addRef(d._id, 'Datasource', `${layer === 'shared' ? 'Shared' : 'Final'} Datasource`);
+          }
+        }
+      }
+    }
+
+    // 2. Field / RichText references (regex scan on serialized fields or targeted query)
+    // Scan items that contain the 24-char ObjectId in fields, sharedFields, or languages
+    const allItemsWithFields = await Repo.find({
+      _id: { $ne: objId },
+      deleted: { $ne: true },
+      isDeleted: { $ne: true },
+    })
+      .select('_id fields sharedFields languages')
+      .lean();
+
+    for (const candidate of allItemsWithFields) {
+      const checkMap = (fc, label) => {
+        if (!fc) return;
+        const ids = this.extractIdsFromFieldValue(fc);
+        if (ids.has(itemIdStr)) {
+          addRef(candidate._id, 'Fields', label);
+        }
+      };
+      checkMap(candidate.fields, 'Item Fields');
+      checkMap(candidate.sharedFields, 'Shared Fields');
+      for (const langEntry of candidate.languages || []) {
+        for (const ver of langEntry.versions || []) {
+          checkMap(ver.fields, `Fields [${langEntry.code} v${ver.version}]`);
+        }
+      }
+    }
+
+    if (rawRefs.length === 0) return [];
+
+    const sourceIds = Array.from(new Set(rawRefs.map((r) => r.sourceId))).map(
+      (id) => new mongoose.Types.ObjectId(id)
+    );
+    const sourceDocs = await Repo.find({
+      _id: { $in: sourceIds },
+      deleted: { $ne: true },
+      isDeleted: { $ne: true },
+    })
+      .select('_id name displayName path icon templateId ancestors')
+      .populate('templateId', 'name displayName icon')
+      .lean();
+
+    const readableSources = await aclService.filterReadable(user, sourceDocs);
+    const readableMap = new Map(readableSources.map((d) => [d._id.toString(), d]));
+
+    const results = [];
+    for (const ref of rawRefs) {
+      const doc = readableMap.get(ref.sourceId);
+      if (!doc) continue; // Hidden if unreadable
+      const iconKey = resolveItemIcon(doc, doc.templateId);
+      results.push({
+        itemId: doc._id.toString(),
+        name: doc.name,
+        displayName: doc.displayName || doc.name,
+        path: doc.path || '',
+        icon: iconKey,
+        iconUrl: getIconUrl(iconKey),
+        group: ref.group,
+        fieldLabel: ref.fieldLabel,
+      });
+    }
+
+    return results;
+  }
+
+  /**
+   * Paginated links inspector API (direction: 'in' | 'out')
+   */
+  async getLinksPaginated(user, item, direction = 'in', { db = 'master', cursor = 0, limit = 50 } = {}) {
+    const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 50);
+    const offset = Math.max(parseInt(cursor, 10) || 0, 0);
+
+    const allLinks = direction === 'out'
+      ? await this.findOutgoingLinksForUser(user, item, db)
+      : await this.findIncomingLinksForUser(user, item, db);
+
+    const sliced = allLinks.slice(offset, offset + safeLimit);
+    const hasMore = offset + safeLimit < allLinks.length;
+    const nextCursor = hasMore ? offset + safeLimit : null;
+
+    return {
+      direction,
+      totalCount: allLinks.length,
+      hasMore,
+      nextCursor,
+      items: sliced,
+      uncoveredNotes: [
+        'Các tham chiếu lồng sâu hơn 5 cấp trong JSON phức tạp hoặc tham chiếu động tính lúc runtime không được liệt kê.',
+      ],
+    };
+  }
 }
 
 const referenceService = new ReferenceService();

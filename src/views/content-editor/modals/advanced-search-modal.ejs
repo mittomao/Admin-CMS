@@ -1,0 +1,117 @@
+<!-- Advanced Structured Search Modal (GĐ NAVIGATE) -->
+<div class="modal modal-blur fade" id="advancedSearchModal" tabindex="-1" aria-labelledby="advancedSearchModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl">
+      <div class="modal-header border-b border-slate-200 dark:border-slate-800 py-2.5 px-4">
+        <h5 class="modal-title fw-bold text-sm d-flex align-items-center gap-2" id="advancedSearchModalLabel">
+          <i class="ti ti-search text-sc-red"></i>
+          <span>Tìm kiếm nâng cao (Content Search)</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body p-3">
+        <!-- Structured Filters Form -->
+        <form id="advancedSearchForm" class="card bg-slate-50/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 mb-3 rounded-lg">
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label text-xs fw-bold mb-1" for="advSearchQuery">Từ khoá (Tên / Đường dẫn)</label>
+              <input type="text" class="form-control form-control-sm" id="advSearchQuery" maxlength="100" placeholder="Nhập từ khoá tìm kiếm..." />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-xs fw-bold mb-1" for="advSearchTemplate">Template</label>
+              <select class="form-select form-select-sm" id="advSearchTemplate">
+                <option value="">-- Tất cả Template --</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-xs fw-bold mb-1">Vị trí (Nhánh cây)</label>
+              <div class="input-group input-group-sm">
+                <input type="text" class="form-control form-control-sm" id="advSearchLocationDisplay" placeholder="Toàn bộ cây (/root)" readonly />
+                <input type="hidden" id="advSearchLocationId" value="" />
+                <button type="button" class="btn btn-outline-secondary" id="btnAdvSearchPickLocation" title="Chọn nhánh">
+                  <i class="ti ti-folder-search"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="btnAdvSearchClearLocation" title="Xoá vị trí">
+                  <i class="ti ti-x"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-xs fw-bold mb-1" for="advSearchLang">Ngôn ngữ</label>
+              <select class="form-select form-select-sm" id="advSearchLang">
+                <option value="">-- Tất cả --</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-xs fw-bold mb-1" for="advSearchWorkflow">Workflow</label>
+              <select class="form-select form-select-sm" id="advSearchWorkflow">
+                <option value="">-- Tất cả --</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-xs fw-bold mb-1" for="advSearchPublish">Trạng thái Publish</label>
+              <select class="form-select form-select-sm" id="advSearchPublish">
+                <option value="all">Tất cả</option>
+                <option value="published">Đã xuất bản (Web)</option>
+                <option value="unpublished">Chưa xuất bản</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-xs fw-bold mb-1" for="advSearchUpdatedBy">Người cập nhật</label>
+              <select class="form-select form-select-sm" id="advSearchUpdatedBy">
+                <option value="">-- Tất cả --</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-xs fw-bold mb-1" for="advSearchFrom">Từ ngày</label>
+              <input type="date" class="form-control form-control-sm" id="advSearchFrom" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-xs fw-bold mb-1" for="advSearchTo">Đến ngày</label>
+              <input type="date" class="form-control form-control-sm" id="advSearchTo" />
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-2.5">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAdvSearchReset">Đặt lại</button>
+            <button type="submit" class="btn btn-sm btn-primary bg-sc-red border-0 text-white fw-bold px-3">
+              <i class="ti ti-search me-1"></i>Tìm kiếm
+            </button>
+          </div>
+        </form>
+
+        <!-- Search Results -->
+        <div id="advSearchStatus" class="text-xs text-muted mb-2"></div>
+        <div class="table-responsive border border-slate-200 dark:border-slate-800 rounded-lg">
+          <table class="table table-sm table-hover table-vcenter m-0 text-xs">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Đường dẫn</th>
+                <th>Template</th>
+                <th>Ngôn ngữ</th>
+                <th>Cập nhật</th>
+              </tr>
+            </thead>
+            <tbody id="advSearchResultsBody">
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">Nhập điều kiện và nhấn Tìm kiếm để xem kết quả.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div id="advSearchPagination" class="d-flex align-items-center justify-content-between mt-2.5 text-xs d-none">
+          <span id="advSearchPageInfo" class="text-muted"></span>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary" id="btnAdvSearchPrev">Trước</button>
+            <button type="button" class="btn btn-outline-secondary" id="btnAdvSearchNext">Sau</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-t border-slate-200 dark:border-slate-800 py-2 px-4">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>

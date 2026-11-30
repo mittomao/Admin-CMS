@@ -1,0 +1,47 @@
+<!-- Links Inspector Modal: Referrers & Outgoing Links (GĐ NAVIGATE) -->
+<div class="modal modal-blur fade" id="linksInspectorModal" tabindex="-1" aria-labelledby="linksInspectorModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl">
+      <div class="modal-header border-b border-slate-200 dark:border-slate-800 py-2.5 px-4">
+        <h5 class="modal-title fw-bold text-sm d-flex align-items-center gap-2" id="linksInspectorModalLabel">
+          <i class="ti ti-link text-primary"></i>
+          <span>Liên kết & Tham chiếu (Links)</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body p-3">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button type="button" class="nav-link active text-xs fw-bold" id="linksTabIn" data-links-dir="in" role="tab">
+              <i class="ti ti-arrow-bar-to-down me-1"></i>
+              Tham chiếu đến (Referrers)
+              <span class="badge bg-secondary-lt text-secondary ms-1" id="linksModalInCount">0</span>
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button type="button" class="nav-link text-xs fw-bold" id="linksTabOut" data-links-dir="out" role="tab">
+              <i class="ti ti-arrow-bar-up me-1"></i>
+              Liên kết đi (Links)
+              <span class="badge bg-secondary-lt text-secondary ms-1" id="linksModalOutCount">0</span>
+            </button>
+          </li>
+        </ul>
+
+        <div id="linksInspectorContent" class="space-y-3">
+          <div class="p-4 text-center text-muted text-xs">Đang tải dữ liệu liên kết...</div>
+        </div>
+
+        <div id="linksInspectorMoreWrap" class="mt-3 text-center d-none">
+          <button type="button" class="btn btn-sm btn-outline-primary" id="btnLinksLoadMore">
+            Tải thêm liên kết...
+          </button>
+        </div>
+
+        <div id="linksInspectorNotes" class="mt-3 text-[11px] text-muted border-t border-slate-100 dark:border-slate-800 pt-2 d-none"></div>
+      </div>
+      <div class="modal-footer border-t border-slate-200 dark:border-slate-800 py-2 px-4">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>

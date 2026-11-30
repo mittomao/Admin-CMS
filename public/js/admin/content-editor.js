@@ -26,12 +26,20 @@ let currentVersion = parseInt(initialUrlParams.get('version'), 10) || 1;
 let currentDb = (initialUrlParams.get('db') || window.__CURRENT_DB__ || 'master').toLowerCase().trim();
 let showPublishBadges = localStorage.getItem('sc_ce_show_publish_badges') === 'true';
 
+// Navigate Tab State (GĐ NAVIGATE / DEC-059)
+const NAV_HISTORY_KEY = 'treecraft_ce_nav_history_v1';
+const MAX_NAV_HISTORY = 50;
+let navHistory = { stack: [], index: -1 };
+let navContext = null;
+let isInternalHistoryNavigation = false;
+
 document.addEventListener('DOMContentLoaded', () => {
   window.__markFormDirty = () => {
     isFormDirty = true;
     updateDirtyState(true);
   };
   window.switchDatabase = switchDatabase;
+  window.navigateTo = navigateTo;
   initContentTree();
   initRibbonEvents();
   initWorkspaceEvents();
@@ -42,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSecurityEditorModal();
   updateRibbonStateForDb();
   initTreeResizerAndTooltips();
+  initNavigateModule();
 });
 
 // ==========================================
@@ -413,17 +422,22 @@ async function loadItemWorkspace(itemId, mode = 'content', lang = null, version 
       currentVersion = parseInt(renderedForm.getAttribute('data-version'), 10) || currentVersion;
     }
 
-    // Reflect in URL without page reload
+    currentItemId = itemId;
+
+    // Reflect in URL without polluting browser history (DEC-059)
     const urlParams = new URLSearchParams();
     urlParams.set('lang', currentLang);
     urlParams.set('version', currentVersion);
     if (currentDb === 'web') urlParams.set('db', 'web');
-    window.history.pushState(null, '', `/admin/content-editor/${itemId}?${urlParams.toString()}`);
+    window.history.replaceState(null, '', `/admin/content-editor/${itemId}?${urlParams.toString()}`);
 
     // Reset dirty state
     isFormDirty = false;
     updateDirtyState(false);
     updateRibbonStateForDb();
+
+    // Update Navigate tab history, recent items, and context
+    onWorkspaceItemLoaded(itemId);
 
     // Re-attach form events
     attachItemFormEvents();
@@ -519,6 +533,34 @@ async function handleRibbonAction(action, triggerBtn = null) {
 
     case 'sort-last':
       handleSortItem('last');
+      break;
+
+    // GĐ NAVIGATE: Core Navigation Actions (Lô 1)
+    case 'nav-back':
+      handleNavBack();
+      break;
+
+    case 'nav-forward':
+      handleNavForward();
+      break;
+
+    case 'nav-up':
+      if (navContext && navContext.canNavigateUp && navContext.parentId) {
+        navigateTo(navContext.parentId, { source: 'nav-up' });
+      }
+      break;
+
+    case 'nav-home':
+      if (navContext && navContext.homeItemId) {
+        if (navContext.isHomeFallback) {
+          showToast('Đã chuyển về gốc nội dung (Start item không khả dụng).', 'info');
+        }
+        navigateTo(navContext.homeItemId, { source: 'nav-home' });
+      }
+      break;
+
+    case 'nav-search':
+      openAdvancedSearchModal();
       break;
 
     // GĐ 4: Version & Language Ribbon Actions
@@ -691,7 +733,7 @@ function updateRibbonContext(node) {
 function updateRibbonStateForDb() {
   if (currentDb === 'web') {
     const writeActionIds = [
-      'btn-save', 'btn-insert-template', 'btn-duplicate', 'btn-copy-to',
+      'btn-save', 'btn-nav-save', 'btn-insert-template', 'btn-duplicate', 'btn-copy-to',
       'btn-move-to', 'btn-delete', 'btn-rename', 'btn-sort-subitems',
       'btn-workflow-execute', 'btn-publish-item', 'btn-unpublish-item',
       'btn-add-version', 'btn-add-language', 'btn-delete-version',
@@ -1256,6 +1298,11 @@ function updateDirtyState(dirty) {
     } else {
       indicator.classList.add('d-none');
     }
+  }
+  const navSaveBtn = document.getElementById('btn-nav-save');
+  if (navSaveBtn) {
+    const canSave = currentDb === 'master' && (navContext ? navContext.canSave : true);
+    navSaveBtn.disabled = !dirty || !canSave;
   }
 }
 
@@ -2927,4 +2974,1073 @@ window.submitUnpublishAction = submitUnpublishAction;
 window.activateNodeById = activateNodeById;
 window.activateTreeNodeById = activateNodeById;
 window.navigateToItem = navigateToItem;
+
+// ==========================================
+// GĐ NAVIGATE (Lô 1): Unified Navigation, History Stack & Context
+// ==========================================
+function loadNavHistory() {
+  try {
+    const raw = window.sessionStorage.getItem(NAV_HISTORY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.stack)) {
+        navHistory = {
+          stack: parsed.stack.slice(-MAX_NAV_HISTORY),
+          index: typeof parsed.index === 'number' ? parsed.index : parsed.stack.length - 1,
+        };
+        if (navHistory.index >= navHistory.stack.length) {
+          navHistory.index = navHistory.stack.length - 1;
+        }
+      }
+    }
+  } catch (_err) {
+    navHistory = { stack: [], index: -1 };
+  }
+}
+
+function saveNavHistory() {
+  try {
+    window.sessionStorage.setItem(NAV_HISTORY_KEY, JSON.stringify(navHistory));
+  } catch (_err) {
+    // Ignore storage quota / private mode errors
+  }
+}
+
+function pushNavHistory(itemId, db = currentDb) {
+  if (!itemId) return;
+  const cleanDb = (db || 'master').toLowerCase().trim();
+  const cur = navHistory.stack[navHistory.index];
+  if (cur && cur.itemId === itemId && cur.db === cleanDb) {
+    return;
+  }
+
+  if (navHistory.index < navHistory.stack.length - 1) {
+    navHistory.stack = navHistory.stack.slice(0, navHistory.index + 1);
+  }
+
+  navHistory.stack.push({ itemId, db: cleanDb });
+  if (navHistory.stack.length > MAX_NAV_HISTORY) {
+    navHistory.stack.shift();
+  }
+  navHistory.index = navHistory.stack.length - 1;
+  saveNavHistory();
+  updateBackForwardButtons();
+}
+
+function updateBackForwardButtons() {
+  const backBtn = document.getElementById('btn-nav-back');
+  const forwardBtn = document.getElementById('btn-nav-forward');
+  if (backBtn) {
+    backBtn.disabled = navHistory.index <= 0;
+  }
+  if (forwardBtn) {
+    forwardBtn.disabled = navHistory.index < 0 || navHistory.index >= navHistory.stack.length - 1;
+  }
+}
+
+function initNavigateModule() {
+  loadNavHistory();
+  const initialId = currentItemId || window.__INITIAL_ITEM_ID__;
+  if (initialId) {
+    if (navHistory.stack.length === 0) {
+      pushNavHistory(initialId, currentDb);
+    } else {
+      updateBackForwardButtons();
+    }
+    refreshNavigateContext(initialId);
+    recordRecentItem(initialId);
+  } else {
+    updateBackForwardButtons();
+  }
+  initNavigateDropdowns();
+  initNavigateModals();
+}
+
+function onWorkspaceItemLoaded(itemId) {
+  if (!itemId) return;
+  if (!isInternalHistoryNavigation) {
+    pushNavHistory(itemId, currentDb);
+  }
+  updateBackForwardButtons();
+  refreshNavigateContext(itemId);
+  recordRecentItem(itemId);
+}
+
+async function refreshNavigateContext(itemId) {
+  if (!itemId) return;
+  try {
+    const url = `/api/navigate/context?itemId=${encodeURIComponent(itemId)}&db=${encodeURIComponent(currentDb)}&lang=${encodeURIComponent(currentLang)}`;
+    const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const json = await res.json();
+    if (!res.ok || !json.success || !json.data) return;
+
+    navContext = json.data;
+
+    // Update Save button
+    const navSaveBtn = document.getElementById('btn-nav-save');
+    if (navSaveBtn) {
+      navSaveBtn.disabled = !isFormDirty || !navContext.canSave;
+    }
+
+    // Update Up button
+    const upBtn = document.getElementById('btn-nav-up');
+    if (upBtn) {
+      upBtn.disabled = !navContext.canNavigateUp;
+    }
+
+    // Update Subitems button & badge
+    const subitemsBtn = document.getElementById('btn-nav-subitems');
+    const subitemsBadge = document.getElementById('badge-nav-subitems');
+    if (subitemsBtn) {
+      subitemsBtn.disabled = (navContext.subitemsCount || 0) === 0;
+    }
+    if (subitemsBadge) {
+      const count = navContext.subitemsCount || 0;
+      subitemsBadge.textContent = count > 99 ? '99+' : String(count);
+      subitemsBadge.classList.toggle('d-none', count === 0);
+    }
+
+    // Update Home button
+    const homeBtn = document.getElementById('btn-nav-home');
+    if (homeBtn) {
+      homeBtn.disabled = !navContext.homeItemId;
+    }
+
+    // Update Links badge
+    const linksBadge = document.getElementById('badge-nav-links');
+    if (linksBadge) {
+      const totalLinks = (navContext.referrersCount || 0) + (navContext.linksCount || 0);
+      linksBadge.textContent = totalLinks > 99 ? '99+' : String(totalLinks);
+      linksBadge.classList.toggle('d-none', totalLinks === 0);
+    }
+  } catch (_err) {
+    // Silent fallback
+  }
+}
+
+async function recordRecentItem(itemId) {
+  if (!itemId) return;
+  try {
+    await fetch('/api/me/recent', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': getCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify({ itemId, db: currentDb }),
+    });
+  } catch (_err) {
+    // Non-blocking recent recording
+  }
+}
+
+/**
+ * Unified Navigation Function across Content Editor (DEC-059)
+ */
+async function navigateTo(itemId, options = {}) {
+  if (!itemId) return;
+  const {
+    db = currentDb,
+    lang = currentLang,
+    version = currentVersion,
+    skipHistory = false,
+    skipDirtyCheck = false,
+  } = options;
+
+  if (!skipDirtyCheck && isFormDirty) {
+    showDirtyConfirmModal(() => {
+      navigateTo(itemId, { ...options, skipDirtyCheck: true });
+    });
+    return;
+  }
+
+  if (db && db !== currentDb) {
+    currentDb = db;
+  }
+  if (lang) currentLang = lang.toLowerCase();
+  if (version) currentVersion = parseInt(version, 10) || 1;
+
+  if (skipHistory) {
+    isInternalHistoryNavigation = true;
+  }
+  try {
+    await navigateToItem(itemId, true);
+  } finally {
+    isInternalHistoryNavigation = false;
+  }
+}
+
+async function verifyItemAccessible(itemId, db) {
+  try {
+    const res = await fetch(
+      `/api/items/resolve-path?id=${encodeURIComponent(itemId)}&db=${encodeURIComponent(db || currentDb)}`,
+      { headers: { 'X-Requested-With': 'XMLHttpRequest' } }
+    );
+    return res.ok;
+  } catch (_err) {
+    return false;
+  }
+}
+
+async function handleNavBack() {
+  while (navHistory.index > 0) {
+    const nextIdx = navHistory.index - 1;
+    const entry = navHistory.stack[nextIdx];
+    const ok = await verifyItemAccessible(entry.itemId, entry.db);
+    if (ok) {
+      navHistory.index = nextIdx;
+      saveNavHistory();
+      updateBackForwardButtons();
+      await navigateTo(entry.itemId, { db: entry.db, skipHistory: true });
+      return;
+    }
+    // Remove deleted / unauthorized history item and notify briefly
+    navHistory.stack.splice(nextIdx, 1);
+    navHistory.index = nextIdx;
+    saveNavHistory();
+    showToast('Một mục trong lịch sử đã bị xóa hoặc không còn quyền truy cập.', 'warning');
+  }
+  updateBackForwardButtons();
+}
+
+async function handleNavForward() {
+  while (navHistory.index < navHistory.stack.length - 1) {
+    const nextIdx = navHistory.index + 1;
+    const entry = navHistory.stack[nextIdx];
+    const ok = await verifyItemAccessible(entry.itemId, entry.db);
+    if (ok) {
+      navHistory.index = nextIdx;
+      saveNavHistory();
+      updateBackForwardButtons();
+      await navigateTo(entry.itemId, { db: entry.db, skipHistory: true });
+      return;
+    }
+    // Remove deleted / unauthorized history item and notify briefly
+    navHistory.stack.splice(nextIdx, 1);
+    saveNavHistory();
+    showToast('Một mục trong lịch sử đã bị xóa hoặc không còn quyền truy cập.', 'warning');
+  }
+  updateBackForwardButtons();
+}
+
+// ==========================================
+// GĐ NAVIGATE (Lô 2 & Lô 3): Dropdowns & Modals
+// ==========================================
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function closeDropdownForButton(btnId) {
+  const btn = document.getElementById(btnId);
+  if (btn && window.bootstrap && window.bootstrap.Dropdown) {
+    const inst = window.bootstrap.Dropdown.getInstance(btn);
+    if (inst) inst.hide();
+  }
+}
+
+function initNavigateDropdowns() {
+  const openBtn = document.getElementById('btn-nav-open');
+  if (openBtn) {
+    openBtn.addEventListener('show.bs.dropdown', () => {
+      loadOpenDropdownMenu();
+    });
+  }
+
+  const subitemsBtn = document.getElementById('btn-nav-subitems');
+  if (subitemsBtn) {
+    subitemsBtn.addEventListener('show.bs.dropdown', () => {
+      loadSubitemsDropdownMenu();
+    });
+  }
+
+  const favoritesBtn = document.getElementById('btn-nav-favorites');
+  if (favoritesBtn) {
+    favoritesBtn.addEventListener('show.bs.dropdown', () => {
+      loadFavoritesDropdownMenu();
+    });
+  }
+
+  const linksBtn = document.getElementById('btn-nav-links');
+  if (linksBtn) {
+    linksBtn.addEventListener('show.bs.dropdown', () => {
+      loadLinksDropdownMenu();
+    });
+  }
+}
+
+// 1. Open Dropdown (ItemPicker + Path/ID Input + Recent Items)
+async function loadOpenDropdownMenu() {
+  const menu = document.getElementById('dropdown-nav-open');
+  if (!menu) return;
+
+  menu.innerHTML = `
+    <div class="p-1.5 space-y-2">
+      <button type="button" class="dropdown-item rounded d-flex align-items-center gap-2 py-1.5 px-2 fw-semibold" id="btnNavOpenPicker">
+        <i class="ti ti-folders text-primary"></i>
+        <span>Mở item... (ItemPicker)</span>
+      </button>
+      <div class="border-top border-slate-100 dark:border-slate-800 pt-1.5 px-1">
+        <label class="form-label text-[11px] fw-bold text-muted mb-1" for="navOpenPathInput">Mở theo đường dẫn hoặc ID</label>
+        <div class="input-group input-group-sm">
+          <input type="text" class="form-control form-control-sm" id="navOpenPathInput" placeholder="/root/... hoặc ObjectId" />
+          <button type="button" class="btn btn-outline-primary" id="btnNavOpenGo">Đi</button>
+        </div>
+        <div id="navOpenPathError" class="text-danger text-[11px] mt-1 d-none"></div>
+      </div>
+      <div class="border-top border-slate-100 dark:border-slate-800 pt-1.5">
+        <div class="px-2 pb-1 text-[10px] fw-bold text-uppercase text-muted">Mở gần đây</div>
+        <div id="navOpenRecentList" class="max-h-[220px] overflow-y-auto">
+          <div class="px-2 py-2 text-muted text-center">Đang tải...</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btnNavOpenPicker')?.addEventListener('click', () => {
+    closeDropdownForButton('btn-nav-open');
+    if (window.ItemPicker && typeof window.ItemPicker.open === 'function') {
+      window.ItemPicker.open({
+        title: 'Chọn Item để mở',
+        onSelect: (selected) => {
+          if (selected && (selected._id || selected.id)) {
+            navigateTo(selected._id || selected.id, { source: 'open-picker' });
+          }
+        },
+      });
+    } else {
+      showToast('ItemPicker chưa sẵn sàng.', 'warning');
+    }
+  });
+
+  const handlePathGo = async () => {
+    const input = document.getElementById('navOpenPathInput');
+    const errEl = document.getElementById('navOpenPathError');
+    const rawVal = input ? input.value.trim() : '';
+    if (!rawVal) return;
+
+    if (errEl) {
+      errEl.classList.add('d-none');
+      errEl.textContent = '';
+    }
+
+    const isObjectId = /^[a-fA-F0-9]{24}$/.test(rawVal);
+    const param = isObjectId ? `id=${encodeURIComponent(rawVal)}` : `path=${encodeURIComponent(rawVal)}`;
+    try {
+      const res = await fetch(`/api/items/resolve-path?${param}&db=${encodeURIComponent(currentDb)}`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.data) {
+        if (errEl) {
+          errEl.textContent = json.message || 'Không tìm thấy item hoặc bạn không có quyền đọc.';
+          errEl.classList.remove('d-none');
+        }
+        return;
+      }
+      const targetId = json.data._id || json.data.id;
+      closeDropdownForButton('btn-nav-open');
+      navigateTo(targetId, { source: 'open-path' });
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = 'Lỗi kết nối khi tìm item.';
+        errEl.classList.remove('d-none');
+      }
+    }
+  };
+
+  document.getElementById('btnNavOpenGo')?.addEventListener('click', handlePathGo);
+  document.getElementById('navOpenPathInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handlePathGo();
+    }
+  });
+
+  try {
+    const res = await fetch(`/api/me/recent?db=${encodeURIComponent(currentDb)}`, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const json = await res.json();
+    const listEl = document.getElementById('navOpenRecentList');
+    if (!listEl) return;
+
+    const items = json.success && Array.isArray(json.data) ? json.data : [];
+    if (items.length === 0) {
+      listEl.innerHTML = '<div class="px-2 py-2 text-muted text-center">Chưa có item mở gần đây</div>';
+      return;
+    }
+
+    listEl.innerHTML = items
+      .map(
+        (it) => `
+      <button type="button" class="dropdown-item rounded d-flex align-items-center justify-content-between gap-2 py-1 px-2 nav-recent-jump" data-item-id="${escapeHtml(it._id)}">
+        <span class="d-flex align-items-center gap-1.5 text-truncate">
+          <img src="${escapeHtml(it.iconUrl || '/img/icons/page.svg')}" alt="" class="sc-icon-img w-4 h-4" />
+          <span class="text-truncate fw-medium">${escapeHtml(it.displayName)}</span>
+        </span>
+        <span class="text-muted text-[10px] text-truncate max-w-[110px]">${escapeHtml(it.path)}</span>
+      </button>
+    `
+      )
+      .join('');
+
+    listEl.querySelectorAll('.nav-recent-jump').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-item-id');
+        closeDropdownForButton('btn-nav-open');
+        navigateTo(targetId, { source: 'open-recent' });
+      });
+    });
+  } catch (err) {
+    const listEl = document.getElementById('navOpenRecentList');
+    if (listEl) listEl.innerHTML = '<div class="px-2 py-2 text-danger text-center">Không tải được danh sách.</div>';
+  }
+}
+
+// 2. Subitems Dropdown
+async function loadSubitemsDropdownMenu() {
+  const menu = document.getElementById('dropdown-nav-subitems');
+  if (!menu) return;
+  if (!currentItemId) {
+    menu.innerHTML = '<div class="px-2 py-2 text-muted text-center">Chưa chọn item.</div>';
+    return;
+  }
+
+  menu.innerHTML = '<div class="px-2 py-2 text-muted text-center">Đang tải...</div>';
+  try {
+    const res = await fetch(
+      `/api/items/${encodeURIComponent(currentItemId)}/subitems?db=${encodeURIComponent(currentDb)}&limit=50`,
+      { headers: { 'X-Requested-With': 'XMLHttpRequest' } }
+    );
+    const json = await res.json();
+    if (!res.ok || !json.success || !json.data) {
+      menu.innerHTML = '<div class="px-2 py-2 text-danger text-center">Không thể tải mục con.</div>';
+      return;
+    }
+
+    const { items, hasMore, totalCount } = json.data;
+    if (!items || items.length === 0) {
+      menu.innerHTML = '<div class="px-2 py-2 text-muted text-center">Không có mục con</div>';
+      return;
+    }
+
+    let html = `<div class="max-h-[280px] overflow-y-auto space-y-0.5">`;
+    html += items
+      .map(
+        (it) => `
+      <button type="button" class="dropdown-item rounded d-flex align-items-center justify-content-between gap-2 py-1 px-2 nav-subitem-jump" data-item-id="${escapeHtml(it._id)}">
+        <span class="d-flex align-items-center gap-1.5 text-truncate">
+          <img src="${escapeHtml(it.iconUrl || '/img/icons/page.svg')}" alt="" class="sc-icon-img w-4 h-4" />
+          <span class="text-truncate">${escapeHtml(it.displayName)}</span>
+        </span>
+        ${it.childCount > 0 ? `<span class="badge bg-secondary-lt text-secondary text-[10px]">${it.childCount}</span>` : ''}
+      </button>
+    `
+      )
+      .join('');
+    html += '</div>';
+
+    if (hasMore) {
+      html += `
+        <div class="border-top border-slate-100 dark:border-slate-800 mt-1 pt-1">
+          <button type="button" class="dropdown-item text-center text-primary fw-semibold py-1" id="btnSubitemsExpandTree">
+            Xem thêm trong cây (${totalCount} mục)...
+          </button>
+        </div>
+      `;
+    }
+
+    menu.innerHTML = html;
+
+    menu.querySelectorAll('.nav-subitem-jump').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-item-id');
+        closeDropdownForButton('btn-nav-subitems');
+        navigateTo(id, { source: 'subitems' });
+      });
+    });
+
+    document.getElementById('btnSubitemsExpandTree')?.addEventListener('click', () => {
+      closeDropdownForButton('btn-nav-subitems');
+      const activeNode = treeInstance ? treeInstance.getNodeByKey(currentItemId) : null;
+      if (activeNode) {
+        activeNode.setExpanded(true);
+        activeNode.makeVisible();
+      }
+    });
+  } catch (err) {
+    menu.innerHTML = '<div class="px-2 py-2 text-danger text-center">Lỗi kết nối.</div>';
+  }
+}
+
+// 3. Favorites Dropdown & Manager Modal
+async function loadFavoritesDropdownMenu() {
+  const menu = document.getElementById('dropdown-nav-favorites');
+  if (!menu) return;
+  menu.innerHTML = '<div class="px-2 py-2 text-muted text-center">Đang tải...</div>';
+
+  const isFav = !!(navContext && navContext.isFavorite);
+  try {
+    const res = await fetch(`/api/me/favorites?db=${encodeURIComponent(currentDb)}`, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const json = await res.json();
+    const favs = json.success && Array.isArray(json.data) ? json.data : [];
+
+    let html = `
+      <div class="p-1 space-y-1">
+        <button type="button" class="dropdown-item rounded d-flex align-items-center gap-2 py-1.5 px-2 fw-semibold" id="btnToggleCurrentFavorite">
+          <i class="ti ${isFav ? 'ti-star-off text-danger' : 'ti-star-filled text-warning'}"></i>
+          <span>${isFav ? 'Bỏ khỏi yêu thích' : 'Thêm item này vào yêu thích'}</span>
+        </button>
+        <div class="border-top border-slate-100 dark:border-slate-800 pt-1">
+          <div class="px-2 pb-1 text-[10px] fw-bold text-uppercase text-muted">Danh sách yêu thích (${favs.length}/50)</div>
+          <div class="max-h-[220px] overflow-y-auto space-y-0.5">
+    `;
+
+    if (favs.length === 0) {
+      html += '<div class="px-2 py-2 text-muted text-center">Chưa có mục yêu thích nào</div>';
+    } else {
+      html += favs
+        .map((f) => {
+          if (!f.available) {
+            return `
+              <div class="dropdown-item rounded d-flex align-items-center justify-content-between gap-2 py-1 px-2 text-muted">
+                <span class="fst-italic text-truncate">(Không khả dụng)</span>
+                <button type="button" class="btn btn-sm btn-ghost-danger p-0 px-1 nav-fav-quick-remove" data-item-id="${escapeHtml(f.itemId)}" title="Gỡ bỏ">×</button>
+              </div>
+            `;
+          }
+          return `
+            <button type="button" class="dropdown-item rounded d-flex align-items-center justify-content-between gap-2 py-1 px-2 nav-fav-jump" data-item-id="${escapeHtml(f.itemId)}">
+              <span class="d-flex align-items-center gap-1.5 text-truncate">
+                <img src="${escapeHtml(f.iconUrl || '/img/icons/page.svg')}" alt="" class="sc-icon-img w-4 h-4" />
+                <span class="text-truncate fw-medium">${escapeHtml(f.displayName)}</span>
+              </span>
+              <span class="text-muted text-[10px] text-truncate max-w-[100px]">${escapeHtml(f.path)}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    html += `
+          </div>
+        </div>
+        <div class="border-top border-slate-100 dark:border-slate-800 pt-1">
+          <button type="button" class="dropdown-item rounded d-flex align-items-center gap-2 py-1 px-2 fw-semibold text-primary" id="btnOpenFavoritesManager">
+            <i class="ti ti-adjustments"></i>
+            <span>Quản lý yêu thích...</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    menu.innerHTML = html;
+
+    document.getElementById('btnToggleCurrentFavorite')?.addEventListener('click', async () => {
+      if (!currentItemId) return;
+      try {
+        if (isFav) {
+          await fetch(`/api/me/favorites/${encodeURIComponent(currentItemId)}`, {
+            method: 'DELETE',
+            headers: { 'X-CSRF-Token': getCsrfToken() },
+          });
+          showToast('Đã bỏ khỏi danh sách yêu thích.', 'info');
+        } else {
+          const addRes = await fetch('/api/me/favorites', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': getCsrfToken(),
+            },
+            body: JSON.stringify({ itemId: currentItemId, db: currentDb }),
+          });
+          const addJson = await addRes.json();
+          if (!addRes.ok) {
+            showToast(addJson.message || 'Không thể thêm vào yêu thích.', 'warning');
+            return;
+          }
+          showToast('Đã thêm vào danh sách yêu thích.', 'success');
+        }
+        await refreshNavigateContext(currentItemId);
+        loadFavoritesDropdownMenu();
+      } catch (err) {
+        showToast('Lỗi cập nhật yêu thích.', 'danger');
+      }
+    });
+
+    menu.querySelectorAll('.nav-fav-jump').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-item-id');
+        closeDropdownForButton('btn-nav-favorites');
+        navigateTo(id, { source: 'favorites' });
+      });
+    });
+
+    menu.querySelectorAll('.nav-fav-quick-remove').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-item-id');
+        await fetch(`/api/me/favorites/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { 'X-CSRF-Token': getCsrfToken() },
+        });
+        await refreshNavigateContext(currentItemId);
+        loadFavoritesDropdownMenu();
+      });
+    });
+
+    document.getElementById('btnOpenFavoritesManager')?.addEventListener('click', () => {
+      closeDropdownForButton('btn-nav-favorites');
+      openFavoritesManagerModal();
+    });
+  } catch (err) {
+    menu.innerHTML = '<div class="px-2 py-2 text-danger text-center">Lỗi tải danh sách yêu thích.</div>';
+  }
+}
+
+async function openFavoritesManagerModal() {
+  const modalEl = document.getElementById('favoritesManagerModal');
+  if (!modalEl || !window.bootstrap) return;
+  const modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+  modal.show();
+  await renderFavoritesManagerList();
+}
+
+async function renderFavoritesManagerList() {
+  const listEl = document.getElementById('favoritesManagerList');
+  if (!listEl) return;
+  listEl.innerHTML = '<div class="p-3 text-center text-muted text-xs">Đang tải...</div>';
+
+  try {
+    const res = await fetch(`/api/me/favorites?db=${encodeURIComponent(currentDb)}`, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const json = await res.json();
+    const favs = json.success && Array.isArray(json.data) ? json.data : [];
+
+    if (favs.length === 0) {
+      listEl.innerHTML = '<div class="p-4 text-center text-muted text-xs">Danh sách yêu thích đang trống.</div>';
+      return;
+    }
+
+    listEl.innerHTML = favs
+      .map(
+        (f, idx) => `
+      <div class="list-group-item d-flex align-items-center justify-content-between gap-2 py-2 px-3">
+        <div class="d-flex align-items-center gap-2 text-truncate">
+          <img src="${escapeHtml(f.iconUrl || '/img/icons/page.svg')}" alt="" class="sc-icon-img w-4 h-4" />
+          <div class="text-truncate">
+            <div class="fw-semibold text-xs ${f.available ? '' : 'fst-italic text-muted'}">${escapeHtml(f.displayName)}</div>
+            ${f.available ? `<div class="text-muted text-[10px] text-truncate">${escapeHtml(f.path)}</div>` : ''}
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          <button type="button" class="btn btn-sm btn-ghost-secondary p-1 btn-fav-move" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} title="Lên">
+            <i class="ti ti-arrow-up"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-ghost-secondary p-1 btn-fav-move" data-idx="${idx}" data-dir="1" ${idx === favs.length - 1 ? 'disabled' : ''} title="Xuống">
+            <i class="ti ti-arrow-down"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-ghost-danger p-1 btn-fav-del" data-item-id="${escapeHtml(f.itemId)}" title="Xoá">
+            <i class="ti ti-trash"></i>
+          </button>
+        </div>
+      </div>
+    `
+      )
+      .join('');
+
+    listEl.querySelectorAll('.btn-fav-move').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const idx = parseInt(btn.getAttribute('data-idx'), 10);
+        const dir = parseInt(btn.getAttribute('data-dir'), 10);
+        const ids = favs.map((x) => x.itemId);
+        const targetIdx = idx + dir;
+        if (targetIdx < 0 || targetIdx >= ids.length) return;
+        [ids[idx], ids[targetIdx]] = [ids[targetIdx], ids[idx]];
+
+        await fetch('/api/me/favorites/order', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': getCsrfToken(),
+          },
+          body: JSON.stringify({ orderedItemIds: ids }),
+        });
+        renderFavoritesManagerList();
+      });
+    });
+
+    listEl.querySelectorAll('.btn-fav-del').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-item-id');
+        await fetch(`/api/me/favorites/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { 'X-CSRF-Token': getCsrfToken() },
+        });
+        refreshNavigateContext(currentItemId);
+        renderFavoritesManagerList();
+      });
+    });
+  } catch (err) {
+    listEl.innerHTML = '<div class="p-3 text-center text-danger text-xs">Lỗi tải danh sách.</div>';
+  }
+}
+
+// 4. Links Dropdown & Inspector Modal
+function loadLinksDropdownMenu() {
+  const menu = document.getElementById('dropdown-nav-links');
+  if (!menu) return;
+
+  const refCount = navContext ? navContext.referrersCount || 0 : 0;
+  const outCount = navContext ? navContext.linksCount || 0 : 0;
+
+  menu.innerHTML = `
+    <div class="p-1 space-y-1">
+      <button type="button" class="dropdown-item rounded d-flex align-items-center justify-content-between gap-2 py-1.5 px-2" id="btnNavLinksIn">
+        <span class="d-flex align-items-center gap-2">
+          <i class="ti ti-arrow-bar-to-down text-primary"></i>
+          <span>Tham chiếu đến (Referrers)</span>
+        </span>
+        <span class="badge bg-primary-lt text-primary">${refCount}</span>
+      </button>
+      <button type="button" class="dropdown-item rounded d-flex align-items-center justify-content-between gap-2 py-1.5 px-2" id="btnNavLinksOut">
+        <span class="d-flex align-items-center gap-2">
+          <i class="ti ti-arrow-bar-up text-success"></i>
+          <span>Liên kết đi (Links)</span>
+        </span>
+        <span class="badge bg-success-lt text-success">${outCount}</span>
+      </button>
+    </div>
+  `;
+
+  document.getElementById('btnNavLinksIn')?.addEventListener('click', () => {
+    closeDropdownForButton('btn-nav-links');
+    openLinksInspectorModal('in');
+  });
+
+  document.getElementById('btnNavLinksOut')?.addEventListener('click', () => {
+    closeDropdownForButton('btn-nav-links');
+    openLinksInspectorModal('out');
+  });
+}
+
+let linksInspectorState = { direction: 'in', cursor: 0, items: [] };
+
+async function openLinksInspectorModal(direction = 'in') {
+  const modalEl = document.getElementById('linksInspectorModal');
+  if (!modalEl || !window.bootstrap || !currentItemId) return;
+
+  const inCountEl = document.getElementById('linksModalInCount');
+  const outCountEl = document.getElementById('linksModalOutCount');
+  if (inCountEl) inCountEl.textContent = String(navContext?.referrersCount || 0);
+  if (outCountEl) outCountEl.textContent = String(navContext?.linksCount || 0);
+
+  const modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+  modal.show();
+  await switchLinksDirection(direction);
+}
+
+async function switchLinksDirection(direction = 'in', append = false) {
+  const tabIn = document.getElementById('linksTabIn');
+  const tabOut = document.getElementById('linksTabOut');
+  if (tabIn && tabOut) {
+    tabIn.classList.toggle('active', direction === 'in');
+    tabOut.classList.toggle('active', direction === 'out');
+  }
+
+  const contentEl = document.getElementById('linksInspectorContent');
+  const moreWrap = document.getElementById('linksInspectorMoreWrap');
+  const notesEl = document.getElementById('linksInspectorNotes');
+
+  if (!append) {
+    linksInspectorState = { direction, cursor: 0, items: [] };
+    if (contentEl) contentEl.innerHTML = '<div class="p-4 text-center text-muted text-xs">Đang tải dữ liệu liên kết...</div>';
+  }
+
+  try {
+    const res = await fetch(
+      `/api/items/${encodeURIComponent(currentItemId)}/links?direction=${encodeURIComponent(direction)}&db=${encodeURIComponent(currentDb)}&cursor=${linksInspectorState.cursor}&limit=50`,
+      { headers: { 'X-Requested-With': 'XMLHttpRequest' } }
+    );
+    const json = await res.json();
+    if (!res.ok || !json.success || !json.data) {
+      if (contentEl) contentEl.innerHTML = '<div class="alert alert-danger text-xs">Không thể tải liên kết.</div>';
+      return;
+    }
+
+    const { items, hasMore, nextCursor, uncoveredNotes } = json.data;
+    linksInspectorState.items = append ? [...linksInspectorState.items, ...items] : items;
+    linksInspectorState.cursor = nextCursor || 0;
+
+    if (linksInspectorState.items.length === 0) {
+      if (contentEl) {
+        contentEl.innerHTML = `<div class="p-4 text-center text-muted text-xs">${
+          direction === 'in' ? 'Chưa có item nào tham chiếu đến mục này.' : 'Mục này chưa có liên kết đi nào.'
+        }</div>`;
+      }
+    } else {
+      // Group by group name
+      const grouped = new Map();
+      for (const it of linksInspectorState.items) {
+        const g = it.group || 'Other';
+        if (!grouped.has(g)) grouped.set(g, []);
+        grouped.get(g).push(it);
+      }
+
+      let html = '';
+      for (const [groupName, groupItems] of grouped.entries()) {
+        html += `
+          <div class="card border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+            <div class="card-header bg-slate-50 dark:bg-slate-900 py-1.5 px-3 text-xs fw-bold">
+              ${escapeHtml(groupName)} (${groupItems.length})
+            </div>
+            <div class="list-group list-group-flush">
+              ${groupItems
+                .map(
+                  (it) => `
+                <button type="button" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between gap-2 py-1.5 px-3 text-xs link-inspector-jump" data-item-id="${escapeHtml(it.itemId)}">
+                  <span class="d-flex align-items-center gap-2 text-truncate">
+                    <img src="${escapeHtml(it.iconUrl || '/img/icons/page.svg')}" alt="" class="sc-icon-img w-4 h-4" />
+                    <span class="fw-semibold text-truncate">${escapeHtml(it.displayName)}</span>
+                    <span class="text-muted text-[11px] text-truncate">${escapeHtml(it.path)}</span>
+                  </span>
+                  <span class="badge bg-secondary-lt text-secondary flex-shrink-0">${escapeHtml(it.fieldLabel)}</span>
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+      if (contentEl) contentEl.innerHTML = html;
+
+      contentEl?.querySelectorAll('.link-inspector-jump').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-item-id');
+          const modalEl = document.getElementById('linksInspectorModal');
+          window.bootstrap?.Modal?.getInstance(modalEl)?.hide();
+          navigateTo(id, { source: 'links-inspector' });
+        });
+      });
+    }
+
+    if (moreWrap) moreWrap.classList.toggle('d-none', !hasMore);
+    if (notesEl && Array.isArray(uncoveredNotes) && uncoveredNotes.length > 0) {
+      notesEl.textContent = `Ghi chú phạm vi: ${uncoveredNotes.join(' ')}`;
+      notesEl.classList.remove('d-none');
+    }
+  } catch (err) {
+    if (contentEl) contentEl.innerHTML = '<div class="alert alert-danger text-xs">Lỗi kết nối khi tải liên kết.</div>';
+  }
+}
+
+// 5. Advanced Structured Search Modal
+let advSearchPage = 1;
+let advSearchMetaLoaded = false;
+
+async function openAdvancedSearchModal() {
+  const modalEl = document.getElementById('advancedSearchModal');
+  if (!modalEl || !window.bootstrap) return;
+  const modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+  modal.show();
+
+  if (!advSearchMetaLoaded) {
+    advSearchMetaLoaded = true;
+    try {
+      const res = await fetch('/api/navigate/search-meta', { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        const tplSel = document.getElementById('advSearchTemplate');
+        const langSel = document.getElementById('advSearchLang');
+        const wfSel = document.getElementById('advSearchWorkflow');
+        const userSel = document.getElementById('advSearchUpdatedBy');
+
+        if (tplSel) {
+          json.data.templates.forEach((t) => {
+            tplSel.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(t._id)}">${escapeHtml(t.name)}</option>`);
+          });
+        }
+        if (langSel) {
+          json.data.languages.forEach((l) => {
+            langSel.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(l.code)}">${escapeHtml(l.name)} (${escapeHtml(l.code)})</option>`);
+          });
+        }
+        if (wfSel) {
+          json.data.workflowStates.forEach((w) => {
+            const val = typeof w === 'object' ? w._id : w;
+            const label = typeof w === 'object' ? w.name : w;
+            wfSel.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`);
+          });
+        }
+        if (userSel) {
+          json.data.users.forEach((u) => {
+            userSel.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(u._id)}">${escapeHtml(u.name)}</option>`);
+          });
+        }
+      }
+    } catch (err) {
+      // Ignore metadata error
+    }
+  }
+}
+
+async function runAdvancedSearch(page = 1) {
+  advSearchPage = page;
+  const tbody = document.getElementById('advSearchResultsBody');
+  const statusEl = document.getElementById('advSearchStatus');
+  const pagWrap = document.getElementById('advSearchPagination');
+  const pageInfoEl = document.getElementById('advSearchPageInfo');
+  const btnPrev = document.getElementById('btnAdvSearchPrev');
+  const btnNext = document.getElementById('btnAdvSearchNext');
+
+  if (tbody) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Đang tìm kiếm...</td></tr>';
+  }
+
+  const params = new URLSearchParams();
+  params.set('db', currentDb);
+  params.set('page', String(page));
+  params.set('limit', '20');
+
+  const q = document.getElementById('advSearchQuery')?.value.trim();
+  const templateId = document.getElementById('advSearchTemplate')?.value;
+  const locationId = document.getElementById('advSearchLocationId')?.value;
+  const lang = document.getElementById('advSearchLang')?.value;
+  const workflowState = document.getElementById('advSearchWorkflow')?.value;
+  const publishStatus = document.getElementById('advSearchPublish')?.value;
+  const updatedBy = document.getElementById('advSearchUpdatedBy')?.value;
+  const updatedFrom = document.getElementById('advSearchFrom')?.value;
+  const updatedTo = document.getElementById('advSearchTo')?.value;
+
+  if (q) params.set('q', q);
+  if (templateId) params.set('templateId', templateId);
+  if (locationId) params.set('locationId', locationId);
+  if (lang) params.set('lang', lang);
+  if (workflowState) params.set('workflowState', workflowState);
+  if (publishStatus && publishStatus !== 'all') params.set('publishStatus', publishStatus);
+  if (updatedBy) params.set('updatedBy', updatedBy);
+  if (updatedFrom) params.set('updatedFrom', updatedFrom);
+  if (updatedTo) params.set('updatedTo', updatedTo);
+
+  try {
+    const res = await fetch(`/api/search?${params.toString()}`, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success || !json.data) {
+      if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Tìm kiếm thất bại.</td></tr>';
+      return;
+    }
+
+    const { items, pagination } = json.data;
+    if (statusEl) {
+      statusEl.textContent = `Tìm thấy ${pagination.totalCount} kết quả (chế độ ${currentDb.toUpperCase()}).`;
+    }
+
+    if (!items || items.length === 0) {
+      if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Không tìm thấy item nào khớp điều kiện.</td></tr>';
+      if (pagWrap) pagWrap.classList.add('d-none');
+      return;
+    }
+
+    if (tbody) {
+      tbody.innerHTML = items
+        .map(
+          (it) => `
+        <tr class="cursor-pointer adv-search-row" data-item-id="${escapeHtml(it._id)}">
+          <td>
+            <div class="d-flex align-items-center gap-1.5">
+              <img src="${escapeHtml(it.iconUrl || '/img/icons/page.svg')}" alt="" class="sc-icon-img w-4 h-4" />
+              <span class="fw-semibold">${escapeHtml(it.displayName)}</span>
+            </div>
+          </td>
+          <td class="text-muted">${escapeHtml(it.path)}</td>
+          <td><span class="badge bg-secondary-lt text-secondary">${escapeHtml(it.templateName)}</span></td>
+          <td>${escapeHtml((it.languages || []).join(', ') || '—')}</td>
+          <td class="text-muted">${it.updatedAt ? new Date(it.updatedAt).toLocaleDateString() : '—'}</td>
+        </tr>
+      `
+        )
+        .join('');
+
+      tbody.querySelectorAll('.adv-search-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          const id = row.getAttribute('data-item-id');
+          const modalEl = document.getElementById('advancedSearchModal');
+          window.bootstrap?.Modal?.getInstance(modalEl)?.hide();
+          navigateTo(id, { source: 'advanced-search' });
+        });
+      });
+    }
+
+    if (pagWrap) pagWrap.classList.toggle('d-none', pagination.totalPages <= 1);
+    if (pageInfoEl) pageInfoEl.textContent = `Trang ${pagination.page} / ${pagination.totalPages}`;
+    if (btnPrev) btnPrev.disabled = !pagination.hasPrev;
+    if (btnNext) btnNext.disabled = !pagination.hasNext;
+  } catch (err) {
+    if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Lỗi kết nối tìm kiếm.</td></tr>';
+  }
+}
+
+function initNavigateModals() {
+  document.querySelectorAll('[data-links-dir]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      switchLinksDirection(btn.getAttribute('data-links-dir'));
+    });
+  });
+
+  document.getElementById('btnLinksLoadMore')?.addEventListener('click', () => {
+    switchLinksDirection(linksInspectorState.direction, true);
+  });
+
+  document.getElementById('advancedSearchForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runAdvancedSearch(1);
+  });
+
+  document.getElementById('btnAdvSearchReset')?.addEventListener('click', () => {
+    document.getElementById('advancedSearchForm')?.reset();
+    const locIdEl = document.getElementById('advSearchLocationId');
+    if (locIdEl) locIdEl.value = '';
+    runAdvancedSearch(1);
+  });
+
+  document.getElementById('btnAdvSearchPickLocation')?.addEventListener('click', () => {
+    if (window.ItemPicker && typeof window.ItemPicker.open === 'function') {
+      window.ItemPicker.open({
+        title: 'Chọn nhánh giới hạn tìm kiếm',
+        onSelect: (sel) => {
+          if (sel) {
+            document.getElementById('advSearchLocationId').value = sel._id || sel.id;
+            document.getElementById('advSearchLocationDisplay').value = sel.path || sel.displayName || sel.name;
+          }
+        },
+      });
+    }
+  });
+
+  document.getElementById('btnAdvSearchClearLocation')?.addEventListener('click', () => {
+    document.getElementById('advSearchLocationId').value = '';
+    document.getElementById('advSearchLocationDisplay').value = '';
+  });
+
+  document.getElementById('btnAdvSearchPrev')?.addEventListener('click', () => {
+    if (advSearchPage > 1) runAdvancedSearch(advSearchPage - 1);
+  });
+
+  document.getElementById('btnAdvSearchNext')?.addEventListener('click', () => {
+    runAdvancedSearch(advSearchPage + 1);
+  });
+}
 

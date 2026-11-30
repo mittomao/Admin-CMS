@@ -1,6 +1,7 @@
 {
   "name": "treecraft",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "coreApiVersion": "1.1.0",
   "description": "Treecraft - Hierarchical XM Content Management System",
   "main": "src/server.js",
   "scripts": {

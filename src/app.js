@@ -43,6 +43,7 @@ const apiAuditRoutes = require('./routes/api/auditRoutes');
 const adminBasicAuthRoutes = require('./routes/admin/basicAuthRoutes');
 const apiBasicAuthRoutes = require('./routes/api/basicAuthRoutes');
 const adminSerializationRoutes = require('./routes/admin/serializationRoutes');
+const apiNavigateRoutes = require('./routes/api/navigateRoutes');
 const apiSerializationRoutes = require('./routes/api/serializationRoutes');
 const adminLanguageRoutes = require('./routes/admin/languageRoutes');
 const adminBackupRoutes = require('./routes/admin/backupRoutes');
@@ -286,6 +287,7 @@ app.use('/api/audit', apiAuditRoutes);
 app.use('/api/basic-auth', apiBasicAuthRoutes);
 app.use('/api/serialization', apiSerializationRoutes);
 app.use('/api/backups', apiBackupRoutes);
+app.use('/api', apiNavigateRoutes);
 
 // 10. Public Site Renderer (100% Server-Side EJS - DEC-031 / GĐ 10)
 app.use('/', siteRoutes);
