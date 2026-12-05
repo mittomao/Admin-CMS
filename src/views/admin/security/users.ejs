@@ -394,7 +394,7 @@ document.addEventListener('DOMContentLoaded', () => {
       modalCreateUser.hide();
       window.location.reload();
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
     }
   });
 
@@ -449,7 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
       modalEditUser.hide();
       window.location.reload();
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
     }
   });
 
@@ -478,9 +478,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || 'Lỗi đặt lại mật khẩu');
       modalResetPassword.hide();
-      alert('Đã đặt lại mật khẩu thành công!');
+      window.showAdminToast('Đã đặt lại mật khẩu thành công!', 'success');
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
     }
   });
 
@@ -496,7 +496,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Bạn có chắc chắn muốn KHOÁ tài khoản "${username}"? Phiên đăng nhập đang hoạt động của người dùng sẽ bị huỷ ngay lập tức.`
         : `Mở khoá tài khoản "${username}" để người dùng có thể đăng nhập trở lại?`;
 
-      if (!confirm(confirmMsg)) return;
+      if (!(await window.showAdminConfirm(confirmMsg, { title: newDisabledState ? 'Khoá tài khoản' : 'Mở khoá tài khoản', confirmText: newDisabledState ? 'Khoá tài khoản' : 'Mở khoá' }))) return;
 
       try {
         const res = await fetch(`/api/security/users/${id}/toggle-status`, {
@@ -508,7 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!res.ok) throw new Error(json.message || 'Lỗi cập nhật trạng thái');
         window.location.reload();
       } catch (err) {
-        alert(err.message);
+        window.showAdminToast(err.message, 'error');
       }
     });
   });

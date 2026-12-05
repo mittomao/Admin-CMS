@@ -138,6 +138,88 @@ const workboxController = {
       next(err);
     }
   },
+
+  /**
+   * API: Live Notifications for Admin Topbar Bell
+   * GET /api/workbox/notifications
+   */
+  async getNotifications(req, res) {
+    try {
+      const notifications = [];
+
+      // 1. Pending items in Workbox (awaiting approval states)
+      try {
+        const canReadWorkbox = await itemService.canPerform(req.user, null, 'workbox:read');
+        if (canReadWorkbox) {
+          const summary = await workboxService.getWorkboxSummary(req.user);
+          for (const wf of summary || []) {
+            for (const st of wf.states || []) {
+              if (!st.isInitial && !st.isFinal && st.itemCount > 0) {
+                notifications.push({
+                  type: 'warning',
+                  icon: 'ti-clock-hour-4',
+                  title: `${st.itemCount} nội dung ở trạng thái "${st.displayName || st.name}"`,
+                  subtitle: wf.displayName || wf.name,
+                  url: `/admin/workbox?stateId=${st.id}`,
+                });
+              }
+            }
+          }
+        }
+      } catch (e) {
+        logger.debug(`[Notifications] Workbox check skipped: ${e.message}`);
+      }
+
+      // 2. Recent failed publish job
+      try {
+        const PublishJob = require('../../models/PublishJob');
+        const lastFailedPublish = await PublishJob.findOne({ status: 'failed' })
+          .sort({ createdAt: -1 })
+          .select('mode createdAt error')
+          .lean();
+        if (lastFailedPublish && Date.now() - new Date(lastFailedPublish.createdAt).getTime() < 24 * 60 * 60 * 1000) {
+          notifications.push({
+            type: 'danger',
+            icon: 'ti-alert-triangle',
+            title: `Tác vụ xuất bản (${lastFailedPublish.mode || 'publish'}) thất bại`,
+            subtitle: 'Kiểm tra chi tiết tại Publish Manager',
+            url: '/admin/publish',
+          });
+        }
+      } catch (e) {
+        logger.debug(`[Notifications] Publish check skipped: ${e.message}`);
+      }
+
+      // 3. Recent failed backup job
+      try {
+        const BackupJob = require('../../models/BackupJob');
+        const lastFailedBackup = await BackupJob.findOne({ status: 'failed' })
+          .sort({ createdAt: -1 })
+          .select('createdAt')
+          .lean();
+        if (lastFailedBackup && Date.now() - new Date(lastFailedBackup.createdAt).getTime() < 48 * 60 * 60 * 1000) {
+          notifications.push({
+            type: 'danger',
+            icon: 'ti-database-exclamation',
+            title: 'Bản sao lưu tự động gần nhất bị lỗi',
+            subtitle: 'Kiểm tra tại Backup & Restore',
+            url: '/admin/backups',
+          });
+        }
+      } catch (e) {
+        logger.debug(`[Notifications] Backup check skipped: ${e.message}`);
+      }
+
+      return res.json({
+        success: true,
+        count: notifications.length,
+        notifications,
+      });
+    } catch (err) {
+      logger.warn(`[Notifications] Error: ${err.message}`);
+      return res.json({ success: true, count: 0, notifications: [] });
+    }
+  },
 };
 
 module.exports = workboxController;

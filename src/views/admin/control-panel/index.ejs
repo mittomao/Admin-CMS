@@ -284,12 +284,12 @@
             </div>
           </div>
 
-          <form action="/admin/control-panel/clear-cache" method="POST" class="mt-4 pt-2 border-top border-slate-100 dark:border-slate-800 d-flex justify-content-between align-items-center">
+          <form action="/admin/control-panel/clear-cache" method="POST" class="mt-4 pt-2 border-top border-slate-100 dark:border-slate-800 d-flex justify-content-between align-items-center" data-confirm-delete="Bạn có chắc chắn muốn xoá sạch toàn bộ trang trong Render Cache?">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <div class="text-slate-400 text-xs">
               Thời gian sống mặc định (TTL): <strong><%= cacheStats.ttlSeconds %> giây</strong>
             </div>
-            <button type="submit" class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1.5 font-semibold" onclick="return confirm('Bạn có chắc chắn muốn xoá sạch toàn bộ trang trong Render Cache?');">
+            <button type="submit" class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1.5 font-semibold">
               <i class="ti ti-trash"></i>
               <span>Làm sạch Cache ngay</span>
             </button>

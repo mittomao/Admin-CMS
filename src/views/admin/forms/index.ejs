@@ -1,0 +1,129 @@
+<div class="max-w-7xl mx-auto py-3 space-y-5">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50 flex items-center justify-center text-lg shadow-2xs">
+        <i class="ti ti-mail-opened"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-slate-900 dark:text-white m-0">Hộp thư Liên hệ (Lead Inbox)</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Quản lý phản hồi từ form liên hệ trên website công khai (<code class="font-mono">POST /api/public/contact</code>)</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="/admin/forms/export.csv" class="btn btn-sm btn-outline-success rounded-lg text-xs inline-flex items-center gap-1.5 font-semibold">
+        <i class="ti ti-file-spreadsheet"></i> Xuất CSV
+      </a>
+      <a href="/admin/launchpad" class="btn btn-sm btn-outline-secondary rounded-lg text-xs inline-flex items-center gap-1.5">
+        <i class="ti ti-arrow-left"></i> Về Launchpad
+      </a>
+    </div>
+  </div>
+
+  <!-- Filter Bar & Status Tabs -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+      <a href="/admin/forms" class="px-3 py-1 rounded-lg font-semibold text-decoration-none transition <%= !query.status ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200' %>">
+        Tất cả (<%= counts.all %>)
+      </a>
+      <a href="/admin/forms?status=new" class="px-3 py-1 rounded-lg font-semibold text-decoration-none transition <%= query.status === 'new' ? 'bg-blue-600 text-white' : 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300' %>">
+        Mới (<%= counts.new %>)
+      </a>
+      <a href="/admin/forms?status=read" class="px-3 py-1 rounded-lg font-semibold text-decoration-none transition <%= query.status === 'read' ? 'bg-slate-700 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' %>">
+        Đã đọc (<%= counts.read %>)
+      </a>
+      <a href="/admin/forms?status=replied" class="px-3 py-1 rounded-lg font-semibold text-decoration-none transition <%= query.status === 'replied' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' %>">
+        Đã phản hồi (<%= counts.replied %>)
+      </a>
+    </div>
+
+    <form method="GET" action="/admin/forms" class="flex items-center gap-2">
+      <% if (query.status) { %><input type="hidden" name="status" value="<%= query.status %>"><% } %>
+      <div class="input-group input-group-sm w-64">
+        <input type="text" name="search" value="<%= query.search || '' %>" class="form-control form-control-sm text-xs" placeholder="Tìm tên, email, số điện thoại...">
+        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="ti ti-search"></i></button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Submissions Table -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-vcenter table-hover text-xs mb-0">
+        <thead class="bg-slate-50/80 dark:bg-slate-800/60 text-slate-500 uppercase text-[11px]">
+          <tr>
+            <th class="py-2.5 ps-4">Khách hàng</th>
+            <th class="py-2.5">Nội dung liên hệ</th>
+            <th class="py-2.5">Trạng thái</th>
+            <th class="py-2.5">Thời gian</th>
+            <th class="py-2.5 text-end pe-4">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          <% if (submissions.length === 0) { %>
+            <tr>
+              <td colspan="5" class="text-center py-12 text-slate-400">
+                <i class="ti ti-inbox text-3xl d-block mb-2 opacity-60"></i>
+                <div class="font-semibold text-slate-600 dark:text-slate-300">Chưa có liên hệ nào</div>
+                <div class="text-[11px] mt-1">Gắn component <code class="font-mono">components/ContactForm.ejs</code> vào trang Public Site để bắt đầu nhận liên hệ.</div>
+              </td>
+            </tr>
+          <% } else { %>
+            <% submissions.forEach(function(item) { %>
+              <tr class="<%= item.status === 'new' ? 'bg-blue-50/30 dark:bg-blue-950/10' : '' %>">
+                <td class="ps-4 py-3 align-top" style="min-width: 200px;">
+                  <div class="font-bold text-slate-900 dark:text-white"><%= item.name %></div>
+                  <div class="text-blue-600 dark:text-blue-400"><a href="mailto:<%= item.email %>"><%= item.email %></a></div>
+                  <% if (item.phone) { %><div class="text-slate-500 font-mono text-[11px]"><%= item.phone %></div><% } %>
+                </td>
+                <td class="py-3 align-top max-w-md">
+                  <% if (item.subject) { %><div class="font-semibold text-slate-800 dark:text-slate-200 mb-0.5"><%= item.subject %></div><% } %>
+                  <div class="text-slate-600 dark:text-slate-300 whitespace-pre-line break-words"><%= item.message %></div>
+                  <div class="text-[10px] text-slate-400 font-mono mt-1">Trang gửi: <%= item.pageUrl || '/' %></div>
+                </td>
+                <td class="py-3 align-top">
+                  <% if (item.status === 'new') { %>
+                    <span class="badge bg-blue-100 text-blue-800 border border-blue-200">Mới</span>
+                  <% } else if (item.status === 'replied') { %>
+                    <span class="badge bg-emerald-100 text-emerald-800 border border-emerald-200">Đã phản hồi</span>
+                  <% } else if (item.status === 'archived') { %>
+                    <span class="badge bg-slate-100 text-slate-600">Lưu trữ</span>
+                  <% } else { %>
+                    <span class="badge bg-slate-100 text-slate-700 border border-slate-200">Đã đọc</span>
+                  <% } %>
+                </td>
+                <td class="py-3 align-top font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                  <%= item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : '-' %>
+                </td>
+                <td class="py-3 align-top text-end pe-4 whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1">
+                    <% if (item.status !== 'replied') { %>
+                      <form action="/admin/forms/<%= item._id %>/status" method="POST" class="m-0">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="status" value="replied">
+                        <button type="submit" class="btn btn-sm btn-outline-success rounded-lg text-[11px] px-2 py-0.5" title="Đánh dấu đã phản hồi">
+                          <i class="ti ti-check"></i> Đã phản hồi
+                        </button>
+                      </form>
+                    <% } %>
+                    <% if (item.status === 'new') { %>
+                      <form action="/admin/forms/<%= item._id %>/status" method="POST" class="m-0">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="status" value="read">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-lg text-[11px] px-2 py-0.5" title="Đánh dấu đã đọc">Đã đọc</button>
+                      </form>
+                    <% } %>
+                    <form action="/admin/forms/<%= item._id %>/delete" method="POST" class="m-0" data-confirm-delete="Bạn có chắc chắn muốn xóa liên hệ của <%= item.name %>?">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <button type="submit" class="btn btn-sm btn-outline-danger rounded-lg text-[11px] px-2 py-0.5" title="Xóa liên hệ" aria-label="Xóa liên hệ"><i class="ti ti-trash"></i></button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

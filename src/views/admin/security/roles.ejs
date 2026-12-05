@@ -298,7 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
       modalCreateRole.hide();
       window.location.reload();
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
     }
   });
 
@@ -368,7 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
       modalEditRole.hide();
       window.location.reload();
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
     }
   });
 
@@ -378,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const id = btn.getAttribute('data-id');
       const name = btn.getAttribute('data-name');
 
-      if (!confirm(`Bạn có chắc chắn muốn xoá vai trò "${name}"? Các quy tắc phân quyền liên kết với vai trò này sẽ bị gỡ bỏ.`)) {
+      if (!(await window.showAdminConfirm(`Bạn có chắc chắn muốn xoá vai trò "${name}"? Các quy tắc phân quyền liên kết với vai trò này sẽ bị gỡ bỏ.`, { title: 'Xoá vai trò', confirmText: 'Xoá vai trò' }))) {
         return;
       }
 
@@ -391,7 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!res.ok) throw new Error(json.message || 'Lỗi xoá vai trò');
         window.location.reload();
       } catch (err) {
-        alert(err.message);
+        window.showAdminToast(err.message, 'error');
       }
     });
   });

@@ -2,6 +2,7 @@ const path = require('path');
 const ejs = require('ejs');
 const siteResolver = require('../../services/siteResolver');
 const siteRenderer = require('../../services/siteRenderer');
+const siteSettingsService = require('../../services/siteSettingsService');
 const PublishedItem = require('../../models/PublishedItem');
 const Template = require('../../models/Template');
 const { isFolderItem } = require('../../config/icons');
@@ -36,6 +37,12 @@ class SiteController {
     }
 
     try {
+      // 2.5. Check custom 301/302 Redirect Rules (SEO Redirect Manager)
+      const matchedRedirect = await siteSettingsService.matchRedirect(req.path);
+      if (matchedRedirect && matchedRedirect.targetUrl) {
+        return res.redirect(matchedRedirect.statusCode || 301, matchedRedirect.targetUrl);
+      }
+
       // 3. Resolve URL to published item
       const resolution = await siteResolver.resolve(req.path);
 

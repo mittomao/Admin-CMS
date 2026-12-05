@@ -1,0 +1,163 @@
+'use strict';
+
+const Setting = require('../models/Setting');
+const RedirectRule = require('../models/RedirectRule');
+const branding = require('../config/branding');
+const renderCache = require('../utils/renderCache');
+const logger = require('../utils/logger');
+
+const SITE_SETTINGS_KEY = 'site_settings';
+const CACHE_TTL_MS = 60 * 1000;
+
+const DEFAULT_SITE_SETTINGS = {
+  siteName: branding.PROJECT_NAME || 'Treecraft',
+  tagline: 'Hệ thống Quản trị Nội dung Doanh nghiệp',
+  logoUrl: '',
+  faviconUrl: '',
+  contactEmail: '',
+  hotline: '',
+  address: '',
+  footerText: '',
+  defaultMetaDescription: '',
+  defaultOgImage: '',
+  analyticsCode: '',
+  showAdminLinkInHeader: false,
+};
+
+let settingsCache = { data: null, expiresAt: 0 };
+
+function normalizeSourcePath(input) {
+  let p = String(input || '').trim();
+  if (!p) return '';
+  if (!p.startsWith('/')) p = '/' + p;
+  if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+  return p.toLowerCase();
+}
+
+const siteSettingsService = {
+  async getSettings() {
+    if (settingsCache.data && Date.now() < settingsCache.expiresAt) {
+      return settingsCache.data;
+    }
+
+    try {
+      const doc = await Setting.findOne({ key: SITE_SETTINGS_KEY }).lean();
+      const merged = {
+        ...DEFAULT_SITE_SETTINGS,
+        ...(doc && doc.value && typeof doc.value === 'object' ? doc.value : {}),
+      };
+      settingsCache = { data: merged, expiresAt: Date.now() + CACHE_TTL_MS };
+      return merged;
+    } catch (err) {
+      logger.warn(`[SiteSettingsService] Fallback to defaults: ${err.message}`);
+      return { ...DEFAULT_SITE_SETTINGS };
+    }
+  },
+
+  invalidateCache() {
+    settingsCache = { data: null, expiresAt: 0 };
+  },
+
+  async updateSettings(payload = {}, username = 'admin') {
+    const clean = {
+      siteName: String(payload.siteName || DEFAULT_SITE_SETTINGS.siteName).trim().slice(0, 120),
+      tagline: String(payload.tagline || '').trim().slice(0, 300),
+      logoUrl: String(payload.logoUrl || '').trim().slice(0, 500),
+      faviconUrl: String(payload.faviconUrl || '').trim().slice(0, 500),
+      contactEmail: String(payload.contactEmail || '').trim().slice(0, 160),
+      hotline: String(payload.hotline || '').trim().slice(0, 60),
+      address: String(payload.address || '').trim().slice(0, 300),
+      footerText: String(payload.footerText || '').trim().slice(0, 500),
+      defaultMetaDescription: String(payload.defaultMetaDescription || '').trim().slice(0, 320),
+      defaultOgImage: String(payload.defaultOgImage || '').trim().slice(0, 500),
+      analyticsCode: String(payload.analyticsCode || '').trim().slice(0, 100),
+      showAdminLinkInHeader: payload.showAdminLinkInHeader === true || payload.showAdminLinkInHeader === 'on' || payload.showAdminLinkInHeader === 'true',
+    };
+
+    await Setting.findOneAndUpdate(
+      { key: SITE_SETTINGS_KEY },
+      { $set: { value: clean, updatedBy: username } },
+      { upsert: true, new: true }
+    );
+
+    this.invalidateCache();
+    if (renderCache && typeof renderCache.clear === 'function') {
+      renderCache.clear();
+    }
+    return clean;
+  },
+
+  async listRedirects() {
+    return RedirectRule.find({}).sort({ createdAt: -1 }).lean();
+  },
+
+  async createRedirect({ sourcePath, targetUrl, statusCode = 301, note = '' }, username = 'admin') {
+    const normalized = normalizeSourcePath(sourcePath);
+    const target = String(targetUrl || '').trim();
+    const code = Number(statusCode) === 302 ? 302 : 301;
+
+    if (!normalized || normalized === '/') {
+      throw new Error('Đường dẫn nguồn không hợp lệ (không được để trống hoặc trùng trang chủ "/").');
+    }
+    if (normalized.startsWith('/admin') || normalized.startsWith('/api')) {
+      throw new Error('Không được tạo chuyển hướng đè lên đường dẫn hệ thống /admin hoặc /api.');
+    }
+    if (!target || (!target.startsWith('/') && !target.startsWith('http://') && !target.startsWith('https://'))) {
+      throw new Error('Đường dẫn đích phải bắt đầu bằng "/", "http://" hoặc "https://".');
+    }
+    if (normalized === target.toLowerCase()) {
+      throw new Error('Đường dẫn nguồn và đích không được trùng nhau (tránh vòng lặp chuyển hướng).');
+    }
+
+    const exists = await RedirectRule.findOne({ sourcePath: normalized }).lean();
+    if (exists) {
+      throw new Error(`Đường dẫn nguồn "${normalized}" đã tồn tại trong danh sách chuyển hướng.`);
+    }
+
+    return RedirectRule.create({
+      sourcePath: normalized,
+      targetUrl: target,
+      statusCode: code,
+      isActive: true,
+      note: String(note || '').trim().slice(0, 200),
+      createdBy: username,
+    });
+  },
+
+  async toggleRedirect(id) {
+    const rule = await RedirectRule.findById(id);
+    if (!rule) throw new Error('Không tìm thấy quy tắc chuyển hướng.');
+    rule.isActive = !rule.isActive;
+    await rule.save();
+    return rule;
+  },
+
+  async deleteRedirect(id) {
+    const deleted = await RedirectRule.findByIdAndDelete(id);
+    if (!deleted) throw new Error('Không tìm thấy quy tắc chuyển hướng.');
+    return deleted;
+  },
+
+  async matchRedirect(reqPath) {
+    const normalized = normalizeSourcePath(reqPath);
+    if (!normalized || normalized === '/') return null;
+
+    try {
+      const rule = await RedirectRule.findOne({ sourcePath: normalized, isActive: true }).lean();
+      if (!rule) return null;
+
+      // Increment hitCount asynchronously without blocking redirect response
+      RedirectRule.updateOne({ _id: rule._id }, { $inc: { hitCount: 1 } }).catch(() => {});
+
+      return {
+        targetUrl: rule.targetUrl,
+        statusCode: rule.statusCode || 301,
+      };
+    } catch (err) {
+      logger.debug(`[SiteSettingsService] Redirect lookup skipped: ${err.message}`);
+      return null;
+    }
+  },
+};
+
+module.exports = siteSettingsService;

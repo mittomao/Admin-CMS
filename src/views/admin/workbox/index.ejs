@@ -474,7 +474,7 @@
 
       window.location.reload();
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
       btn.disabled = false;
       btn.textContent = 'Xác nhận thực hiện';
     }
@@ -540,10 +540,10 @@
       }
 
       const d = res.data;
-      alert(`Đã hoàn tất thao tác hàng loạt:\n- Thành công: ${d.successCount}/${d.total}\n- Lỗi: ${d.failCount}/${d.total}`);
-      window.location.reload();
+      window.showAdminToast(`Đã hoàn tất thao tác hàng loạt:\n- Thành công: ${d.successCount}/${d.total}\n- Lỗi: ${d.failCount}/${d.total}`, 'success');
+      setTimeout(() => window.location.reload(), 800);
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
       btn.disabled = false;
       btn.textContent = 'Chạy tác vụ hàng loạt';
     }

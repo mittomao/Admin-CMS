@@ -1,0 +1,207 @@
+<div class="max-w-6xl mx-auto py-3 space-y-5">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50 flex items-center justify-center text-lg shadow-2xs">
+        <i class="ti ti-world-cog"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-slate-900 dark:text-white m-0">Cài đặt Website &amp; SEO Redirect</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Tùy chỉnh thương hiệu, thông tin liên hệ, mã đo lường (GA/GTM) và quản lý chuyển hướng 301/302</p>
+      </div>
+    </div>
+    <a href="/admin/launchpad" class="btn btn-sm btn-outline-secondary rounded-lg text-xs inline-flex items-center gap-1.5">
+      <i class="ti ti-arrow-left"></i> Về Launchpad
+    </a>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <ul class="nav nav-tabs border-b border-slate-200 dark:border-slate-800 gap-2" role="tablist">
+    <li class="nav-item" role="presentation">
+      <a class="nav-link text-xs font-bold px-4 py-2 rounded-t-lg <%= activeTab === 'general' ? 'active text-sc-red border-b-2 border-sc-red' : 'text-slate-600 dark:text-slate-400' %>" href="/admin/site-settings">
+        <i class="ti ti-settings me-1"></i> Cài đặt Website &amp; SEO
+      </a>
+    </li>
+    <li class="nav-item" role="presentation">
+      <a class="nav-link text-xs font-bold px-4 py-2 rounded-t-lg <%= activeTab === 'redirects' ? 'active text-sc-red border-b-2 border-sc-red' : 'text-slate-600 dark:text-slate-400' %>" href="/admin/site-settings?tab=redirects">
+        <i class="ti ti-arrows-transfer-up-down me-1"></i> Chuyển hướng 301/302
+        <span class="badge bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 ms-1 text-[10px]"><%= redirects.length %></span>
+      </a>
+    </li>
+  </ul>
+
+  <% if (activeTab === 'general') { %>
+    <!-- Tab 1: Global Site Settings -->
+    <form action="/admin/site-settings" method="POST" class="space-y-5">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Brand & Contact -->
+        <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <i class="ti ti-building me-1 text-blue-600"></i> Thương hiệu &amp; Liên hệ
+          </div>
+          <div class="p-5 space-y-3.5 text-xs">
+            <div>
+              <label for="siteName" class="form-label font-semibold mb-1 required">Tên Website / Thương hiệu</label>
+              <input type="text" id="siteName" name="siteName" class="form-control form-control-sm rounded-lg" value="<%= settings.siteName || '' %>" required>
+            </div>
+            <div>
+              <label for="tagline" class="form-label font-semibold mb-1">Mô tả ngắn (Tagline)</label>
+              <input type="text" id="tagline" name="tagline" class="form-control form-control-sm rounded-lg" value="<%= settings.tagline || '' %>">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="logoUrl" class="form-label font-semibold mb-1">URL Logo (tùy chọn)</label>
+                <input type="text" id="logoUrl" name="logoUrl" class="form-control form-control-sm rounded-lg" value="<%= settings.logoUrl || '' %>" placeholder="https://... hoặc /media/...">
+              </div>
+              <div>
+                <label for="faviconUrl" class="form-label font-semibold mb-1">URL Favicon</label>
+                <input type="text" id="faviconUrl" name="faviconUrl" class="form-control form-control-sm rounded-lg" value="<%= settings.faviconUrl || '' %>" placeholder="/favicon.ico">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="contactEmail" class="form-label font-semibold mb-1">Email liên hệ</label>
+                <input type="email" id="contactEmail" name="contactEmail" class="form-control form-control-sm rounded-lg" value="<%= settings.contactEmail || '' %>" placeholder="contact@company.com">
+              </div>
+              <div>
+                <label for="hotline" class="form-label font-semibold mb-1">Số điện thoại / Hotline</label>
+                <input type="text" id="hotline" name="hotline" class="form-control form-control-sm rounded-lg" value="<%= settings.hotline || '' %>" placeholder="1900 xxxx">
+              </div>
+            </div>
+            <div>
+              <label for="address" class="form-label font-semibold mb-1">Địa chỉ doanh nghiệp</label>
+              <input type="text" id="address" name="address" class="form-control form-control-sm rounded-lg" value="<%= settings.address || '' %>">
+            </div>
+            <div>
+              <label for="footerText" class="form-label font-semibold mb-1">Nội dung chân trang (Footer Copyright)</label>
+              <input type="text" id="footerText" name="footerText" class="form-control form-control-sm rounded-lg" value="<%= settings.footerText || '' %>" placeholder="© 2026 Tên Doanh Nghiệp. Bảo lưu mọi quyền.">
+            </div>
+          </div>
+        </div>
+
+        <!-- SEO & Tracking -->
+        <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <i class="ti ti-seo me-1 text-emerald-600"></i> SEO Mặc định &amp; Đo lường
+          </div>
+          <div class="p-5 space-y-3.5 text-xs">
+            <div>
+              <label for="defaultMetaDescription" class="form-label font-semibold mb-1">Meta Description mặc định</label>
+              <textarea id="defaultMetaDescription" name="defaultMetaDescription" rows="3" class="form-control form-control-sm rounded-lg" placeholder="Mô tả hiển thị trên kết quả tìm kiếm Google khi trang chưa có Meta Description riêng..."><%= settings.defaultMetaDescription || '' %></textarea>
+            </div>
+            <div>
+              <label for="defaultOgImage" class="form-label font-semibold mb-1">Ảnh chia sẻ mạng xã hội mặc định (OG Image URL)</label>
+              <input type="text" id="defaultOgImage" name="defaultOgImage" class="form-control form-control-sm rounded-lg" value="<%= settings.defaultOgImage || '' %>" placeholder="https://.../og-cover.jpg">
+            </div>
+            <div>
+              <label for="analyticsCode" class="form-label font-semibold mb-1">Google Analytics 4 Measurement ID</label>
+              <input type="text" id="analyticsCode" name="analyticsCode" class="form-control form-control-sm rounded-lg font-mono" value="<%= settings.analyticsCode || '' %>" placeholder="G-XXXXXXXXXX">
+              <div class="text-[11px] text-slate-400 mt-1">Hệ thống tự động nhúng mã gtag.js an toàn vào thẻ &lt;head&gt; của Public Site khi có mã hợp lệ.</div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <label class="form-check form-switch cursor-pointer flex items-center gap-2">
+                <input class="form-check-input" type="checkbox" name="showAdminLinkInHeader" <%= settings.showAdminLinkInHeader ? 'checked' : '' %>>
+                <span class="form-check-label font-medium text-slate-700 dark:text-slate-300">Hiển thị nút "Quản trị CMS" trên thanh điều hướng Public Site</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="submit" class="btn btn-sm btn-primary rounded-lg px-5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
+          <i class="ti ti-device-floppy"></i> Lưu Cài đặt &amp; Làm mới Cache
+        </button>
+      </div>
+    </form>
+  <% } else { %>
+    <!-- Tab 2: URL Redirect 301/302 Manager -->
+    <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+        <i class="ti ti-plus me-1 text-sc-red"></i> Thêm quy tắc chuyển hướng mới
+      </div>
+      <form action="/admin/site-settings/redirects" method="POST" class="p-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="md:col-span-3">
+          <label for="sourcePath" class="form-label font-semibold mb-1 required">Đường dẫn cũ (Nguồn)</label>
+          <input type="text" id="sourcePath" name="sourcePath" class="form-control form-control-sm rounded-lg font-mono" placeholder="/bai-viet-cu" required>
+        </div>
+        <div class="md:col-span-4">
+          <label for="targetUrl" class="form-label font-semibold mb-1 required">Đường dẫn mới (Đích)</label>
+          <input type="text" id="targetUrl" name="targetUrl" class="form-control form-control-sm rounded-lg font-mono" placeholder="/bai-viet-moi hoặc https://..." required>
+        </div>
+        <div class="md:col-span-2">
+          <label for="statusCode" class="form-label font-semibold mb-1">Mã HTTP</label>
+          <select id="statusCode" name="statusCode" class="form-select form-select-sm rounded-lg">
+            <option value="301">301 (Vĩnh viễn)</option>
+            <option value="302">302 (Tạm thời)</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label for="note" class="form-label font-semibold mb-1">Ghi chú</label>
+          <input type="text" id="note" name="note" class="form-control form-control-sm rounded-lg" placeholder="Đổi slug SEO">
+        </div>
+        <div class="md:col-span-1">
+          <button type="submit" class="btn btn-sm btn-primary w-full rounded-lg font-semibold">Thêm</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Redirects Table -->
+    <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-vcenter table-hover text-xs mb-0">
+          <thead class="bg-slate-50/80 dark:bg-slate-800/60 text-slate-500 uppercase text-[11px]">
+            <tr>
+              <th class="py-2.5 ps-4">Đường dẫn nguồn</th>
+              <th class="py-2.5">Đường dẫn đích</th>
+              <th class="py-2.5">Mã</th>
+              <th class="py-2.5">Lượt chuyển</th>
+              <th class="py-2.5">Trạng thái</th>
+              <th class="py-2.5 text-end pe-4">Hành động</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <% if (redirects.length === 0) { %>
+              <tr>
+                <td colspan="6" class="text-center py-8 text-slate-400">
+                  Chưa có quy tắc chuyển hướng nào. Thêm quy tắc ở khung phía trên để bảo toàn thứ hạng SEO khi thay đổi đường dẫn trang.
+                </td>
+              </tr>
+            <% } else { %>
+              <% redirects.forEach(function(r) { %>
+                <tr>
+                  <td class="ps-4 font-mono font-semibold text-slate-800 dark:text-slate-100"><%= r.sourcePath %></td>
+                  <td class="font-mono text-blue-600 dark:text-blue-400"><%= r.targetUrl %></td>
+                  <td><span class="badge <%= r.statusCode === 301 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-700 border border-amber-200' %> font-mono"><%= r.statusCode %></span></td>
+                  <td class="font-mono text-slate-600 dark:text-slate-300"><%= r.hitCount || 0 %></td>
+                  <td>
+                    <span class="badge <%= r.isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500' %>">
+                      <%= r.isActive ? 'Đang bật' : 'Tạm tắt' %>
+                    </span>
+                  </td>
+                  <td class="text-end pe-4">
+                    <div class="inline-flex items-center gap-1.5">
+                      <form action="/admin/site-settings/redirects/<%= r._id %>/toggle" method="POST" class="m-0">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-lg text-[11px] px-2 py-0.5">
+                          <%= r.isActive ? 'Tắt' : 'Bật' %>
+                        </button>
+                      </form>
+                      <form action="/admin/site-settings/redirects/<%= r._id %>/delete" method="POST" class="m-0" data-confirm-delete="Bạn có chắc chắn muốn xóa quy tắc chuyển hướng <%= r.sourcePath %>?">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-lg text-[11px] px-2 py-0.5">Xóa</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+</div>

@@ -49,6 +49,9 @@ const adminLanguageRoutes = require('./routes/admin/languageRoutes');
 const adminBackupRoutes = require('./routes/admin/backupRoutes');
 const apiBackupRoutes = require('./routes/api/backupRoutes');
 const adminControlPanelRoutes = require('./routes/admin/controlPanelRoutes');
+const adminSiteSettingsRoutes = require('./routes/admin/siteSettingsRoutes');
+const adminFormInboxRoutes = require('./routes/admin/formInboxRoutes');
+const apiPublicFormRoutes = require('./routes/api/publicFormRoutes');
 const siteRoutes = require('./routes/site/siteRoutes');
 const mediaController = require('./controllers/admin/mediaController');
 const contentEditorController = require('./controllers/admin/contentEditorController');
@@ -154,10 +157,13 @@ const { fieldRegistry } = require('./fields');
 
 // 7. Global Template Variables & CSRF Token
 const dbGuard = require('./config/dbGuard');
+const ASSET_VERSION = process.env.ASSET_VERSION || String(Date.now());
+app.locals.assetVersion = ASSET_VERSION;
 app.use(csrfMiddleware.generateToken);
 app.use((req, res, next) => {
   res.locals.appName = env.APP_NAME;
   res.locals.appEnv = env.APP_ENV;
+  res.locals.assetVersion = ASSET_VERSION;
   res.locals.envBadge = dbGuard.getEnvironmentBadge(env.APP_ENV);
   res.locals.dbName = dbGuard.extractDatabaseName(env.MONGO_URI);
   res.locals.currentPath = req.path;
@@ -274,6 +280,9 @@ app.use('/admin/serialization', adminSerializationRoutes);
 app.use('/admin/languages', adminLanguageRoutes);
 app.use('/admin/backups', adminBackupRoutes);
 app.use('/admin/control-panel', adminControlPanelRoutes);
+app.use('/admin/site-settings', adminSiteSettingsRoutes);
+app.use('/admin/forms', adminFormInboxRoutes);
+app.use('/api/public', apiPublicFormRoutes);
 app.use('/api/presentation', apiPresentationRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/templates', templateRoutes);

@@ -414,7 +414,7 @@
     const btnCleanup = document.getElementById('btnCleanupWeb');
     if (btnCleanup) {
       btnCleanup.addEventListener('click', async () => {
-        if (!confirm('Bạn có chắc chắn muốn dọn dẹp Web DB? Các item mồ côi (đã bị xóa trên Master) sẽ bị xóa vĩnh viễn khỏi Web Store.')) {
+        if (!(await window.showAdminConfirm('Bạn có chắc chắn muốn dọn dẹp Web DB? Các item mồ côi (đã bị xóa trên Master) sẽ bị xóa vĩnh viễn khỏi Web Store.', { title: 'Dọn dẹp Web DB', confirmText: 'Đồng ý dọn dẹp' }))) {
           return;
         }
 
@@ -436,11 +436,11 @@
             throw new Error(data.message || 'Lỗi khi dọn dẹp Web DB.');
           }
 
-          alert(`Đã dọn dẹp Web DB thành công! Đã gỡ bỏ ${data.removedCount || 0} mục lỗi thời/mồ côi.`);
+          window.showAdminToast(`Đã dọn dẹp Web DB thành công! Đã gỡ bỏ ${data.removedCount || 0} mục lỗi thời/mồ côi.`, 'success');
           loadSummary();
           loadDiff();
         } catch (err) {
-          alert('Lỗi: ' + err.message);
+          window.showAdminToast('Lỗi: ' + err.message, 'error');
         } finally {
           btnCleanup.disabled = false;
           btnCleanup.innerHTML = origHtml;
@@ -456,7 +456,7 @@
         if (!btn) return;
         const itemId = btn.getAttribute('data-item-id');
         const itemName = btn.getAttribute('data-item-name') || itemId;
-        if (!confirm(`Bạn có chắc muốn gỡ bỏ mục mồ côi "${itemName}" khỏi Web DB?`)) return;
+        if (!(await window.showAdminConfirm(`Bạn có chắc muốn gỡ bỏ mục mồ côi "${itemName}" khỏi Web DB?`, { title: 'Gỡ mục mồ côi', confirmText: 'Gỡ bỏ' }))) return;
 
         const origHtml = btn.innerHTML;
         btn.disabled = true;
@@ -477,7 +477,7 @@
           loadSummary();
           loadDiff();
         } catch (err) {
-          alert('Lỗi: ' + err.message);
+          window.showAdminToast('Lỗi: ' + err.message, 'error');
           btn.disabled = false;
           btn.innerHTML = origHtml;
         }

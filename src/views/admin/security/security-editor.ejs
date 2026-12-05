@@ -450,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', async () => {
         const pIdx = parseInt(btn.getAttribute('data-pidx'), 10);
         const row = currentMatrixData.matrix[pIdx];
-        if (!row || !confirm(`Xoá toàn bộ quy tắc phân quyền trực tiếp của [${row.principal.name}] trên mục này?`)) return;
+        if (!row || !(await window.showAdminConfirm(`Xoá toàn bộ quy tắc phân quyền trực tiếp của [${row.principal.name}] trên mục này?`, { title: 'Xoá phân quyền', confirmText: 'Xoá quyền' }))) return;
 
         for (const [r, rule] of Object.entries(row.rights)) {
           if (rule && rule.isExplicit && rule.entryId) {
@@ -490,7 +490,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (reload) await loadMatrix();
     } catch (err) {
-      alert(`Lỗi: ${err.message}`);
+      window.showAdminToast(`Lỗi: ${err.message}`, 'error');
     }
   }
 
@@ -503,7 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Check if principal already exists in current matrix
     const exists = (currentMatrixData?.matrix || []).some((r) => r.principal.type === pType && r.principal.id === pId);
     if (exists) {
-      alert('Đối tượng này đã có trong danh sách phân quyền.');
+      window.showAdminToast('Đối tượng này đã có trong danh sách phân quyền.', 'warning');
       addToolbar.classList.add('d-none');
       return;
     }
@@ -516,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Reset to Inherited
   btnReset.addEventListener('click', async () => {
     if (!currentItemId) return;
-    if (!confirm('Bạn có chắc chắn muốn xoá toàn bộ quyền đặt trực tiếp trên mục này để trở về trạng thái kế thừa từ thư mục cha?')) return;
+    if (!(await window.showAdminConfirm('Bạn có chắc chắn muốn xoá toàn bộ quyền đặt trực tiếp trên mục này để trở về trạng thái kế thừa từ thư mục cha?', { title: 'Khôi phục kế thừa', confirmText: 'Khôi phục' }))) return;
 
     try {
       const res = await fetch(`/api/security/items/${currentItemId}/acl/reset`, {
@@ -529,7 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!res.ok) throw new Error(json.message || 'Lỗi khôi phục kế thừa');
       await loadMatrix();
     } catch (err) {
-      alert(`Lỗi: ${err.message}`);
+      window.showAdminToast(`Lỗi: ${err.message}`, 'error');
     }
   });
 

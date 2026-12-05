@@ -168,7 +168,7 @@
 
 <script>
   async function triggerQuickPublish(mode) {
-    if (!confirm(`Bạn có chắc chắn muốn bắt đầu ${mode} Publish không?`)) return;
+    if (!(await window.showAdminConfirm(`Bạn có chắc chắn muốn bắt đầu ${mode} Publish không?`, { title: 'Xác nhận xuất bản', confirmText: 'Bắt đầu Publish' }))) return;
 
     try {
       const resp = await fetch('/api/publish', {
@@ -190,15 +190,15 @@
         throw new Error(res.message || 'Lỗi khi bắt đầu xuất bản');
       }
 
-      alert('Đã thêm tác vụ xuất bản vào hàng đợi.');
-      window.location.reload();
+      window.showAdminToast('Đã thêm tác vụ xuất bản vào hàng đợi.', 'success');
+      setTimeout(() => window.location.reload(), 600);
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
     }
   }
 
   async function triggerCleanupWeb() {
-    if (!confirm('Bạn có chắc chắn muốn dọn dẹp các bản ghi mồ côi trên Web Store không?')) return;
+    if (!(await window.showAdminConfirm('Bạn có chắc chắn muốn dọn dẹp các bản ghi mồ côi trên Web Store không?', { title: 'Dọn dẹp Web Store', confirmText: 'Đồng ý dọn dẹp' }))) return;
 
     try {
       const resp = await fetch('/api/publish/cleanup', {
@@ -208,10 +208,10 @@
         }
       });
       const res = await resp.json();
-      alert(`Dọn dẹp hoàn tất. Đã gỡ bỏ ${res.removedCount || 0} mục.`);
-      window.location.reload();
+      window.showAdminToast(`Dọn dẹp hoàn tất. Đã gỡ bỏ ${res.removedCount || 0} mục.`, 'success');
+      setTimeout(() => window.location.reload(), 600);
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
     }
   }
 
@@ -222,10 +222,10 @@
         headers: { 'X-CSRF-Token': '<%= csrfToken %>' }
       });
       const res = await resp.json();
-      alert(res.message);
-      window.location.reload();
+      window.showAdminToast(res.message || 'Đã hủy tác vụ xuất bản.', 'info');
+      setTimeout(() => window.location.reload(), 600);
     } catch (err) {
-      alert(err.message);
+      window.showAdminToast(err.message, 'error');
     }
   }
 </script>

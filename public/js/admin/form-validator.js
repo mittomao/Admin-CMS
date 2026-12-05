@@ -16,6 +16,12 @@ export const AdminNotifier = {
 
     const iconClass = iconMap[type] || iconMap.info;
 
+    const escapeHtml = (str) => String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
     const toastEl = document.createElement('div');
     toastEl.className = 'toast align-items-center shadow-lg border-0 mb-2';
     toastEl.setAttribute('role', 'alert');
@@ -24,12 +30,12 @@ export const AdminNotifier = {
     toastEl.innerHTML = `
       <div class="toast-header">
         <i class="ti ${iconClass} me-2 fs-2"></i>
-        <strong class="me-auto">${title}</strong>
+        <strong class="me-auto">${escapeHtml(title)}</strong>
         <small class="text-muted">Vừa xong</small>
         <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
       </div>
-      <div class="toast-body">
-        ${message}
+      <div class="toast-body" style="white-space: pre-line;">
+        ${escapeHtml(message)}
       </div>
     `;
 
@@ -65,6 +71,66 @@ export const AdminNotifier = {
     }
   },
 };
+
+export function showAdminConfirm(message, options = {}) {
+  const {
+    title = 'Bạn có chắc chắn?',
+    confirmText = 'Đồng ý',
+    cancelText = 'Hủy bỏ',
+  } = options;
+
+  const confirmModalEl = document.getElementById('adminConfirmModal');
+  if (!confirmModalEl || !window.bootstrap || !window.bootstrap.Modal) {
+    return Promise.resolve(window.confirm(message));
+  }
+
+  return new Promise((resolve) => {
+    const titleEl = document.getElementById('adminConfirmModalTitle');
+    const messageEl = document.getElementById('adminConfirmModalMessage');
+    const confirmBtn = document.getElementById('adminConfirmModalConfirmBtn');
+    const cancelBtn = document.getElementById('adminConfirmModalCancelBtn');
+
+    if (titleEl) titleEl.textContent = title;
+    if (messageEl) messageEl.textContent = message;
+    if (confirmBtn) confirmBtn.textContent = confirmText;
+    if (cancelBtn) cancelBtn.textContent = cancelText;
+
+    const modal = window.bootstrap.Modal.getOrCreateInstance(confirmModalEl);
+    let settled = false;
+
+    const cleanup = () => {
+      if (confirmBtn) confirmBtn.removeEventListener('click', onConfirm);
+      confirmModalEl.removeEventListener('hidden.bs.modal', onHidden);
+    };
+
+    const onConfirm = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      modal.hide();
+      resolve(true);
+    };
+
+    const onHidden = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(false);
+    };
+
+    if (confirmBtn) confirmBtn.addEventListener('click', onConfirm);
+    confirmModalEl.addEventListener('hidden.bs.modal', onHidden);
+    modal.show();
+  });
+}
+
+// Expose global UI notification helpers
+if (typeof window !== 'undefined') {
+  window.showAdminToast = (message, type = 'info', title = 'Thông Báo') => {
+    AdminNotifier.showToast(message, type, title);
+  };
+  window.showAdminConfirm = showAdminConfirm;
+}
 
 export function initFormValidator() {
   // 1. Initialize URL Toast listener

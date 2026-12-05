@@ -105,14 +105,34 @@
                     <div class="text-muted" style="font-size: 11px;">Quản lý User, Role và Item ACL</div>
                   </div>
                 </a>
-                <a href="#" onclick="alert('Control Panel sẽ có trong GĐ 10'); return false;"
+                <a href="/admin/control-panel"
                   class="d-flex align-items-center gap-2.5 p-2 rounded-2 text-decoration-none text-reset transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30">
                   <span
                     class="avatar avatar-xs bg-danger-lt text-danger rounded transition-transform duration-150 group-hover:scale-110"><i
                       class="ti ti-settings"></i></span>
                   <div>
                     <div class="fw-semibold small">Control Panel</div>
-                    <div class="text-muted" style="font-size: 11px;">Cấu hình hệ thống và Re-index</div>
+                    <div class="text-muted" style="font-size: 11px;">System Health, RAM &amp; Render Cache</div>
+                  </div>
+                </a>
+                <a href="/admin/site-settings"
+                  class="d-flex align-items-center gap-2.5 p-2 rounded-2 text-decoration-none text-reset transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30">
+                  <span
+                    class="avatar avatar-xs bg-green-lt text-green rounded transition-transform duration-150 group-hover:scale-110"><i
+                      class="ti ti-world-cog"></i></span>
+                  <div>
+                    <div class="fw-semibold small">Site Settings &amp; SEO</div>
+                    <div class="text-muted" style="font-size: 11px;">Thương hiệu, GA4 &amp; Redirect 301/302</div>
+                  </div>
+                </a>
+                <a href="/admin/forms"
+                  class="d-flex align-items-center gap-2.5 p-2 rounded-2 text-decoration-none text-reset transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30">
+                  <span
+                    class="avatar avatar-xs bg-blue-lt text-blue rounded transition-transform duration-150 group-hover:scale-110"><i
+                      class="ti ti-mail-opened"></i></span>
+                  <div>
+                    <div class="fw-semibold small">Hộp thư Liên hệ</div>
+                    <div class="text-muted" style="font-size: 11px;">Lead Inbox &amp; Xuất CSV</div>
                   </div>
                 </a>
               </div>
@@ -125,10 +145,20 @@
       <div class="d-none d-lg-flex align-items-center border-start ps-2.5 text-muted text-xs">
         <i class="ti ti-chevron-right me-1 fs-4"></i>
         <span class="fw-medium text-heading">
-          <%= typeof activeApp !=='undefined' && activeApp==='content-editor' ? 'Content Editor' : (typeof activeApp
-            !=='undefined' && activeApp==='template-manager' ? 'Template Manager' : (typeof activeApp !=='undefined' &&
-            activeApp==='media-library' ? 'Media Library' : (typeof activeApp !=='undefined' && activeApp==='databases'
-            ? 'Databases' : 'Launchpad' ))) %>
+          <%
+            const appLabels = {
+              'content-editor': 'Content Editor',
+              'template-manager': 'Template Manager',
+              'media-library': 'Media Library',
+              'workbox': 'Workbox',
+              'databases': 'Databases',
+              'site-settings': 'Site Settings & SEO',
+              'forms': 'Hộp thư Liên hệ',
+              'profile': 'Hồ sơ cá nhân',
+              'control-panel': 'Control Panel',
+            };
+          %>
+          <%= (typeof activeApp !== 'undefined' && appLabels[activeApp]) ? appLabels[activeApp] : 'Launchpad' %>
         </span>
       </div>
     </div>
@@ -161,35 +191,38 @@
       <% } %>
 
       <!-- Theme Switcher (Dark / Light Mode) -->
-      <a href="javascript:void(0);"
-        class="nav-link px-1.5 text-muted rounded-2 transition-all duration-150 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
-        data-theme-toggle title="Đổi giao diện Sáng / Tối">
+      <button type="button"
+        class="nav-link border-0 bg-transparent px-1.5 text-muted rounded-2 transition-all duration-150 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30 cursor-pointer"
+        data-theme-toggle title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
         <i class="ti ti-sun theme-icon-sun fs-4"></i>
         <i class="ti ti-moon theme-icon-moon fs-4"></i>
-      </a>
+      </button>
 
-      <!-- Notifications Bell -->
+      <!-- Notifications Bell (Live from Workbox / Publish / Backup) -->
       <div class="nav-item dropdown">
-        <a href="javascript:void(0);"
-          class="nav-link px-1.5 text-muted position-relative rounded-2 transition-all duration-150 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
-          data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo hệ thống">
+        <button type="button"
+          class="nav-link border-0 bg-transparent px-1.5 text-muted position-relative rounded-2 transition-all duration-150 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30 cursor-pointer"
+          data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo hệ thống" aria-label="Thông báo hệ thống" id="adminNotifBtn">
           <i class="ti ti-bell fs-4"></i>
-          <span
-            class="badge badge-sm bg-red badge-blink position-absolute top-0 end-0 mt-1 me-1 p-1 rounded-circle"></span>
-        </a>
-        <div class="dropdown-menu dropdown-menu-end dropdown-menu-card p-3 shadow-lg rounded-3" style="width: 300px;">
-          <div class="fw-bold mb-2 small text-heading">Thông Báo Mới</div>
-          <div class="text-muted small py-3 text-center">
+          <span id="adminNotifDot"
+            class="badge badge-sm bg-red badge-blink position-absolute top-0 end-0 mt-1 me-1 p-1 rounded-circle d-none"></span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end dropdown-menu-card p-3 shadow-lg rounded-3" style="width: 320px;">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="fw-bold small text-heading">Thông Báo Hệ Thống</span>
+            <span id="adminNotifCountBadge" class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px]">0</span>
+          </div>
+          <div id="adminNotifList" class="text-muted small py-3 text-center">
             <i class="ti ti-check text-success fs-1 mb-1 d-block"></i>
-            Hệ thống đang hoạt động ổn định.
+            Không có cảnh báo hay nội dung chờ duyệt.
           </div>
         </div>
       </div>
 
       <!-- User Profile Dropdown -->
       <div class="nav-item dropdown ms-1">
-        <a href="javascript:void(0);"
-          class="nav-link d-flex align-items-center lh-1 text-reset p-0.5 rounded-2 transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
+        <button type="button"
+          class="nav-link border-0 bg-transparent d-flex align-items-center lh-1 text-reset p-0.5 rounded-2 transition-all duration-150 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30 cursor-pointer text-start"
           data-bs-toggle="dropdown" aria-label="Mở thực đơn người dùng">
           <span
             class="avatar avatar-xs rounded-circle bg-primary-lt text-primary fw-bold transition-transform duration-150 hover:scale-105"
@@ -205,9 +238,12 @@
                 user.roleNames.join(', ') : 'Administrator' %>
             </div>
           </div>
-        </a>
+        </button>
         <div class="dropdown-menu dropdown-menu-end shadow-sm rounded-3">
           <div class="dropdown-header">Tài khoản</div>
+          <a class="dropdown-item transition-colors duration-150 hover:bg-slate-100 dark:hover:bg-slate-800"
+            href="/admin/profile"><i class="ti ti-user-cog me-2 text-indigo-500"></i> Hồ sơ &amp; Đổi mật khẩu</a>
+          <div class="dropdown-divider"></div>
           <a class="dropdown-item transition-colors duration-150 hover:bg-slate-100 dark:hover:bg-slate-800"
             href="/admin/launchpad"><i class="ti ti-layout-grid me-2 text-muted"></i> Launchpad</a>
           <a class="dropdown-item transition-colors duration-150 hover:bg-slate-100 dark:hover:bg-slate-800"

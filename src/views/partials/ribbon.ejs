@@ -5,7 +5,7 @@
 <div class="ribbon-container border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs select-none">
   <!-- Ribbon Navigation Tabs -->
   <ul class="nav nav-tabs ribbon-nav-tabs px-3 pt-1 border-0 gap-1" id="ribbonTabs" role="tablist">
-    <% tabs.forEach(tab => { %>
+    <% tabs.filter(t => !t.isDisabled).forEach(tab => { %>
       <li class="nav-item" role="presentation">
         <button
           class="nav-link text-xs uppercase font-bold tracking-wider px-3.5 py-1.5 rounded-t-lg transition-all duration-150 <%= tab.isActive ? 'active border-b-2 border-sc-red text-sc-red dark:text-sc-red font-extrabold bg-slate-50/50 dark:bg-slate-800/50' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800' %> <%= tab.isDisabled ? 'disabled text-slate-300 dark:text-slate-600 opacity-50 cursor-not-allowed' : '' %>"
@@ -29,7 +29,7 @@
 
   <!-- Ribbon Tab Panes / Action Toolbars -->
   <div class="tab-content ribbon-content-panel p-2 bg-slate-50 dark:bg-slate-950/70 border-t border-slate-100 dark:border-slate-800" id="ribbonTabContent">
-    <% tabs.forEach(tab => { %>
+    <% tabs.filter(t => !t.isDisabled).forEach(tab => { %>
       <div
         class="tab-pane fade <%= tab.isActive ? 'show active' : '' %>"
         id="ribbon-pane-<%= tab.id %>"
@@ -106,7 +106,7 @@
         <% } else { %>
           <div class="py-1.5 px-2.5 text-slate-500 dark:text-slate-400 text-xs d-flex align-items-center gap-1.5">
             <i class="ti ti-info-circle text-azure fs-4"></i>
-            <span><%= tab.phaseNotice || 'This ribbon section is planned for upcoming CMS milestones.' %></span>
+            <span><%= tab.phaseNotice || 'Chức năng đang được cập nhật.' %></span>
           </div>
         <% } %>
       </div>

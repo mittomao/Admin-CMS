@@ -279,8 +279,34 @@ const getLaunchpad = async (req, res) => {
       };
     });
 
-    // Group apps by category
-    const groupedApps = normalizedApps.reduce((acc, app) => {
+    // Group active (non-stub) apps by category
+    const activeApps = normalizedApps.filter((app) => !app.isStub);
+
+    // Ensure new built-in Customer-Ready apps (Site Settings & Lead Inbox) are always available
+    if (!activeApps.some((a) => a.url === '/admin/site-settings')) {
+      activeApps.push({
+        name: 'Site Settings & SEO',
+        description: 'Cấu hình thương hiệu, liên hệ, Google Analytics và chuyển hướng 301/302',
+        icon: 'ti ti-world-cog',
+        iconBg: 'emerald',
+        group: 'Control Panel',
+        url: '/admin/site-settings',
+        isStub: false,
+      });
+    }
+    if (!activeApps.some((a) => a.url === '/admin/forms')) {
+      activeApps.push({
+        name: 'Lead Inbox (Forms)',
+        description: 'Hộp thư tiếp nhận liên hệ từ website công khai và xuất dữ liệu CSV',
+        icon: 'ti ti-mail-opened',
+        iconBg: 'blue',
+        group: 'Content Editing',
+        url: '/admin/forms',
+        isStub: false,
+      });
+    }
+
+    const groupedApps = activeApps.reduce((acc, app) => {
       const groupName = app.group || 'Applications';
       if (!acc[groupName]) {
         acc[groupName] = [];
@@ -289,6 +315,53 @@ const getLaunchpad = async (req, res) => {
       return acc;
     }, {});
 
+    // Quick Dashboard Overview Metrics (non-blocking)
+    const dashboardStats = {
+      totalContent: 0,
+      publishedContent: 0,
+      awaitingApproval: 0,
+      lastPublish: null,
+      recentItems: [],
+    };
+
+    try {
+      const Item = require('../../models/Item');
+      const PublishedItem = require('../../models/PublishedItem');
+      const PublishJob = require('../../models/PublishJob');
+      const workboxService = require('../../services/workboxService');
+      const contentPrefix = new RegExp(`^${branding.PATHS.CONTENT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(/|$)`, 'i');
+
+      const [totalContent, publishedContent, recentItems, lastPublish, wbSummary] = await Promise.all([
+        Item.countDocuments({ path: contentPrefix, isDeleted: { $ne: true } }).catch(() => 0),
+        PublishedItem.countDocuments({ path: contentPrefix }).catch(() => 0),
+        Item.find({ path: contentPrefix, isDeleted: { $ne: true } })
+          .sort({ updatedAt: -1 })
+          .limit(5)
+          .select('_id name displayName path updatedAt')
+          .lean()
+          .catch(() => []),
+        PublishJob.findOne({})
+          .sort({ createdAt: -1 })
+          .select('status mode createdAt')
+          .lean()
+          .catch(() => null),
+        workboxService.getWorkboxSummary(user).catch(() => []),
+      ]);
+
+      dashboardStats.totalContent = totalContent;
+      dashboardStats.publishedContent = publishedContent;
+      dashboardStats.recentItems = recentItems;
+      dashboardStats.lastPublish = lastPublish;
+      dashboardStats.awaitingApproval = (wbSummary || []).reduce((sum, wf) => {
+        const pending = (wf.states || [])
+          .filter((st) => !st.isInitial && !st.isFinal)
+          .reduce((s, st) => s + (st.itemCount || 0), 0);
+        return sum + pending;
+      }, 0);
+    } catch (statsErr) {
+      logger.debug(`[Launchpad] Dashboard stats fallback: ${statsErr.message}`);
+    }
+
     res.render('admin/launchpad/index', {
       layout: 'layouts/shell',
       title: `${branding.PROJECT_NAME} Launchpad`,
@@ -296,6 +369,7 @@ const getLaunchpad = async (req, res) => {
       topbarTheme: 'navy',
       groupedApps,
       groupMetaMap,
+      dashboardStats,
       user,
     });
   } catch (error) {

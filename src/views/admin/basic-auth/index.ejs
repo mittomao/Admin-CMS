@@ -421,7 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const disabled = document.getElementById('add-user-disabled').checked;
 
     if (password !== confirmPassword) {
-      alert('Mật khẩu và xác nhận mật khẩu không khớp.');
+      window.showAdminToast('Mật khẩu và xác nhận mật khẩu không khớp.', 'warning');
       return;
     }
 
@@ -440,10 +440,10 @@ document.addEventListener('DOMContentLoaded', () => {
         addModal?.hide();
         window.location.reload();
       } else {
-        alert(data?.message || 'Lỗi khi tạo tài khoản.');
+        window.showAdminToast(data?.message || 'Lỗi khi tạo tài khoản.', 'error');
       }
     } catch (err) {
-      alert('Lỗi kết nối máy chủ khi tạo tài khoản: ' + err.message);
+      window.showAdminToast('Lỗi kết nối máy chủ khi tạo tài khoản: ' + err.message, 'error');
     }
   });
 
@@ -487,10 +487,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (res.ok && data?.success) {
               window.location.reload();
             } else {
-              alert(data?.message || `Lỗi khi ${actionText.toLowerCase()} tài khoản.`);
+              window.showAdminToast(data?.message || `Lỗi khi ${actionText.toLowerCase()} tài khoản.`, 'error');
             }
           } catch (err) {
-            alert(`Lỗi kết nối khi ${actionText.toLowerCase()} tài khoản: ` + err.message);
+            window.showAdminToast(`Lỗi kết nối khi ${actionText.toLowerCase()} tài khoản: ` + err.message, 'error');
           }
         },
       });
@@ -520,10 +520,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (res.ok && data?.success) {
               window.location.reload();
             } else {
-              alert(data?.message || 'Lỗi khi xóa tài khoản.');
+              window.showAdminToast(data?.message || 'Lỗi khi xóa tài khoản.', 'error');
             }
           } catch (err) {
-            alert('Lỗi kết nối khi xóa tài khoản: ' + err.message);
+            window.showAdminToast('Lỗi kết nối khi xóa tài khoản: ' + err.message, 'error');
           }
         },
       });
@@ -538,7 +538,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const confirmPassword = document.getElementById('change-pwd-confirm-password').value;
 
     if (password !== confirmPassword) {
-      alert('Mật khẩu mới và xác nhận mật khẩu không khớp.');
+      window.showAdminToast('Mật khẩu mới và xác nhận mật khẩu không khớp.', 'warning');
       return;
     }
 
@@ -555,12 +555,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success) {
         pwdModal?.hide();
-        alert('Đã đổi mật khẩu thành công.');
+        window.showAdminToast('Đã đổi mật khẩu thành công.', 'success');
       } else {
-        alert(data?.message || 'Lỗi khi đổi mật khẩu.');
+        window.showAdminToast(data?.message || 'Lỗi khi đổi mật khẩu.', 'error');
       }
     } catch (err) {
-      alert('Lỗi kết nối máy chủ: ' + err.message);
+      window.showAdminToast('Lỗi kết nối máy chủ: ' + err.message, 'error');
     }
   });
 
@@ -597,16 +597,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success) {
         isDirty = false;
-        alert('Đã lưu cấu hình Basic Authentication thành công.');
-        window.location.reload();
+        window.showAdminToast('Đã lưu cấu hình Basic Authentication thành công.', 'success');
+        setTimeout(() => window.location.reload(), 600);
       } else if (res.status === 409) {
-        alert(data?.message || 'Xung đột phiên bản: Cấu hình đã bị sửa đổi bởi người khác. Trang sẽ tự tải lại.');
-        window.location.reload();
+        window.showAdminToast(data?.message || 'Xung đột phiên bản: Cấu hình đã bị sửa đổi bởi người khác. Trang sẽ tự tải lại.', 'warning');
+        setTimeout(() => window.location.reload(), 1200);
       } else {
-        alert(data?.message || 'Lỗi khi lưu cấu hình.');
+        window.showAdminToast(data?.message || 'Lỗi khi lưu cấu hình.', 'error');
       }
     } catch (err) {
-      alert('Lỗi kết nối máy chủ khi lưu cấu hình: ' + err.message);
+      window.showAdminToast('Lỗi kết nối máy chủ khi lưu cấu hình: ' + err.message, 'error');
     }
   });
 

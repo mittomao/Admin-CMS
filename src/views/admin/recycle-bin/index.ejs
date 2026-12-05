@@ -294,11 +294,11 @@ document.addEventListener('DOMContentLoaded', () => {
         restoreModal.hide();
         window.location.reload();
       } else {
-        alert(data?.message || `Lỗi khi khôi phục item (Mã: ${res.status}).`);
+        window.showAdminToast(data?.message || `Lỗi khi khôi phục item (Mã: ${res.status}).`, 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('Lỗi kết nối máy chủ khi khôi phục: ' + (err.message || err));
+      window.showAdminToast('Lỗi kết nối máy chủ khi khôi phục: ' + (err.message || err), 'error');
     }
   });
 
@@ -351,17 +351,17 @@ document.addEventListener('DOMContentLoaded', () => {
         purgeModal.hide();
         window.location.reload();
       } else {
-        alert(data?.message || `Lỗi khi xóa vĩnh viễn item (Mã: ${res.status}).`);
+        window.showAdminToast(data?.message || `Lỗi khi xóa vĩnh viễn item (Mã: ${res.status}).`, 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('Lỗi kết nối máy chủ khi xóa vĩnh viễn: ' + (err.message || err));
+      window.showAdminToast('Lỗi kết nối máy chủ khi xóa vĩnh viễn: ' + (err.message || err), 'error');
     }
   });
 
   // Purge All
   document.getElementById('btn-purge-all')?.addEventListener('click', async () => {
-    if (!confirm('Bạn có chắc chắn muốn DỌN SẠCH toàn bộ Thùng rác? Toàn bộ các mục trong thùng rác sẽ bị xóa vĩnh viễn không thể khôi phục.')) {
+    if (!(await window.showAdminConfirm('Bạn có chắc chắn muốn DỌN SẠCH toàn bộ Thùng rác? Toàn bộ các mục trong thùng rác sẽ bị xóa vĩnh viễn không thể khôi phục.', { title: 'Dọn sạch Thùng rác', confirmText: 'Xóa vĩnh viễn tất cả' }))) {
       return;
     }
     try {
@@ -378,11 +378,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (res.ok && data?.success) {
         window.location.reload();
       } else {
-        alert(data?.message || `Lỗi khi dọn sạch Thùng rác (Mã: ${res.status}).`);
+        window.showAdminToast(data?.message || `Lỗi khi dọn sạch Thùng rác (Mã: ${res.status}).`, 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('Lỗi kết nối khi dọn sạch Thùng rác: ' + (err.message || err));
+      window.showAdminToast('Lỗi kết nối khi dọn sạch Thùng rác: ' + (err.message || err), 'error');
     }
   });
 });

@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const target = inputTarget.value.trim();
 
     if (!target) {
-      alert('Vui lòng nhập đường dẫn hoặc ID của Item!');
+      window.showAdminToast('Vui lòng nhập đường dẫn hoặc ID của Item!', 'warning');
       return;
     }
 

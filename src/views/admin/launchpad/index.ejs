@@ -1,4 +1,94 @@
-<div class="launchpad-wrapper max-w-7xl mx-auto py-2">
+<div class="launchpad-wrapper max-w-7xl mx-auto py-2 space-y-6">
+  <!-- Quick Overview & Onboarding Banner -->
+  <% const stats = typeof dashboardStats !== 'undefined' && dashboardStats ? dashboardStats : { totalContent: 0, publishedContent: 0, awaitingApproval: 0, lastPublish: null, recentItems: [] }; %>
+  <div class="card shadow-sm border border-slate-200/80 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 overflow-hidden">
+    <div class="p-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+      <div>
+        <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">
+          Xin chào, <%= (user && (user.displayName || user.fullName || user.username)) || 'Quản trị viên' %>!
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-0">
+          Chọn nhanh tác vụ bên dưới để biên tập nội dung, phê duyệt bài viết hoặc xuất bản lên website.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/admin/content-editor" class="btn btn-sm btn-primary rounded-lg px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs">
+          <i class="ti ti-pencil-plus"></i> Biên tập nội dung
+        </a>
+        <a href="/admin/workbox" class="btn btn-sm btn-outline-secondary rounded-lg px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5">
+          <i class="ti ti-checkbox text-indigo-600"></i> Phê duyệt (Workbox)
+        </a>
+        <a href="/" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-lg px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5">
+          <i class="ti ti-world text-emerald-600"></i> Xem Website
+        </a>
+      </div>
+    </div>
+
+    <!-- 4 KPI Cards -->
+    <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <a href="/admin/content-editor" class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 hover:border-blue-300 dark:hover:border-blue-800 transition text-decoration-none flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg flex-shrink-0">
+          <i class="ti ti-files"></i>
+        </span>
+        <div>
+          <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tổng nội dung (Master)</div>
+          <div class="text-lg font-bold text-slate-900 dark:text-white leading-tight"><%= stats.totalContent %></div>
+        </div>
+      </a>
+
+      <a href="/admin/databases" class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 hover:border-emerald-300 dark:hover:border-emerald-800 transition text-decoration-none flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg flex-shrink-0">
+          <i class="ti ti-world-check"></i>
+        </span>
+        <div>
+          <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Đang hiển thị (Web)</div>
+          <div class="text-lg font-bold text-slate-900 dark:text-white leading-tight"><%= stats.publishedContent %></div>
+        </div>
+      </a>
+
+      <a href="/admin/workbox" class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 hover:border-amber-300 dark:hover:border-amber-800 transition text-decoration-none flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg flex-shrink-0">
+          <i class="ti ti-clock-hour-4"></i>
+        </span>
+        <div>
+          <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Chờ phê duyệt</div>
+          <div class="text-lg font-bold text-slate-900 dark:text-white leading-tight"><%= stats.awaitingApproval %></div>
+        </div>
+      </a>
+
+      <a href="/admin/publish" class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 hover:border-indigo-300 dark:hover:border-indigo-800 transition text-decoration-none flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg flex-shrink-0">
+          <i class="ti ti-rocket"></i>
+        </span>
+        <div class="min-w-0">
+          <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Xuất bản gần nhất</div>
+          <div class="text-xs font-bold text-slate-900 dark:text-white truncate">
+            <% if (stats.lastPublish) { %>
+              <%= stats.lastPublish.status === 'completed' ? 'Thành công' : (stats.lastPublish.status === 'failed' ? 'Thất bại' : stats.lastPublish.status) %>
+              <span class="font-normal text-slate-400">(<%= new Date(stats.lastPublish.createdAt).toLocaleDateString('vi-VN') %>)</span>
+            <% } else { %>
+              Chưa có lịch sử
+            <% } %>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <% if (Array.isArray(stats.recentItems) && stats.recentItems.length > 0) { %>
+      <div class="px-5 pb-4">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Nội dung cập nhật gần đây</div>
+        <div class="flex flex-wrap gap-2">
+          <% stats.recentItems.forEach(function(it) { %>
+            <a href="/admin/content-editor?itemId=<%= it._id %>" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 hover:border-sc-red hover:text-sc-red transition text-decoration-none">
+              <i class="ti ti-file-text text-slate-400"></i>
+              <span class="font-medium"><%= it.displayName || it.name %></span>
+            </a>
+          <% }); %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
   <% if (typeof groupedApps !== 'undefined' && Object.keys(groupedApps).length > 0) { %>
     <% Object.keys(groupedApps).forEach(function(groupName) { 
         const meta = (typeof groupMetaMap !== 'undefined' && groupMetaMap[groupName]) 
@@ -48,7 +138,7 @@
                     </p>
                   </a>
                 <% } else { %>
-                  <div tabindex="0" role="button" class="group relative flex flex-col h-full p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 transition-all duration-200 cursor-pointer" onclick="alert('<%= app.name %> sẽ được phát triển trong các giai đoạn tiếp theo');" onkeydown="if(event.key==='Enter'||event.key===' '){alert('<%= app.name %> sẽ được phát triển trong các giai đoạn tiếp theo');}">
+                  <div tabindex="0" role="button" class="group relative flex flex-col h-full p-4 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 transition-all duration-200 cursor-pointer" onclick="window.showAdminToast && window.showAdminToast('<%= app.name %> sẽ được phát triển trong các giai đoạn tiếp theo', 'info')" onkeydown="if(event.key==='Enter'||event.key===' '){window.showAdminToast && window.showAdminToast('<%= app.name %> sẽ được phát triển trong các giai đoạn tiếp theo', 'info');}">
                     <div class="flex items-center gap-3 mb-2.5">
                       <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center flex-shrink-0 text-lg group-hover:scale-105 group-active:scale-95 transition-transform duration-200">
                         <i class="<%= app.icon %>"></i>

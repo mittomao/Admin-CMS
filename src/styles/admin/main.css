@@ -25,7 +25,7 @@
 
 /* Treecraft Interactive System States */
 .form-control, .form-select {
-  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background-color 0.15s ease-in-out !important;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background-color 0.15s ease-in-out;
 }
 
 .form-control:hover, .form-select:hover {
@@ -33,13 +33,13 @@
 }
 
 .form-control:focus, .form-select:focus {
-  border-color: #e03131 !important;
-  box-shadow: 0 0 0 3px rgba(224, 49, 49, 0.18) !important;
-  outline: 0 !important;
+  border-color: #e03131;
+  box-shadow: 0 0 0 3px rgba(224, 49, 49, 0.18);
+  outline: 0;
 }
 
 .btn {
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .btn:hover {
@@ -47,12 +47,12 @@
 }
 
 .btn:active {
-  transform: scale(0.97) !important;
+  transform: scale(0.97);
 }
 
 .btn:focus-visible {
-  outline: 0 !important;
-  box-shadow: 0 0 0 3px rgba(224, 49, 49, 0.25) !important;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(224, 49, 49, 0.25);
 }
 
 .btn-primary {

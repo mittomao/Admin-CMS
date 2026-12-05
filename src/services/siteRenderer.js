@@ -19,6 +19,7 @@ const env = require('../config/env');
 const branding = require('../config/branding');
 const sitePaths = require('../config/sitePaths');
 const languageService = require('./languageService');
+const siteSettingsService = require('./siteSettingsService');
 
 let siteCmsUtils = null;
 try {
@@ -174,10 +175,14 @@ class SiteRenderer {
     }
     Object.assign(helpers, {
       site: {
-        name: branding.PROJECT_NAME,
+        name: (await siteSettingsService.getSettings()).siteName || branding.PROJECT_NAME,
         startItem: branding.PATHS.START_ITEM,
         host: options.req?.headers?.host || 'localhost:4000',
+        protocol: (options.req?.headers?.['x-forwarded-proto'] || options.req?.protocol || (env.isProd ? 'https' : 'http')).split(',')[0].trim(),
+        isDev: Boolean(env.isDev),
+        assetVersion: options.req?.app?.locals?.assetVersion || '1',
       },
+      siteSettings: await siteSettingsService.getSettings(),
       lang: (await languageService.getByCode(code, { store: isPreview ? 'master' : 'web' }))?.code || code,
       direction: (await languageService.getByCode(code, { store: isPreview ? 'master' : 'web' }))?.direction || 'ltr',
       langInfo: (await languageService.getByCode(code, { store: isPreview ? 'master' : 'web' })) || { code, direction: 'ltr', displayName: code },
