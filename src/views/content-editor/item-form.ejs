@@ -383,7 +383,7 @@
                                 </a>
                                 <button type="button" class="btn btn-sm btn-white js-btn-copy-url"
                                   data-url="<%= fileUrl %>"
-                                  onclick="navigator.clipboard.writeText('<%= fileUrl %>'); alert('Đã sao chép URL!');">
+                                  onclick="navigator.clipboard.writeText('<%= fileUrl %>'); window.tcNotify('Đã sao chép URL!', 'success');">
                                   <i class="ti ti-copy me-1"></i>Copy URL
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-primary" id="btnReplaceMediaAsset"

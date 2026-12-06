@@ -47,7 +47,13 @@ function initTabSwitching() {
       if (tabName === currentTab) return;
 
       if (isDirty) {
-        if (!confirm('You have unsaved changes. Discard and switch tab?')) {
+        if (!(await window.tcConfirm({
+          title: 'Có thay đổi chưa lưu',
+          message: 'Bạn có thay đổi chưa lưu. Hủy bỏ thay đổi và chuyển tab?',
+          variant: 'warning',
+          confirmText: 'Hủy thay đổi & Chuyển',
+          cancelText: 'Ở lại',
+        }))) {
           return;
         }
         setDirty(false);
@@ -234,7 +240,12 @@ function initBuilderEvents() {
       const secId = btn.getAttribute('data-section-id');
       const secName = btn.getAttribute('data-section-name');
 
-      if (!confirm(`Delete section "${secName}" and all its fields?`)) return;
+      if (!(await window.tcConfirm({
+        title: 'Xóa Section',
+        message: `Xóa section "${secName}" và toàn bộ các trường bên trong?`,
+        variant: 'danger',
+        confirmText: 'Xóa Section',
+      }))) return;
 
       try {
         const res = await fetch(`/api/templates/${getActiveTemplateId()}/sections/${secId}`, {
@@ -291,7 +302,12 @@ function initBuilderEvents() {
       const fieldId = btn.getAttribute('data-field-id');
       const fieldName = btn.getAttribute('data-field-name');
 
-      if (!confirm(`Delete field "${fieldName}"?`)) return;
+      if (!(await window.tcConfirm({
+        title: 'Xóa trường dữ liệu',
+        message: `Bạn có chắc muốn xóa trường "${fieldName}"?`,
+        variant: 'danger',
+        confirmText: 'Xóa trường',
+      }))) return;
 
       try {
         const res = await fetch(`/api/templates/${getActiveTemplateId()}/sections/${secId}/fields/${fieldId}`, {
@@ -504,7 +520,7 @@ if (sectionForm) {
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
-        alert(result.message || 'Failed to save section.');
+        showToast(result.message || 'Không thể lưu section.', 'danger');
         return;
       }
 
@@ -512,7 +528,7 @@ if (sectionForm) {
       showToast(result.message, 'success');
       await loadTabContent('builder');
     } catch (err) {
-      alert(`Error: ${err.message}`);
+      showToast(`Lỗi: ${err.message}`, 'danger');
     }
   });
 }
@@ -676,7 +692,7 @@ async function setModalMlDatasource(id) {
 
 document.getElementById('btnPickMlDatasource')?.addEventListener('click', () => {
   if (!window.ItemPicker || typeof window.ItemPicker.open !== 'function') {
-    alert('ItemPicker chưa sẵn sàng.');
+    showToast('ItemPicker chưa sẵn sàng.', 'warning');
     return;
   }
   const currentId = document.getElementById('fieldModalMlDatasourceId')?.value.trim() || '';
@@ -915,7 +931,7 @@ if (fieldForm) {
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
-        alert(result.message || 'Failed to save field.');
+        showToast(result.message || 'Không thể lưu trường dữ liệu.', 'danger');
         return;
       }
 
@@ -923,7 +939,7 @@ if (fieldForm) {
       showToast(result.message, 'success');
       await loadTabContent('builder');
     } catch (err) {
-      alert(`Error: ${err.message}`);
+      showToast(`Lỗi: ${err.message}`, 'danger');
     }
   });
 }
@@ -974,14 +990,14 @@ if (templateMetaForm) {
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
-        alert(result.message || 'Failed to save template details.');
+        showToast(result.message || 'Không thể lưu thông tin Template.', 'danger');
         return;
       }
 
       window.bootstrap.Modal.getInstance(document.getElementById('templateMetaModal'))?.hide();
       window.location.href = `/admin/content-editor/${result.data._id}`;
     } catch (err) {
-      alert(`Error: ${err.message}`);
+      showToast(`Lỗi: ${err.message}`, 'danger');
     }
   });
 }
@@ -1006,7 +1022,12 @@ function initRibbonEvents() {
   document.getElementById('btnDuplicateTemplate')?.addEventListener('click', async () => {
     const activeId = getActiveTemplateId();
     if (!activeId) return;
-    if (!confirm('Duplicate current template and all its sections/fields?')) return;
+    if (!(await window.tcConfirm({
+      title: 'Nhân bản Template',
+      message: 'Nhân bản Template hiện tại cùng toàn bộ các section và trường dữ liệu?',
+      variant: 'info',
+      confirmText: 'Nhân bản',
+    }))) return;
 
     try {
       const res = await fetch(`/api/templates/${activeId}/duplicate`, {
@@ -1027,7 +1048,12 @@ function initRibbonEvents() {
   document.getElementById('btnDeleteTemplate')?.addEventListener('click', async () => {
     const activeId = getActiveTemplateId();
     if (!activeId) return;
-    if (!confirm('Are you sure you want to delete this template?')) return;
+    if (!(await window.tcConfirm({
+      title: 'Xóa Template',
+      message: 'Bạn có chắc chắn muốn xóa Template này? Hành động này không thể hoàn tác.',
+      variant: 'danger',
+      confirmText: 'Xóa Template',
+    }))) return;
 
     try {
       const res = await fetch(`/api/templates/${activeId}`, {
@@ -1036,12 +1062,12 @@ function initRibbonEvents() {
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
-        alert(result.message || 'Cannot delete template.');
+        showToast(result.message || 'Không thể xóa Template.', 'danger');
       } else {
         window.location.href = '/admin/content-editor?path=/root/templates';
       }
     } catch (err) {
-      alert(`Error: ${err.message}`);
+      showToast(`Lỗi: ${err.message}`, 'danger');
     }
   });
 

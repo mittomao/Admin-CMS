@@ -299,7 +299,12 @@ window.PresentationDetails = (function () {
     const resetBtn = modalEl.querySelector('#btnResetToStandard');
     if (resetBtn) {
       resetBtn.addEventListener('click', async () => {
-        if (!confirm('Bạn có chắc chắn muốn xóa mọi ghi đè (override) và khôi phục về bố cục chuẩn của Template?')) {
+        if (!(await window.tcConfirm({
+          title: 'Khôi phục bố cục chuẩn',
+          message: 'Bạn có chắc chắn muốn xóa mọi ghi đè (override) và khôi phục về bố cục chuẩn của Template?',
+          variant: 'warning',
+          confirmText: 'Khôi phục',
+        }))) {
           return;
         }
         try {
@@ -778,7 +783,7 @@ window.PresentationDetails = (function () {
     const layoutId = layoutSelect ? layoutSelect.value : null;
 
     if (!layoutId) {
-      alert('Vui lòng chọn một Layout trang hợp lệ trước khi lưu.');
+      window.tcNotify('Vui lòng chọn một Layout trang hợp lệ trước khi lưu.', 'warning');
       return;
     }
 
@@ -838,7 +843,7 @@ window.PresentationDetails = (function () {
       const bsModal = window.bootstrap.Modal.getInstance(modalEl);
       if (bsModal) bsModal.hide();
     } catch (err) {
-      alert(`Lỗi khi lưu Presentation: ${err.message}`);
+      window.tcNotify(`Lỗi khi lưu Presentation: ${err.message}`, 'danger');
     } finally {
       if (saveBtn) {
         saveBtn.disabled = false;

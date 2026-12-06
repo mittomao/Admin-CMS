@@ -293,7 +293,7 @@ export function initSecurityEditorModal() {
       );
 
       if (existing) {
-        alert(`Đối tượng "${name}" đã có trong ma trận phân quyền.`);
+        window.tcNotify(`Đối tượng "${name}" đã có trong ma trận phân quyền.`, 'warning');
         return;
       }
 
@@ -315,7 +315,12 @@ export function initSecurityEditorModal() {
 
   if (btnReset) {
     btnReset.addEventListener('click', async () => {
-      if (!confirm('Bạn có chắc chắn muốn xoá TẤT CẢ các quy tắc phân quyền trực tiếp trên mục này để kế thừa hoàn toàn từ thư mục cha?')) {
+      if (!(await window.tcConfirm({
+        title: 'Khôi phục quyền kế thừa',
+        message: 'Bạn có chắc chắn muốn xoá TẤT CẢ các quy tắc phân quyền trực tiếp trên mục này để kế thừa hoàn toàn từ thư mục cha?',
+        variant: 'danger',
+        confirmText: 'Xóa & Kế thừa',
+      }))) {
         return;
       }
 
@@ -327,10 +332,10 @@ export function initSecurityEditorModal() {
         const json = await res.json();
         if (!res.ok) throw new Error(json.message || 'Lỗi khôi phục quyền kế thừa');
 
-        alert(`Đã khôi phục trạng thái kế thừa thành công.`);
+        window.tcNotify('Đã khôi phục trạng thái kế thừa thành công.', 'success');
         await loadSecurityMatrix(currentSecItemId);
       } catch (err) {
-        alert(err.message);
+        window.tcNotify(err.message, 'danger');
       }
     });
   }
@@ -373,11 +378,11 @@ export function initSecurityEditorModal() {
         }
 
         isSecMatrixDirty = false;
-        alert('Đã cập nhật phân quyền Item thành công!');
+        window.tcNotify('Đã cập nhật phân quyền Item thành công!', 'success');
         const modal = bootstrap.Modal.getInstance(document.getElementById('modalSecurityEditor'));
         if (modal) modal.hide();
       } catch (err) {
-        alert(`Lỗi khi lưu phân quyền: ${err.message}`);
+        window.tcNotify(`Lỗi khi lưu phân quyền: ${err.message}`, 'danger');
       } finally {
         btnSave.disabled = false;
         btnSave.innerHTML = '<i class="ti ti-device-floppy me-1"></i><span>Lưu phân quyền</span>';

@@ -348,7 +348,12 @@ export class MediaBrowser {
           confirmMsg = 'Bạn có muốn đẩy từ CMS lên Cloudinary (đảm bảo thư mục và dọn dẹp các ảnh đã xóa trên CMS) không?';
         }
 
-        if (!confirm(confirmMsg)) return;
+        if (!(await window.tcConfirm({
+          title: 'Đồng bộ Cloudinary',
+          message: confirmMsg,
+          variant: 'info',
+          confirmText: 'Đồng bộ ngay',
+        }))) return;
         this.dom.syncCloudinaryBtn.disabled = true;
         this.dom.syncCloudinaryBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Syncing...';
         try {
@@ -376,10 +381,10 @@ export class MediaBrowser {
             await this.loadFolders();
             await this.loadAssets();
           } else {
-            alert(data.message || 'Lỗi khi đồng bộ từ Cloudinary.');
+            window.tcNotify(data.message || 'Lỗi khi đồng bộ từ Cloudinary.', 'danger');
           }
         } catch (err) {
-          alert(`Đồng bộ thất bại: ${err.message}`);
+          window.tcNotify(`Đồng bộ thất bại: ${err.message}`, 'danger');
         } finally {
           this.dom.syncCloudinaryBtn.disabled = false;
           this.dom.syncCloudinaryBtn.innerHTML = '<i class="ti ti-refresh me-1"></i> Sync';
@@ -407,9 +412,15 @@ export class MediaBrowser {
     }
 
     if (this.dom.inspectorDeleteBtn) {
-      this.dom.inspectorDeleteBtn.addEventListener('click', () => {
+      this.dom.inspectorDeleteBtn.addEventListener('click', async () => {
         if (!this.activeAsset) return;
-        if (confirm(`Are you sure you want to delete "${this.activeAsset.displayName}"?`)) {
+        const ok = await window.tcConfirm({
+          title: 'Xóa tệp Media',
+          message: `Bạn có chắc chắn muốn xóa "${this.activeAsset.displayName}"?`,
+          variant: 'danger',
+          confirmText: 'Xóa tệp',
+        });
+        if (ok) {
           this.deleteSingleAsset(this.activeAsset._id);
         }
       });
@@ -419,7 +430,13 @@ export class MediaBrowser {
       this.dom.inspectorRenameBtn.addEventListener('click', async () => {
         if (!this.activeAsset) return;
         const currentName = this.activeAsset.displayName || this.activeAsset.name;
-        const newName = prompt('Enter new display name for asset:', currentName);
+        const newName = await window.tcPrompt({
+          title: 'Đổi tên tệp Media',
+          message: 'Nhập tên hiển thị mới cho tệp:',
+          defaultValue: currentName,
+          placeholder: 'Tên hiển thị...',
+          confirmText: 'Lưu tên mới',
+        });
         if (!newName || !newName.trim() || newName.trim() === currentName) return;
 
         try {
@@ -440,7 +457,7 @@ export class MediaBrowser {
             this.renderInspector(this.activeAsset);
             this.loadAssets();
           } else {
-            alert(data.message || 'Failed to rename asset.');
+            window.tcNotify(data.message || 'Không thể đổi tên tệp.', 'danger');
           }
         } catch (err) {
           console.error('Error renaming asset:', err);
@@ -459,7 +476,12 @@ export class MediaBrowser {
         const file = e.target.files[0];
         e.target.value = '';
 
-        if (!confirm(`Replace "${this.activeAsset.displayName}" with new file "${file.name}"?`)) {
+        if (!(await window.tcConfirm({
+          title: 'Thay thế tệp Media',
+          message: `Thay thế "${this.activeAsset.displayName}" bằng tệp mới "${file.name}"?`,
+          variant: 'warning',
+          confirmText: 'Thay thế tệp',
+        }))) {
           return;
         }
 
@@ -497,12 +519,12 @@ export class MediaBrowser {
             this.renderInspector(this.activeAsset);
             await this.loadAssets();
           } else {
-            alert(data.message || 'Failed to replace file.');
+            window.tcNotify(data.message || 'Không thể thay thế tệp.', 'danger');
           }
         } catch (err) {
           this.hideProgress();
           console.error('Error replacing file:', err);
-          alert('Failed to replace file.');
+          window.tcNotify('Lỗi khi thay thế tệp.', 'danger');
         }
       });
     }
@@ -1351,16 +1373,16 @@ export class MediaBrowser {
       } else {
         try {
           const err = JSON.parse(xhr.responseText);
-          alert(`Upload failed: ${err.message || xhr.statusText}`);
+          window.tcNotify(`Tải lên thất bại: ${err.message || xhr.statusText}`, 'danger');
         } catch {
-          alert(`Upload failed with status ${xhr.status}`);
+          window.tcNotify(`Tải lên thất bại (mã lỗi ${xhr.status})`, 'danger');
         }
       }
     };
 
     xhr.onerror = () => {
       this.hideProgress();
-      alert('Network error occurred during upload.');
+      window.tcNotify('Lỗi kết nối mạng trong quá trình tải lên.', 'danger');
     };
 
     xhr.send(formData);
@@ -1430,7 +1452,12 @@ export class MediaBrowser {
     const ids = Array.from(this.selectedAssets.keys());
     if (ids.length === 0) return;
 
-    if (!confirm(`Are you sure you want to delete ${ids.length} selected items?`)) {
+    if (!(await window.tcConfirm({
+      title: 'Xóa nhiều tệp Media',
+      message: `Bạn có chắc chắn muốn xóa ${ids.length} tệp đã chọn?`,
+      variant: 'danger',
+      confirmText: `Xóa ${ids.length} tệp`,
+    }))) {
       return;
     }
 
@@ -1496,7 +1523,12 @@ export class MediaBrowser {
   }
 
   async promptCreateFolder() {
-    const folderName = prompt('Enter new folder name:');
+    const folderName = await window.tcPrompt({
+      title: 'Tạo thư mục mới',
+      message: 'Nhập tên thư mục Media mới:',
+      placeholder: 'Ví dụ: Banners, Products...',
+      confirmText: 'Tạo thư mục',
+    });
     if (!folderName || !folderName.trim()) return;
 
     try {
@@ -1523,7 +1555,7 @@ export class MediaBrowser {
         await this.loadFolders();
         this.selectFolder(data.folder._id);
       } else {
-        alert(data.message || 'Failed to create folder.');
+        window.tcNotify(data.message || 'Không thể tạo thư mục.', 'danger');
       }
     } catch (err) {
       console.error('Error creating folder:', err);
@@ -1534,7 +1566,12 @@ export class MediaBrowser {
     if (!this.currentFolderId) return;
 
     const folderName = this.currentFolder?.displayName || this.currentFolder?.name || 'this folder';
-    if (!confirm(`Are you sure you want to delete folder "${folderName}"? The folder must be completely empty.`)) {
+    if (!(await window.tcConfirm({
+      title: 'Xóa thư mục Media',
+      message: `Bạn có chắc chắn muốn xóa thư mục "${folderName}"? Thư mục phải hoàn toàn trống.`,
+      variant: 'danger',
+      confirmText: 'Xóa thư mục',
+    }))) {
       return;
     }
 
@@ -1555,11 +1592,11 @@ export class MediaBrowser {
         await this.loadFolders();
         this.selectFolder(parentId);
       } else {
-        alert(data.message || 'Failed to delete folder.');
+        window.tcNotify(data.message || 'Không thể xóa thư mục.', 'danger');
       }
     } catch (err) {
       console.error('Error deleting folder:', err);
-      alert('Error occurred while deleting folder.');
+      window.tcNotify('Đã xảy ra lỗi khi xóa thư mục.', 'danger');
     }
   }
 

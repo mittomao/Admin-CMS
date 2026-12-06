@@ -23,7 +23,7 @@
               const ta = btn.closest('.field-container').querySelector('textarea');
               ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
             } catch(e) {
-              alert('JSON không hợp lệ: ' + e.message);
+              window.tcNotify('JSON không hợp lệ: ' + e.message, 'danger');
             }
           })(this)">
           <i class="ti ti-align-left me-0.5"></i>Format

@@ -255,14 +255,25 @@ function initContentTree() {
         });
       }
     },
-    activate: (event, data) => {
+    activate: async (event, data) => {
       const node = data.node;
       if (!node) return;
 
       if (isFormDirty) {
         // Show confirmation before discarding
-        if (!confirm('You have unsaved changes. Discard changes and navigate to selected item?')) {
+        const ok = await window.tcConfirm({
+          title: 'Có thay đổi chưa lưu',
+          message: 'Bạn có thay đổi chưa lưu. Hủy bỏ thay đổi và chuyển sang mục đã chọn?',
+          variant: 'warning',
+          confirmText: 'Hủy thay đổi & Chuyển',
+          cancelText: 'Ở lại',
+        });
+        if (!ok) {
           // Revert selection
+          if (currentItemId && treeInstance) {
+            const prevNode = treeInstance.getNodeByKey(currentItemId);
+            if (prevNode) prevNode.setActive(true, { noEvents: true });
+          }
           return;
         }
         isFormDirty = false;
@@ -614,7 +625,13 @@ async function handleRibbonAction(action, triggerBtn = null) {
       break;
 
     case 'presentation:reset':
-      if (confirm('Bạn có chắc chắn muốn khôi phục Presentation về cấu hình mặc định của Template?')) {
+      window.tcConfirm({
+        title: 'Khôi phục Presentation',
+        message: 'Bạn có chắc chắn muốn khôi phục Presentation về cấu hình mặc định của Template?',
+        variant: 'warning',
+        confirmText: 'Khôi phục',
+      }).then((ok) => {
+        if (!ok) return;
         const metaCsrf = document.querySelector('meta[name="csrf-token"]');
         fetch(`/api/items/${currentItemId}/presentation/reset`, {
           method: 'POST',
@@ -633,7 +650,7 @@ async function handleRibbonAction(action, triggerBtn = null) {
             }
           })
           .catch((err) => showToast(err.message, 'error'));
-      }
+      });
       break;
 
     case 'presentation:preview-json':
@@ -764,12 +781,19 @@ function updateRibbonStateForDb() {
   }
 }
 
-function switchDatabase(targetDb) {
+async function switchDatabase(targetDb) {
   const cleanTarget = (targetDb || 'master').toLowerCase().trim();
   if (cleanTarget === currentDb) return;
 
   if (isFormDirty) {
-    if (!confirm(`Bạn có thay đổi chưa lưu trên form. Hủy bỏ thay đổi và chuyển sang database ${cleanTarget}?`)) {
+    const ok = await window.tcConfirm({
+      title: 'Có thay đổi chưa lưu',
+      message: `Bạn có thay đổi chưa lưu trên form. Hủy bỏ thay đổi và chuyển sang database ${cleanTarget}?`,
+      variant: 'warning',
+      confirmText: 'Chuyển database',
+      cancelText: 'Ở lại',
+    });
+    if (!ok) {
       return;
     }
   }
@@ -898,7 +922,12 @@ function attachItemFormEvents() {
       e.preventDefault();
       const itemId = btnRemoveOrphan.getAttribute('data-item-id') || currentItemId;
       const itemName = btnRemoveOrphan.getAttribute('data-item-name') || itemId;
-      if (!confirm(`Bạn có chắc muốn gỡ bỏ mục mồ côi "${itemName}" khỏi Web Store?`)) {
+      if (!(await window.tcConfirm({
+        title: 'Gỡ bỏ mục mồ côi',
+        message: `Bạn có chắc muốn gỡ bỏ mục mồ côi "${itemName}" khỏi Web Store?`,
+        variant: 'danger',
+        confirmText: 'Gỡ bỏ',
+      }))) {
         return;
       }
 
@@ -973,7 +1002,12 @@ function attachItemFormEvents() {
       const fieldId = btn.getAttribute('data-field-id');
       const fieldName = btn.getAttribute('data-field-name') || 'Field';
 
-      if (!confirm(`Reset "${fieldName}" to its standard value from the template?`)) {
+      if (!(await window.tcConfirm({
+        title: 'Khôi phục giá trị mặc định',
+        message: `Khôi phục trường "${fieldName}" về giá trị tiêu chuẩn (Standard Value) của Template?`,
+        variant: 'warning',
+        confirmText: 'Khôi phục',
+      }))) {
         return;
       }
 
@@ -1228,7 +1262,7 @@ async function uploadMediaAssetForItem(file) {
     await loadItemWorkspace(currentItemId, currentViewMode);
   } catch (err) {
     console.error('Error uploading media asset:', err);
-    alert(`Lỗi tải lên: ${err.message}`);
+    showToast(`Lỗi tải lên: ${err.message}`, 'error');
   } finally {
     if (replaceBtn) {
       replaceBtn.disabled = false;
@@ -1483,7 +1517,7 @@ async function uploadMediaToCurrentFolder(files) {
     await loadItemWorkspace(currentItemId, currentViewMode);
   } catch (err) {
     console.error('[ContentEditor] Upload error:', err);
-    alert(`Lỗi upload media: ${err.message}`);
+    showToast(`Lỗi upload media: ${err.message}`, 'error');
     if (toastStatus) toastStatus.textContent = 'Upload failed';
   }
 }
@@ -1697,7 +1731,7 @@ if (insertForm) {
     const displayName = document.getElementById('modalItemDisplayName').value;
 
     if (!templateId) {
-      alert('Please select a template.');
+      showToast('Vui lòng chọn một Template.', 'warning');
       return;
     }
 
@@ -1713,7 +1747,7 @@ if (insertForm) {
 
       const result = await res.json();
       if (!res.ok || !result.success) {
-        alert(result.message || 'Failed to create item.');
+        showToast(result.message || 'Không thể tạo mục mới.', 'error');
         return;
       }
 
@@ -1734,7 +1768,7 @@ if (insertForm) {
         });
       }
     } catch (err) {
-      alert(`Network error: ${err.message}`);
+      showToast(`Lỗi kết nối: ${err.message}`, 'error');
     }
   });
 }
@@ -1775,7 +1809,7 @@ if (renameForm) {
 
       const result = await res.json();
       if (!res.ok || !result.success) {
-        alert(result.message || 'Failed to rename item.');
+        showToast(result.message || 'Không thể đổi tên mục.', 'error');
         return;
       }
 
@@ -1797,7 +1831,7 @@ if (renameForm) {
       // Reload form
       loadItemWorkspace(id, currentViewMode);
     } catch (err) {
-      alert(`Network error: ${err.message}`);
+      showToast(`Lỗi kết nối: ${err.message}`, 'error');
     }
   });
 }
@@ -1806,7 +1840,12 @@ async function handleDuplicateItem() {
   const activeNode = treeInstance?.getActiveNode();
   if (!activeNode) return;
 
-  if (!confirm(`Duplicate item "${activeNode.title}"?`)) return;
+  if (!(await window.tcConfirm({
+    title: 'Nhân bản mục',
+    message: `Nhân bản mục "${activeNode.title}"?`,
+    variant: 'info',
+    confirmText: 'Nhân bản',
+  }))) return;
 
   try {
     const res = await fetch(`/api/items/${activeNode.key}/duplicate`, {
@@ -1903,7 +1942,7 @@ if (moveForm) {
     const targetParentId = document.getElementById('moveTargetParentId').value;
 
     if (!targetParentId) {
-      alert('Please select a destination parent item.');
+      showToast('Vui lòng chọn mục cha đích.', 'warning');
       return;
     }
 
@@ -1919,7 +1958,7 @@ if (moveForm) {
 
       const result = await res.json();
       if (!res.ok || !result.success) {
-        alert(result.message || 'Failed to move item.');
+        showToast(result.message || 'Không thể di chuyển mục.', 'error');
         return;
       }
 
@@ -1936,7 +1975,7 @@ if (moveForm) {
         });
       }
     } catch (err) {
-      alert(`Network error: ${err.message}`);
+      showToast(`Lỗi kết nối: ${err.message}`, 'error');
     }
   });
 }
@@ -1973,7 +2012,12 @@ if (btnConfirmDelete) {
       const result = await res.json();
       if (!res.ok || !result.success) {
         if (result.requiresConfirmation) {
-          if (confirm(`${result.message}\n\nBạn có chắc chắn vẫn muốn đưa vào Thùng rác?`)) {
+          if (await window.tcConfirm({
+            title: 'Xác nhận đưa vào Thùng rác',
+            message: `${result.message}\n\nBạn có chắc chắn vẫn muốn đưa vào Thùng rác?`,
+            variant: 'danger',
+            confirmText: 'Vẫn đưa vào Thùng rác',
+          })) {
             const retryRes = await fetch(`/api/items/${id}`, {
               method: 'DELETE',
               headers: {
@@ -2179,9 +2223,15 @@ function showToast(message, type = 'info') {
 function showDirtyConfirmModal(onProceed) {
   const modalEl = document.getElementById('dirtyConfirmModal');
   if (!modalEl || typeof bootstrap === 'undefined') {
-    if (confirm('Bạn có thay đổi chưa lưu. Tiếp tục chuyển mà không lưu?')) {
-      onProceed();
-    }
+    window.tcConfirm({
+      title: 'Có thay đổi chưa lưu',
+      message: 'Bạn có thay đổi chưa lưu. Tiếp tục chuyển mà không lưu?',
+      variant: 'warning',
+      confirmText: 'Tiếp tục không lưu',
+      cancelText: 'Ở lại',
+    }).then((ok) => {
+      if (ok) onProceed();
+    });
     return;
   }
 
@@ -2433,7 +2483,12 @@ async function openVersionHistoryModal() {
     modalEl.querySelectorAll('.btn-action-restore-version').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const ver = parseInt(btn.getAttribute('data-version'), 10);
-        if (!confirm(`Khôi phục nội dung từ Version ${ver}? Thao tác này sẽ tạo một Version mới chứa nội dung của Version ${ver}.`)) {
+        if (!(await window.tcConfirm({
+          title: `Khôi phục Version ${ver}`,
+          message: `Khôi phục nội dung từ Version ${ver}? Thao tác này sẽ tạo một Version mới chứa nội dung của Version ${ver}.`,
+          variant: 'warning',
+          confirmText: 'Khôi phục',
+        }))) {
           return;
         }
 

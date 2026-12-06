@@ -222,7 +222,7 @@
     function addItemById(id) {
       if (!id) return;
       if (maxItems && selectedIds.length >= maxItems) {
-        alert(`Tối đa chỉ được chọn ${maxItems} mục.`);
+        window.tcNotify(`Tối đa chỉ được chọn ${maxItems} mục.`, 'warning');
         return;
       }
       if (!allowDuplicates && selectedIds.includes(id)) return;

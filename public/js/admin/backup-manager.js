@@ -13,12 +13,13 @@
   }
 
   function showNotification(message, type = 'info') {
-    if (typeof window.toast === 'function') {
-      window.toast(message, type);
+    if (typeof window.tcNotify === 'function') {
+      window.tcNotify(message, type);
       return;
     }
-    // Fallback bootstrap toast or banner
-    alert(`[${type.toUpperCase()}] ${message}`);
+    if (typeof window.toast === 'function') {
+      window.toast(message, type);
+    }
   }
 
   // 1. Create Backup Action
@@ -32,7 +33,7 @@
 
       const note = noteInput ? noteInput.value.trim() : '';
       if (!note) {
-        alert('Vui lòng nhập ghi chú cho bản sao lưu.');
+        showNotification('Vui lòng nhập ghi chú cho bản sao lưu.', 'warning');
         if (noteInput) noteInput.focus();
         return;
       }
@@ -69,7 +70,7 @@
         }
         window.location.reload();
       } catch (err) {
-        alert('Lỗi: ' + err.message);
+        showNotification('Lỗi: ' + err.message, 'danger');
       } finally {
         btnSubmitCreate.disabled = false;
         btnSubmitCreate.innerHTML = originalHtml;
@@ -115,10 +116,14 @@
             badge.className = 'badge bg-danger-lt d-inline-flex align-items-center gap-1';
             badge.innerHTML = '<i class="ti ti-shield-x"></i>Sai lệch!';
           }
-          alert(`CẢNH BÁO TOÀN VẸN: Bản sao lưu ${backupId} bị lỗi: \n` + report.errors.join('\n'));
+          await window.tcAlert({
+            title: 'Cảnh báo toàn vẹn dữ liệu',
+            message: `Bản sao lưu ${backupId} bị lỗi:\n` + report.errors.join('\n'),
+            variant: 'danger',
+          });
         }
       } catch (err) {
-        alert('Lỗi kiểm tra toàn vẹn: ' + err.message);
+        showNotification('Lỗi kiểm tra toàn vẹn: ' + err.message, 'danger');
       } finally {
         this.disabled = false;
         this.innerHTML = originalHtml;
@@ -191,7 +196,7 @@
         if (loadingEl) loadingEl.classList.add('d-none');
         if (contentEl) contentEl.classList.remove('d-none');
       } catch (err) {
-        alert('Lỗi tải chi tiết: ' + err.message);
+        showNotification('Lỗi tải chi tiết: ' + err.message, 'danger');
         if (modalInstance) modalInstance.hide();
       }
     });
@@ -297,7 +302,7 @@
         if (st) st.innerHTML = '<span class="badge bg-success-lt"><i class="ti ti-check me-1"></i>Đang bật (Đủ điều kiện phục hồi)</span>';
         btnQuickEnable.classList.add('d-none');
       } catch (err) {
-        alert('Lỗi: ' + err.message);
+        showNotification('Lỗi: ' + err.message, 'danger');
       } finally {
         btnQuickEnable.disabled = false;
       }
@@ -363,7 +368,7 @@
 
         showNotification('Kiểm tra mô phỏng hoàn tất an toàn.', 'info');
       } catch (err) {
-        alert('Lỗi kiểm tra mô phỏng: ' + err.message);
+        showNotification('Lỗi kiểm tra mô phỏng: ' + err.message, 'danger');
       } finally {
         btnRunDryRun.disabled = false;
         btnRunDryRun.innerHTML = originalHtml;
@@ -381,7 +386,12 @@
       const confirmDbName = confirmDbInput ? confirmDbInput.value.trim() : '';
 
       if (!isTargetDb) {
-        const confirmed = confirm('CẢNH BÁO QUAN TRỌNG: Bạn đang thực hiện khôi phục ĐÈ TRỰC TIẾP lên cơ sở dữ liệu đang chạy. Hệ thống sẽ tự động tạo bản sao lưu an toàn pre-restore trước. Bạn có chắc chắn muốn tiếp tục?');
+        const confirmed = await window.tcConfirm({
+          title: 'Cảnh báo khôi phục đè trực tiếp',
+          message: 'Bạn đang thực hiện khôi phục ĐÈ TRỰC TIẾP lên cơ sở dữ liệu đang chạy. Hệ thống sẽ tự động tạo bản sao lưu an toàn pre-restore trước. Bạn có chắc chắn muốn tiếp tục?',
+          variant: 'danger',
+          confirmText: 'Tiếp tục khôi phục',
+        });
         if (!confirmed) return;
       }
 
@@ -408,7 +418,11 @@
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.message || 'Khôi phục thất bại.');
 
-        alert('KHÔI PHỤC THÀNH CÔNG: ' + (data.message || 'Cơ sở dữ liệu đã được phục hồi hoàn tất.'));
+        await window.tcAlert({
+          title: 'Khôi phục thành công',
+          message: data.message || 'Cơ sở dữ liệu đã được phục hồi hoàn tất.',
+          variant: 'success',
+        });
 
         if (mode === 'in-place') {
           // In-place restore invalidated sessions, reload to login
@@ -417,7 +431,7 @@
           window.location.reload();
         }
       } catch (err) {
-        alert('LỖI KHÔI PHỤC: ' + err.message);
+        showNotification('LỖI KHÔI PHỤC: ' + err.message, 'danger');
         btnSubmitRestore.disabled = false;
         btnSubmitRestore.innerHTML = originalHtml;
       }
@@ -430,7 +444,12 @@
       const backupId = this.dataset.id;
       if (!backupId) return;
 
-      const confirmed = confirm(`Bạn có chắc chắn muốn xóa bản sao lưu "${backupId}"?\nLưu ý: Không thể hoàn tác hành động này.`);
+      const confirmed = await window.tcConfirm({
+        title: 'Xóa bản sao lưu',
+        message: `Bạn có chắc chắn muốn xóa bản sao lưu "${backupId}"?\nLưu ý: Không thể hoàn tác hành động này.`,
+        variant: 'danger',
+        confirmText: 'Xóa bản sao lưu',
+      });
       if (!confirmed) return;
 
       this.disabled = true;
@@ -451,7 +470,7 @@
         const row = document.getElementById(`row-${backupId}`);
         if (row) row.remove();
       } catch (err) {
-        alert('Lỗi: ' + err.message);
+        showNotification('Lỗi: ' + err.message, 'danger');
         this.disabled = false;
       }
     });
@@ -492,11 +511,15 @@
           pruneBody.innerHTML = `Sẽ xóa: <strong>${r.wouldPruneCount || 0}</strong> bản sao lưu. Giữ lại: <strong>${r.wouldKeepCount || 0}</strong> bản sao lưu.<br><span class="text-slate-400 font-mono text-2xs">${(r.backupsToPrune || []).join(', ') || 'Không có bản nào cần xóa.'}</span>`;
         }
       } else {
-        alert(`Đã dọn dẹp thành công ${r.prunedCount || 0} bản sao lưu cũ. Giữ lại ${r.keptCount || 0} bản.`);
+        await window.tcAlert({
+          title: 'Dọn dẹp hoàn tất',
+          message: `Đã dọn dẹp thành công ${r.prunedCount || 0} bản sao lưu cũ. Giữ lại ${r.keptCount || 0} bản.`,
+          variant: 'success',
+        });
         window.location.reload();
       }
     } catch (err) {
-      alert('Lỗi: ' + err.message);
+      showNotification('Lỗi: ' + err.message, 'danger');
     }
   }
 
@@ -504,8 +527,13 @@
     btnPruneDryRun.addEventListener('click', () => executePrune(true));
   }
   if (btnSubmitPrune) {
-    btnSubmitPrune.addEventListener('click', () => {
-      const confirmed = confirm('Bạn có chắc chắn muốn dọn dẹp các bản sao lưu cũ theo chính sách lưu trữ?');
+    btnSubmitPrune.addEventListener('click', async () => {
+      const confirmed = await window.tcConfirm({
+        title: 'Dọn dẹp bản sao lưu cũ',
+        message: 'Bạn có chắc chắn muốn dọn dẹp các bản sao lưu cũ theo chính sách lưu trữ?',
+        variant: 'warning',
+        confirmText: 'Dọn dẹp ngay',
+      });
       if (confirmed) executePrune(false);
     });
   }
@@ -518,7 +546,13 @@
     const msg = targetEnabled
       ? 'Kích hoạt Chế độ Bảo trì sẽ làm website công khai trả về HTTP 503 và tạm khóa các thao tác ghi trên admin. Tiếp tục?'
       : 'Tắt Chế độ Bảo trì để mở lại website công khai và quyền ghi admin bình thường. Tiếp tục?';
-    if (!confirm(msg)) return;
+    const confirmed = await window.tcConfirm({
+      title: targetEnabled ? 'Bật Chế độ Bảo trì' : 'Tắt Chế độ Bảo trì',
+      message: msg,
+      variant: targetEnabled ? 'warning' : 'info',
+      confirmText: targetEnabled ? 'Bật bảo trì' : 'Tắt bảo trì',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await fetch('/api/backups/maintenance', {
@@ -540,7 +574,7 @@
       showNotification(data.message || 'Cập nhật trạng thái bảo trì thành công.', 'success');
       window.location.reload();
     } catch (err) {
-      alert('Lỗi: ' + err.message);
+      showNotification('Lỗi: ' + err.message, 'danger');
     }
   }
 

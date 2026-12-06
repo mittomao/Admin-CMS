@@ -122,7 +122,7 @@
         e.preventDefault();
         const currentCount = listEl.querySelectorAll('.repeater-row').length;
         if (maxItems && currentCount >= maxItems) {
-          alert('Đã đạt giới hạn tối đa ' + maxItems + ' mục.');
+          window.tcNotify('Đã đạt giới hạn tối đa ' + maxItems + ' mục.', 'warning');
           return;
         }
 
@@ -161,7 +161,7 @@
         if (row) {
           const currentCount = listEl.querySelectorAll('.repeater-row').length;
           if (maxItems && currentCount >= maxItems) {
-            alert('Đã đạt giới hạn tối đa ' + maxItems + ' mục.');
+            window.tcNotify('Đã đạt giới hạn tối đa ' + maxItems + ' mục.', 'warning');
             return;
           }
 

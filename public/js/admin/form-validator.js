@@ -73,6 +73,16 @@ export const AdminNotifier = {
 };
 
 export function showAdminConfirm(message, options = {}) {
+  if (typeof window !== 'undefined' && typeof window.tcConfirm === 'function') {
+    return window.tcConfirm({
+      title: options.title,
+      message,
+      variant: options.variant,
+      confirmText: options.confirmText || 'Đồng ý',
+      cancelText: options.cancelText || 'Hủy bỏ',
+    });
+  }
+
   const {
     title = 'Bạn có chắc chắn?',
     confirmText = 'Đồng ý',
@@ -81,7 +91,7 @@ export function showAdminConfirm(message, options = {}) {
 
   const confirmModalEl = document.getElementById('adminConfirmModal');
   if (!confirmModalEl || !window.bootstrap || !window.bootstrap.Modal) {
-    return Promise.resolve(window.confirm(message));
+    return Promise.resolve(false);
   }
 
   return new Promise((resolve) => {
@@ -153,7 +163,20 @@ export function initFormValidator() {
         messageEl.textContent = confirmMessage;
       }
 
-      if (confirmModalEl && window.bootstrap && window.bootstrap.Modal) {
+      if (typeof window.tcConfirm === 'function') {
+        window.tcConfirm({
+          title: 'Xác nhận xóa',
+          message: confirmMessage,
+          variant: 'danger',
+          confirmText: 'Xóa',
+          cancelText: 'Hủy bỏ',
+        }).then((ok) => {
+          if (ok) {
+            form.removeAttribute('data-confirm-delete');
+            form.submit();
+          }
+        });
+      } else if (confirmModalEl && window.bootstrap && window.bootstrap.Modal) {
         const modal = new window.bootstrap.Modal(confirmModalEl);
         modal.show();
 
@@ -162,12 +185,6 @@ export function initFormValidator() {
           const cancelBtn = document.getElementById('adminConfirmModalCancelBtn');
           if (cancelBtn) cancelBtn.focus();
         }, 150);
-      } else {
-        // Fallback if modal DOM is missing
-        if (window.confirm(confirmMessage)) {
-          form.removeAttribute('data-confirm-delete');
-          form.submit();
-        }
       }
     }
   });

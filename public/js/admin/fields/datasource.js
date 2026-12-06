@@ -85,7 +85,7 @@
     if (pickBtn) {
       pickBtn.addEventListener('click', () => {
         if (!window.ItemPicker || typeof window.ItemPicker.open !== 'function') {
-          alert('ItemPicker chưa sẵn sàng.');
+          window.tcNotify('ItemPicker chưa sẵn sàng.', 'warning');
           return;
         }
         window.ItemPicker.open({
