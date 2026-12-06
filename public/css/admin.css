@@ -381,16 +381,71 @@ body {
 }
 
 /* ==========================================================================
-   9. FANCYTREE & CONTENT EDITOR STYLING ENHANCEMENTS
+   9. FANCYTREE & CONTENT EDITOR — MODERN CLOUD DRIVE TREE STYLE
    ========================================================================== */
+.fancytree-plain ul.fancytree-container,
+ul.fancytree-container {
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  padding: 4px 2px !important;
+  font-family: inherit !important;
+}
+
+.fancytree-plain ul.fancytree-container:focus {
+  outline: 0 !important;
+  border: 0 !important;
+}
+
+/* Branch Connectors (Vertical & Horizontal lines like Media Library) */
+.fancytree-plain ul.fancytree-container ul {
+  position: relative;
+  padding: 2px 0 2px 18px !important;
+  margin: 0 0 0 12px !important;
+}
+
+.fancytree-plain ul.fancytree-container ul::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 16px;
+  width: 1.5px;
+  background: #e2e8f0;
+}
+
+.fancytree-plain ul.fancytree-container ul > li {
+  position: relative;
+  padding: 1px 0 !important;
+}
+
+.fancytree-plain ul.fancytree-container ul > li::before {
+  content: "";
+  position: absolute;
+  left: -18px;
+  top: 17px;
+  width: 14px;
+  height: 1.5px;
+  background: #e2e8f0;
+  border-bottom-left-radius: 4px;
+}
+
+[data-bs-theme="dark"] .fancytree-plain ul.fancytree-container ul::before,
+[data-bs-theme="dark"] .fancytree-plain ul.fancytree-container ul > li::before {
+  background: #334155;
+}
+
 .fancytree-plain span.fancytree-node {
-  border-radius: 4px;
-  padding: 3px 6px;
-  margin: 1px 0;
+  min-height: 34px;
+  border-radius: 9px;
+  padding: 5px 10px;
+  margin: 2px 0;
+  border: 1px solid transparent;
   display: flex;
   align-items: center;
-  gap: 4px;
-  transition: background-color var(--admin-transition-fast), color var(--admin-transition-fast);
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
 }
 
 /* Custom Expander Chevron Icons */
@@ -406,13 +461,13 @@ body {
   background-position: center !important;
   background-repeat: no-repeat !important;
   background-size: 13px 13px !important;
-  border-radius: 4px;
-  margin-right: 2px;
+  border-radius: 5px;
+  margin: 0 !important;
   transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .fancytree-plain span.fancytree-expander:hover {
-  background-color: rgba(var(--tblr-primary-rgb), 0.1);
+  background-color: rgba(148, 163, 184, 0.2);
 }
 
 /* Node có con và đang THU GỌN (COLLAPSED / LAZY): Icon chevron-right */
@@ -421,7 +476,7 @@ body {
 .fancytree-plain .fancytree-exp-cd span.fancytree-expander,
 .fancytree-plain .fancytree-exp-cdl span.fancytree-expander,
 .fancytree-plain [class*="fancytree-exp-c"] span.fancytree-expander {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23495665' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6l-6 6'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6l-6 6'/%3E%3C/svg%3E") !important;
 }
 
 .fancytree-plain .fancytree-exp-c:hover span.fancytree-expander,
@@ -429,7 +484,7 @@ body {
 .fancytree-plain .fancytree-exp-cd:hover span.fancytree-expander,
 .fancytree-plain .fancytree-exp-cdl:hover span.fancytree-expander,
 .fancytree-plain [class*="fancytree-exp-c"]:hover span.fancytree-expander {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230054a6' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6l-6 6'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6l-6 6'/%3E%3C/svg%3E") !important;
 }
 
 /* Node có con và đang BUNG RA (EXPANDED / LAZY EXPANDED): Icon chevron-down */
@@ -438,13 +493,13 @@ body {
 .fancytree-plain .fancytree-exp-ed span.fancytree-expander,
 .fancytree-plain .fancytree-exp-edl span.fancytree-expander,
 .fancytree-plain [class*="fancytree-exp-e"] span.fancytree-expander {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230054a6' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E") !important;
 }
 
 /* Node đang TẢI (LAZY LOADING): Icon spinner xoay */
 .fancytree-plain .fancytree-loading span.fancytree-expander,
 .fancytree-plain .fancytree-statusnode-wait span.fancytree-expander {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230054a6' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 9 9'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 9 9'/%3E%3C/svg%3E") !important;
   animation: fancytree-spin 0.8s linear infinite !important;
 }
 
@@ -453,9 +508,11 @@ body {
   to { transform: rotate(360deg); }
 }
 
-/* Node lá (Leaf node không có con): Expander ẩn nhưng giữ khoảng thụt lề */
+/* Node lá (Leaf node không có con): gọn không dư khoảng trống */
 .fancytree-plain .fancytree-exp-n span.fancytree-expander,
 .fancytree-plain .fancytree-exp-nl span.fancytree-expander {
+  width: 6px;
+  min-width: 6px;
   visibility: hidden;
   cursor: default;
   background-image: none !important;
@@ -465,36 +522,69 @@ body {
 .fancytree-plain span.fancytree-custom-icon,
 .fancytree-plain span.fancytree-icon,
 .fancytree-plain img.fancytree-icon {
-  font-size: 1rem;
-  width: 16px;
-  height: 16px;
+  font-size: 1.05rem;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-right: 6px;
+  margin: 0 !important;
   vertical-align: middle;
   object-fit: contain;
 }
 
-.fancytree-plain span.fancytree-title {
+/* Strip Win8 default border/box around title */
+.fancytree-plain span.fancytree-title,
+.fancytree-plain span.fancytree-focused span.fancytree-title,
+.fancytree-plain span.fancytree-active span.fancytree-title,
+.fancytree-plain span.fancytree-selected span.fancytree-title,
+.fancytree-plain span.fancytree-node:hover span.fancytree-title {
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--tblr-body-color);
+  color: #475569 !important;
 }
 
 .fancytree-plain span.fancytree-node:hover {
-  background-color: var(--tblr-bg-surface-secondary);
+  background-color: rgba(148, 163, 184, 0.12) !important;
+}
+.fancytree-plain span.fancytree-node:hover span.fancytree-title {
+  color: #0f172a !important;
 }
 
+/* Elevated White Active Card (matches Media Library active node) */
 .fancytree-plain span.fancytree-active,
 .fancytree-plain span.fancytree-selected {
-  background-color: rgba(var(--tblr-primary-rgb), 0.12) !important;
-  color: var(--tblr-primary) !important;
-  font-weight: 600;
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
 }
 
-.fancytree-plain span.fancytree-active span.fancytree-title {
-  color: var(--tblr-primary) !important;
+.fancytree-plain span.fancytree-active span.fancytree-title,
+.fancytree-plain span.fancytree-selected span.fancytree-title {
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+[data-bs-theme="dark"] .fancytree-plain span.fancytree-title {
+  color: #cbd5e1 !important;
+}
+[data-bs-theme="dark"] .fancytree-plain span.fancytree-node:hover span.fancytree-title {
+  color: #f8fafc !important;
+}
+[data-bs-theme="dark"] .fancytree-plain span.fancytree-active,
+[data-bs-theme="dark"] .fancytree-plain span.fancytree-selected {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+}
+[data-bs-theme="dark"] .fancytree-plain span.fancytree-active span.fancytree-title,
+[data-bs-theme="dark"] .fancytree-plain span.fancytree-selected span.fancytree-title {
+  color: #f8fafc !important;
 }
 
 /* Ribbon Button Transitions */
