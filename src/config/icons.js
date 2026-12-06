@@ -3,6 +3,7 @@
  */
 
 const branding = require('./branding');
+const { getCatalogIconColor, normalizeHexColor } = require('./templateIcons');
 
 const ICON_REGISTRY = {
   'folder': {
@@ -240,17 +241,35 @@ function getIconUrl(iconKey) {
 }
 
 /**
+ * Resolve icon color for an item/template (explicit iconColor > catalog default > '')
+ * @param {Object} item
+ * @param {Object} template
+ * @returns {string}
+ */
+function resolveItemIconColor(item = null, template = null) {
+  if (isFolderItem(item, template)) return '';
+  if (template && template.iconColor) {
+    const valid = normalizeHexColor(template.iconColor);
+    if (valid) return valid;
+  }
+  const iconKey = resolveItemIcon(item, template);
+  return getCatalogIconColor(iconKey);
+}
+
+/**
  * Render safe HTML for an icon
  * @param {string} iconKey
  * @param {number} size
  * @param {string} extraClass
  * @param {string} alt
+ * @param {string} [color='']
  * @returns {string}
  */
-function renderIconHtml(iconKey, size = 16, extraClass = '', alt = '') {
+function renderIconHtml(iconKey, size = 16, extraClass = '', alt = '', color = '') {
   const safeSize = Number.isInteger(size) && size > 0 && size <= 128 ? size : 16;
   const safeClass = String(extraClass || '').replace(/[^a-zA-Z0-9 _-]/g, '');
   const safeAlt = String(alt || '').replace(/"/g, '&quot;');
+  const safeColor = normalizeHexColor(color) || getCatalogIconColor(iconKey);
 
   if (iconKey && typeof iconKey === 'string' && Object.prototype.hasOwnProperty.call(ICON_REGISTRY, iconKey.trim())) {
     const entry = ICON_REGISTRY[iconKey.trim()];
@@ -260,7 +279,8 @@ function renderIconHtml(iconKey, size = 16, extraClass = '', alt = '') {
   // Tabler icon font fallback
   if (iconKey && typeof iconKey === 'string' && /^ti ti-[a-z0-9-]+$/.test(iconKey.trim())) {
     const safeIconClass = iconKey.trim();
-    return `<i class="${safeIconClass} ${safeClass}" style="font-size: ${safeSize}px; line-height: 1;"></i>`;
+    const colorStyle = safeColor ? ` color: ${safeColor};` : '';
+    return `<i class="${safeIconClass} ${safeClass}" style="font-size: ${safeSize}px; line-height: 1;${colorStyle}"></i>`;
   }
 
   // Fallback to page icon
@@ -309,6 +329,7 @@ module.exports = {
   isValidIconKey,
   isFolderItem,
   resolveItemIcon,
+  resolveItemIconColor,
   getIconUrl,
   renderIconHtml,
   toTablerIconClass,

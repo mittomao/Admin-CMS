@@ -213,10 +213,11 @@
     return null;
   }
 
-  function renderIconHtml(iconKey, size = 16, extraClass = '', alt = '') {
+  function renderIconHtml(iconKey, size = 16, extraClass = '', alt = '', color = '') {
     const safeSize = Number.isInteger(size) && size > 0 && size <= 128 ? size : 16;
     const safeClass = String(extraClass || '').replace(/[^a-zA-Z0-9 _-]/g, '');
     const safeAlt = String(alt || '').replace(/"/g, '&quot;');
+    const safeColor = typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color.trim()) ? color.trim() : '';
 
     if (iconKey && typeof iconKey === 'string' && Object.prototype.hasOwnProperty.call(ICON_REGISTRY, iconKey.trim())) {
       const entry = ICON_REGISTRY[iconKey.trim()];
@@ -225,7 +226,8 @@
 
     if (iconKey && typeof iconKey === 'string' && /^ti ti-[a-z0-9-]+$/.test(iconKey.trim())) {
       const safeIconClass = iconKey.trim();
-      return `<i class="${safeIconClass} ${safeClass}" style="font-size: ${safeSize}px; line-height: 1;"></i>`;
+      const colorStyle = safeColor ? ` color: ${safeColor};` : '';
+      return `<i class="${safeIconClass} ${safeClass}" style="font-size: ${safeSize}px; line-height: 1;${colorStyle}"></i>`;
     }
 
     const pageEntry = ICON_REGISTRY.page;

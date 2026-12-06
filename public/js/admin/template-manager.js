@@ -944,24 +944,48 @@ if (fieldForm) {
   });
 }
 
-function openTemplateMetaModal(isEdit = false) {
+async function openTemplateMetaModal(isEdit = false) {
   const modalEl = document.getElementById('templateMetaModal');
   if (!modalEl || !window.bootstrap) return;
 
   const form = document.getElementById('templateMetaForm');
   form.reset();
 
+  const modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+
   if (isEdit) {
+    const activeId = getActiveTemplateId() || '';
     document.getElementById('templateMetaModalTitle').textContent = 'Edit Template Details';
-    document.getElementById('metaTemplateId').value = getActiveTemplateId() || '';
+    document.getElementById('metaTemplateId').value = activeId;
     document.getElementById('metaTemplateName').value = document.querySelector('h2.fw-bold, h3.fw-bold')?.textContent?.trim() || '';
+
+    modal.show();
+
+    if (activeId) {
+      try {
+        const res = await fetch(`/api/templates/${activeId}`);
+        const json = await res.json();
+        if (res.ok && json.success && json.data) {
+          const tpl = json.data;
+          document.getElementById('metaTemplateName').value = tpl.name || '';
+          document.getElementById('metaTemplateDisplayName').value = tpl.displayName || '';
+          document.getElementById('metaTemplateDescription').value = tpl.description || '';
+          if (window.TemplateIconPicker) {
+            await window.TemplateIconPicker.setSelection(tpl.icon, tpl.iconColor, { markManual: true });
+          }
+        }
+      } catch (err) {
+        console.error('[TemplateManager] Failed to load template metadata:', err);
+      }
+    }
   } else {
     document.getElementById('templateMetaModalTitle').textContent = 'New Template';
     document.getElementById('metaTemplateId').value = '';
+    modal.show();
+    if (window.TemplateIconPicker) {
+      await window.TemplateIconPicker.resetForNew();
+    }
   }
-
-  const modal = new window.bootstrap.Modal(modalEl);
-  modal.show();
 }
 
 const templateMetaForm = document.getElementById('templateMetaForm');
@@ -973,6 +997,7 @@ if (templateMetaForm) {
       name: document.getElementById('metaTemplateName').value,
       displayName: document.getElementById('metaTemplateDisplayName').value,
       icon: document.getElementById('metaTemplateIcon').value,
+      iconColor: document.getElementById('metaTemplateIconColor')?.value || '',
       description: document.getElementById('metaTemplateDescription').value,
     };
 
@@ -1007,7 +1032,16 @@ if (templateMetaForm) {
 // ==========================================
 function initRibbonEvents() {
   document.getElementById('btnNewTemplate')?.addEventListener('click', () => openTemplateMetaModal(false));
-  document.getElementById('btnEditTemplateMeta')?.addEventListener('click', () => openTemplateMetaModal(true));
+
+  if (!window.__tcTemplateMetaDelegated) {
+    window.__tcTemplateMetaDelegated = true;
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#btnEditTemplateMeta, .js-open-template-meta-modal')) {
+        e.preventDefault();
+        openTemplateMetaModal(true);
+      }
+    });
+  }
 
   document.getElementById('btnAddSection')?.addEventListener('click', () => openSectionModal());
   document.getElementById('btnAddField')?.addEventListener('click', () => {

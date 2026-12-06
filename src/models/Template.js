@@ -160,6 +160,11 @@ const templateSchema = new mongoose.Schema(
       type: String,
       default: 'ti ti-file-text',
     },
+    iconColor: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     description: {
       type: String,
       default: '',

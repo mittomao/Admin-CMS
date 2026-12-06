@@ -1,8 +1,8 @@
 <div class="modal fade" id="templateMetaModal" tabindex="-1" aria-labelledby="templateMetaModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="modal-header bg-slate-50/80 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-        <h5 class="modal-title d-flex align-items-center gap-2 text-sm font-bold text-slate-800 m-0 flex items-center gap-2" id="templateMetaModalLabel">
+      <div class="modal-header bg-slate-50/80 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+        <h5 class="modal-title d-flex align-items-center gap-2 text-sm font-bold text-slate-800 m-0" id="templateMetaModalLabel">
           <i class="ti ti-layout-grid-add text-primary text-base"></i>
           <span id="templateMetaModalTitle">Template Details</span>
         </h5>
@@ -10,50 +10,79 @@
       </div>
       <form id="templateMetaForm">
         <input type="hidden" id="metaTemplateId" name="id" />
-        <div class="modal-body p-4 space-y-3.5 text-xs">
-          <div>
-            <label class="form-label required font-semibold text-slate-700 block mb-1" for="metaTemplateName">Technical Name</label>
-            <input
-              type="text"
-              class="form-control font-mono text-xs rounded-md border-slate-300 py-1.5 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 w-full"
-              id="metaTemplateName"
-              name="name"
-              required
-              placeholder="e.g. BlogPost, ProductPage, _BaseSEO"
-              pattern="^[a-zA-Z0-9_-]+$"
-            />
-            <div class="form-text small text-slate-400 text-[10px] mt-1">Only alphanumeric characters, dashes, and underscores.</div>
-          </div>
+        <input type="hidden" id="metaTemplateIcon" name="icon" value="ti ti-file-text" />
+        <input type="hidden" id="metaTemplateIconColor" name="iconColor" value="#3b82f6" />
 
-          <div>
-            <label class="form-label font-semibold text-slate-700 block mb-1" for="metaTemplateDisplayName">Display Name</label>
-            <input
-              type="text"
-              class="form-control text-xs rounded-md border-slate-300 py-1.5 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 w-full"
-              id="metaTemplateDisplayName"
-              name="displayName"
-              placeholder="e.g. Blog Post, Product Page"
-            />
-          </div>
-
-          <div>
-            <label class="form-label font-semibold text-slate-700 block mb-1" for="metaTemplateIcon">Template Icon</label>
-            <div class="input-group flex rounded-md overflow-hidden border border-slate-300 shadow-2xs">
-              <span class="input-group-text bg-slate-100 p-1 flex items-center justify-center border-r border-slate-200" id="templateIconPreview" style="min-width: 42px; display: inline-flex; justify-content: center; align-items: center;">
-                <img src="/img/icons/template.svg" width="22" height="22" id="metaTemplateIconImg" alt="Icon" />
-              </span>
-              <select class="form-select flex-1 text-xs border-0 py-1.5 px-2 bg-white focus:ring-0 focus:outline-none cursor-pointer" id="metaTemplateIcon" name="icon" onchange="const preview = document.getElementById('templateIconPreview'); if(window.CMS_ICONS) { preview.innerHTML = window.CMS_ICONS.renderIconHtml(this.value, 22); }">
-                <option value="template" selected>Template (Lined Paper - Red)</option>
-                <option value="page">Page (Document - Blue)</option>
-                <option value="folder">Folder (Yellow)</option>
-                <option value="layout">Layout (Grid Frame - Indigo)</option>
-                <option value="placeholder">Placeholder (Dashed Box - Green)</option>
-                <option value="rendering">Rendering (Puzzle Component - Purple)</option>
-                <option value="media">Media (Photo Frame - Green)</option>
-                <option value="content-root">Content Root (Treecraft Root)</option>
-              </select>
+        <div class="modal-body p-3.5 space-y-3 text-xs">
+          <div class="row g-2.5">
+            <div class="col-md-6">
+              <label class="form-label required font-semibold text-slate-700 block mb-1" for="metaTemplateName">Technical Name</label>
+              <input
+                type="text"
+                class="form-control font-mono text-xs rounded-md border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 w-full"
+                id="metaTemplateName"
+                name="name"
+                required
+                placeholder="e.g. BlogPost, ProductPage, DoctorProfile"
+                pattern="^[a-zA-Z0-9_-]+$"
+              />
             </div>
-            <small class="form-hint text-[10px] text-slate-400 mt-1 block">Chọn icon trực quan đại diện cho Template.</small>
+
+            <div class="col-md-6">
+              <label class="form-label font-semibold text-slate-700 block mb-1" for="metaTemplateDisplayName">Display Name</label>
+              <input
+                type="text"
+                class="form-control text-xs rounded-md border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 w-full"
+                id="metaTemplateDisplayName"
+                name="displayName"
+                placeholder="e.g. Bài viết Blog, Trang Sản phẩm, Hồ sơ Bác sĩ"
+              />
+            </div>
+          </div>
+
+          <!-- Visual Template Icon Picker (Split Sidebar + Clean Icon-Only Grid) -->
+          <div class="tc-icon-picker" id="templateIconPicker">
+            <div class="tc-icon-picker-header">
+              <div class="tc-icon-picker-current">
+                <div class="tc-icon-picker-preview-box" id="tcIconPickerPreviewBox">
+                  <i class="ti ti-file-text"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="d-flex align-items-center gap-1.5 flex-wrap">
+                    <span class="tc-icon-picker-label" id="tcIconPickerPreviewLabel">Trang nội dung</span>
+                    <span class="badge bg-indigo-lt text-indigo d-none" id="tcIconPickerAutoBadge">
+                      <i class="ti ti-sparkles me-1"></i>Tự động
+                    </span>
+                  </div>
+                  <div class="tc-icon-picker-sub" id="tcIconPickerPreviewCode">ti ti-file-text</div>
+                </div>
+              </div>
+
+              <div class="tc-icon-picker-actions">
+                <div class="tc-icon-color-swatches" id="tcIconPickerColors" role="radiogroup" aria-label="Chọn màu icon"></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary tc-icon-suggest-btn" id="btnAutoSuggestIcon" title="Tự động gợi ý icon dựa trên tên Template">
+                  <i class="ti ti-wand me-1"></i>Gợi ý
+                </button>
+              </div>
+            </div>
+
+            <div class="tc-icon-picker-body">
+              <div class="tc-icon-picker-sidebar" id="tcIconPickerCategories" role="tablist" aria-label="Nhóm ngành nghề"></div>
+              <div class="tc-icon-picker-main">
+                <div class="tc-icon-picker-search-bar">
+                  <i class="ti ti-search"></i>
+                  <input
+                    type="text"
+                    id="tcIconPickerSearch"
+                    placeholder="Tìm icon (vd: sản phẩm, bác sĩ, nhà hàng, blog...)"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="tc-icon-picker-grid" id="tcIconPickerGrid" role="listbox" aria-label="Danh sách icon mẫu">
+                  <div class="tc-icon-picker-empty">Đang tải thư viện icon...</div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div>
@@ -62,12 +91,12 @@
               class="form-control text-xs rounded-md border-slate-300 py-1.5 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 w-full"
               id="metaTemplateDescription"
               name="description"
-              rows="3"
-              placeholder="Explain the purpose and intended use of this template..."
+              rows="2"
+              placeholder="Mô tả mục đích sử dụng của Template này..."
             ></textarea>
           </div>
         </div>
-        <div class="modal-footer bg-slate-50/70 px-4 py-3 border-t border-slate-200 flex items-center justify-end gap-2">
+        <div class="modal-footer bg-slate-50/70 px-4 py-2.5 border-t border-slate-200 flex items-center justify-end gap-2">
           <button type="button" class="btn btn-outline-secondary px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 hover:bg-slate-100 transition-all duration-150 active:scale-95" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-primary d-flex align-items-center gap-1.5 inline-flex items-center px-4 py-1.5 text-xs font-semibold rounded-md shadow-xs transition-all duration-150 active:scale-95 hover:shadow-sm focus:ring-2 focus:ring-primary/40 focus:outline-none" id="btnSubmitTemplateMeta">
             <i class="ti ti-check text-sm"></i>
@@ -78,4 +107,3 @@
     </div>
   </div>
 </div>
-

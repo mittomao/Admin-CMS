@@ -9,6 +9,7 @@ const csrfMiddleware = require('../../middlewares/csrfMiddleware');
 router.use(requireAuth);
 
 // Read Endpoints
+router.get('/icon-catalog', templateManagerController.getIconCatalog);
 router.get('/', templateManagerController.list);
 router.get('/:id', templateManagerController.getById);
 router.get('/:id/resolved', templateManagerController.getResolved);

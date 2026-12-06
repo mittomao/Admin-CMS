@@ -1,4 +1,4 @@
-const { resolveItemIcon, getIconUrl, isFolderItem } = require('../config/icons');
+const { resolveItemIcon, resolveItemIconColor, getIconUrl, isFolderItem } = require('../config/icons');
 
 /**
  * Helper to convert MongoDB Item documents to Fancytree JSON format
@@ -14,6 +14,7 @@ const treeHelper = {
     const isFolder = isFolderItem(item, template);
     const iconKey = resolveItemIcon(item, template);
     const iconUrl = getIconUrl(iconKey);
+    const iconColor = resolveItemIconColor(item, template);
 
     return {
       key: item._id.toString(),
@@ -34,6 +35,7 @@ const treeHelper = {
         isFolder: isFolder,
         iconKey: iconKey,
         iconUrl: iconUrl,
+        iconColor: iconColor,
       },
     };
   },

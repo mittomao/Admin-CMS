@@ -14,6 +14,7 @@ export function initThemeEngine() {
 
   const setTheme = (theme) => {
     document.documentElement.setAttribute('data-bs-theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
     localStorage.setItem(THEME_STORAGE_KEY, theme);
     window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme } }));
   };

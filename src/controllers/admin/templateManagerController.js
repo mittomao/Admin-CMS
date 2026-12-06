@@ -1,4 +1,5 @@
 const templateService = require('../../services/templateService');
+const { ICON_CATEGORIES, ICON_COLOR_PRESETS, TEMPLATE_ICON_CATALOG } = require('../../config/templateIcons');
 const itemService = require('../../services/itemService');
 const logger = require('../../utils/logger');
 const branding = require('../../config/branding');
@@ -217,6 +218,17 @@ const templateManagerController = {
   // ==========================================
   // JSON API Endpoints
   // ==========================================
+
+  async getIconCatalog(req, res) {
+    res.json({
+      success: true,
+      data: {
+        categories: ICON_CATEGORIES,
+        colorPresets: ICON_COLOR_PRESETS,
+        icons: TEMPLATE_ICON_CATALOG,
+      },
+    });
+  },
 
   async list(req, res) {
     try {

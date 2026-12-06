@@ -691,6 +691,14 @@ class AclService {
       right: cleanRight,
     };
 
+    // Reverting to 'inherit' removes the explicit direct rule on this item
+    if (access === 'inherit') {
+      await AccessControl.deleteOne(filter);
+      this.clearCache();
+      eventBus.emit('acl.changed', { itemId, principalId, right: cleanRight });
+      return { deleted: true, access: 'inherit' };
+    }
+
     const updateDoc = {
       ...filter,
       access,

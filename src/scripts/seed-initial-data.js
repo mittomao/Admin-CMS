@@ -218,7 +218,7 @@ const seedData = async () => {
         icon: 'ti ti-upload',
         iconBg: 'lime',
         group: 'Control Panel & Maintenance',
-        url: '#',
+        url: '/admin/publish-manager',
         sortOrder: 20,
         allowedRoles: [rolesMap['Administrator'], rolesMap['Editor']],
       },

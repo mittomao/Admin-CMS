@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 const Template = require('../models/Template');
+const { normalizeIconKey } = require('../config/icons');
+const { normalizeHexColor } = require('../config/templateIcons');
 const Item = require('../models/Item');
 const branding = require('../config/branding');
 
@@ -304,29 +306,34 @@ const templateService = {
       }
     }
 
-    // Special rule for Feature/Components and Project/Pages branches (and nested folders)
+    // Special rule for Feature/Components, Project/Pages, and Common template branches (and nested folders)
     if (item && item.path) {
       const p = item.path.toLowerCase().trim();
       const featureComponentsLower = branding.PATHS.FEATURE_COMPONENTS.toLowerCase();
       const projectPagesLower = branding.PATHS.PROJECT_PAGES.toLowerCase();
-      const isComponentOrPageFolder =
+      const commonTemplatesLower = (branding.PATHS.COMMON_TEMPLATES || '/root/templates/common').toLowerCase();
+      const isTemplateDefinitionFolder =
         p === featureComponentsLower ||
         p.startsWith(`${featureComponentsLower}/`) ||
         p === projectPagesLower ||
         p.startsWith(`${projectPagesLower}/`) ||
+        p === commonTemplatesLower ||
+        p.startsWith(`${commonTemplatesLower}/`) ||
         p === '/root/templates/feature/components' ||
         p.startsWith('/root/templates/feature/components/') ||
         p === '/root/templates/project/pages' ||
-        p.startsWith('/root/templates/project/pages/');
+        p.startsWith('/root/templates/project/pages/') ||
+        p === '/root/templates/common' ||
+        p.startsWith('/root/templates/common/');
 
-      if (isComponentOrPageFolder) {
+      if (isTemplateDefinitionFolder) {
         const templateFolder = await Template.findOne({ name: 'Template Folder' })
-          .select('name displayName icon description path isSystem')
+          .select('name displayName icon iconColor description path isSystem')
           .lean();
         const standardTemplate = await Template.findOne({
           $or: [{ name: 'Standard Template' }, { name: 'Sample Component' }],
         })
-          .select('name displayName icon description path isSystem')
+          .select('name displayName icon iconColor description path isSystem')
           .lean();
 
         const options = [];
@@ -547,10 +554,14 @@ const templateService = {
       throw new ValidationError(`A template named '${name}' already exists.`);
     }
 
+    const normalizedIcon = normalizeIconKey(data.icon) || 'ti ti-file-text';
+    const normalizedColor = normalizeHexColor(data.iconColor);
+
     const newTemplate = await Template.create({
       name,
       displayName: data.displayName ? data.displayName.trim() : name,
-      icon: data.icon || 'ti ti-file-text',
+      icon: normalizedIcon,
+      iconColor: normalizedColor,
       description: data.description || '',
       isSystem: Boolean(data.isSystem),
       baseTemplates: data.baseTemplates || [],
@@ -604,7 +615,13 @@ const templateService = {
     }
 
     if (data.displayName !== undefined) template.displayName = data.displayName.trim();
-    if (data.icon !== undefined) template.icon = data.icon.trim();
+    if (data.icon !== undefined) {
+      const normalizedIcon = normalizeIconKey(data.icon);
+      if (normalizedIcon) template.icon = normalizedIcon;
+    }
+    if (data.iconColor !== undefined) {
+      template.iconColor = normalizeHexColor(data.iconColor);
+    }
     if (data.description !== undefined) template.description = data.description.trim();
 
     template.updatedBy = userId;

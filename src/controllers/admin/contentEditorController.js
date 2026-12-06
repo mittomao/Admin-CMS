@@ -643,7 +643,7 @@ const contentEditorController = {
    */
   async createItem(req, res) {
     try {
-      const { parentId, templateId, name, displayName } = req.body;
+      const { parentId, templateId, name, displayName, icon, iconColor } = req.body;
       const userId = req.session?.user?.id;
       const user = req.session?.user;
 
@@ -670,7 +670,8 @@ const contentEditorController = {
         templateId,
         name,
         displayName,
-        userId
+        userId,
+        { icon, iconColor }
       );
 
       const treeNode = treeHelper.toFancytreeNode(newItem, false, newItem.templateId);

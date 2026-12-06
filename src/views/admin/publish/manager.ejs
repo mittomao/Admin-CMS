@@ -1,171 +1,224 @@
-<div class="desktop-window publish-manager-window flex flex-col h-[calc(100vh-120px)] bg-slate-50 border border-slate-200 shadow-md rounded-lg overflow-hidden">
-  <!-- Window Header -->
-  <div class="window-header bg-gradient-to-r from-slate-100 via-slate-50 to-slate-100 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between select-none">
-    <div class="window-title flex items-center gap-2.5 text-slate-800 font-semibold text-sm">
-      <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-emerald-100 text-emerald-700">
-        <i class="ti ti-cloud-upload text-base"></i>
-      </span>
-      <span class="window-name tracking-tight font-medium">Publish Manager</span>
-      <span class="text-xs px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 font-mono">Master &rarr; Web Synchronization</span>
+<div class="py-3 pb-5">
+  <!-- Page Header -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <div class="d-inline-flex align-items-center justify-content-center rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60" style="width: 44px; height: 44px;">
+        <i class="ti ti-cloud-upload fs-2"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h2 class="m-0 fw-bold fs-2 text-slate-800 dark:text-slate-100">Publish Manager</h2>
+          <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-mono fw-normal">Master &rarr; Web Synchronization</span>
+        </div>
+        <p class="text-muted small m-0 mt-0.5">Đồng bộ nội dung từ kho soạn thảo Master sang kho phân phối công khai Web và theo dõi hàng đợi xuất bản.</p>
+      </div>
     </div>
-    <div class="window-actions flex items-center gap-2">
-      <a href="/admin/launchpad" class="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition" title="Đóng">✕</a>
+
+    <div class="d-flex align-items-center gap-2">
+      <a href="/admin/databases" class="btn btn-white border border-slate-200 dark:border-slate-700 d-inline-flex align-items-center gap-1.5 text-xs fw-semibold px-3 py-2 rounded-lg">
+        <i class="ti ti-database"></i>
+        <span>Databases</span>
+      </a>
+      <a href="/admin/content-editor" class="btn btn-outline-primary d-inline-flex align-items-center gap-1.5 text-xs fw-semibold px-3 py-2 rounded-lg">
+        <i class="ti ti-folder"></i>
+        <span>Content Editor</span>
+      </a>
     </div>
   </div>
 
-  <!-- Body -->
-  <div class="window-body flex-1 overflow-auto p-5 space-y-6">
-    <!-- Quick Actions Card -->
-    <div class="grid grid-cols-3 gap-4">
-      <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs flex flex-col justify-between">
-        <div>
-          <div class="flex items-center gap-2 text-indigo-600 font-bold text-sm mb-1">
-            <i class="ti ti-world text-lg"></i>
-            <span>Site Publish</span>
+  <!-- Quick Actions Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card h-100 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs">
+        <div class="card-body p-4 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex align-items-center gap-2.5 mb-2">
+              <span class="d-inline-flex align-items-center justify-content-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400" style="width: 36px; height: 36px;">
+                <i class="ti ti-world fs-3"></i>
+              </span>
+              <h3 class="m-0 fw-bold fs-4 text-slate-800 dark:text-slate-100">Site Publish</h3>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+              Đồng bộ toàn bộ website công khai sang kho Web. Kiểm tra và cập nhật tất cả item, template, layout và media.
+            </p>
           </div>
-          <p class="text-xs text-slate-500 mb-4">
-            Đồng bộ toàn bộ website công khai sang kho Web. Kiểm tra toàn bộ item, template, layout và media.
-          </p>
+          <button type="button" class="btn btn-primary bg-sc-red hover:bg-sc-red-hover border-0 w-100 py-2 rounded-lg text-xs fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 js-quick-publish" data-publish-mode="Site">
+            <i class="ti ti-cloud-upload"></i>
+            <span>Xuất bản Toàn bộ Site</span>
+          </button>
         </div>
-        <button type="button" class="btn btn-sm btn-primary w-full" onclick="triggerQuickPublish('Site')">
-          <i class="ti ti-cloud-upload me-1"></i> Xuất bản Toàn bộ Site
-        </button>
-      </div>
-
-      <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs flex flex-col justify-between">
-        <div>
-          <div class="flex items-center gap-2 text-emerald-600 font-bold text-sm mb-1">
-            <i class="ti ti-bolt text-lg"></i>
-            <span>Smart Publish Toàn Site</span>
-          </div>
-          <p class="text-xs text-slate-500 mb-4">
-            Chỉ xuất bản những mục có thay đổi so với bản Web gần nhất. Tối ưu thời gian và hiệu năng.
-          </p>
-        </div>
-        <button type="button" class="btn btn-sm btn-outline-success w-full" onclick="triggerQuickPublish('Smart')">
-          <i class="ti ti-bolt me-1"></i> Chạy Smart Publish
-        </button>
-      </div>
-
-      <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs flex flex-col justify-between">
-        <div>
-          <div class="flex items-center gap-2 text-slate-700 font-bold text-sm mb-1">
-            <i class="ti ti-brush text-lg"></i>
-            <span>Dọn dẹp Web (Cleanup)</span>
-          </div>
-          <p class="text-xs text-slate-500 mb-4">
-            Gỡ bỏ khỏi kho Web những mục đã bị xóa hoặc đổi đường dẫn trên Master mà Web chưa kịp đồng bộ.
-          </p>
-        </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary w-full" onclick="triggerCleanupWeb()">
-          <i class="ti ti-trash me-1"></i> Dọn dẹp Web Store
-        </button>
       </div>
     </div>
 
-    <!-- Active Jobs Section -->
-    <div class="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
-        <h6 class="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-0 flex items-center gap-2">
-          <i class="ti ti-list text-indigo-600"></i> Hàng đợi tác vụ xuất bản (Publish Queue)
-        </h6>
-        <button type="button" class="btn btn-xs btn-outline-secondary" onclick="window.location.reload()">
-          <i class="ti ti-refresh"></i> Làm mới
-        </button>
+    <div class="col-md-4">
+      <div class="card h-100 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs">
+        <div class="card-body p-4 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex align-items-center gap-2.5 mb-2">
+              <span class="d-inline-flex align-items-center justify-content-center rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400" style="width: 36px; height: 36px;">
+                <i class="ti ti-bolt fs-3"></i>
+              </span>
+              <h3 class="m-0 fw-bold fs-4 text-slate-800 dark:text-slate-100">Smart Publish Toàn Site</h3>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+              Chỉ xuất bản những mục có thay đổi so với bản Web gần nhất. Tối ưu thời gian và hiệu năng hệ thống.
+            </p>
+          </div>
+          <button type="button" class="btn btn-outline-success w-100 py-2 rounded-lg text-xs fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5 js-quick-publish" data-publish-mode="Smart">
+            <i class="ti ti-bolt"></i>
+            <span>Chạy Smart Publish</span>
+          </button>
+        </div>
       </div>
+    </div>
 
+    <div class="col-md-4">
+      <div class="card h-100 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs">
+        <div class="card-body p-4 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex align-items-center gap-2.5 mb-2">
+              <span class="d-inline-flex align-items-center justify-content-center rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" style="width: 36px; height: 36px;">
+                <i class="ti ti-brush fs-3"></i>
+              </span>
+              <h3 class="m-0 fw-bold fs-4 text-slate-800 dark:text-slate-100">Dọn dẹp Web (Cleanup)</h3>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+              Gỡ bỏ khỏi kho Web những mục đã bị xóa hoặc đổi đường dẫn trên Master mà Web chưa kịp đồng bộ.
+            </p>
+          </div>
+          <button type="button" class="btn btn-outline-secondary w-100 py-2 rounded-lg text-xs fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5" id="btnCleanupWeb">
+            <i class="ti ti-trash"></i>
+            <span>Dọn dẹp Web Store</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Jobs Section (Publish Queue) -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs mb-4 overflow-hidden">
+    <div class="card-header px-4 py-3 d-flex align-items-center justify-content-between gap-2">
+      <h6 class="text-xs fw-bold text-uppercase tracking-wider m-0 d-flex align-items-center gap-2">
+        <i class="ti ti-list-details text-indigo-500 fs-4"></i>
+        <span>Hàng đợi tác vụ xuất bản (Publish Queue)</span>
+        <span class="badge bg-indigo-lt text-indigo rounded-pill"><%= activeJobs.length %></span>
+      </h6>
+      <button type="button" class="btn btn-sm btn-white border border-slate-200 dark:border-slate-700 d-inline-flex align-items-center gap-1 text-xs px-2.5 py-1 rounded-lg" id="btnRefreshPublishQueue">
+        <i class="ti ti-refresh"></i>
+        <span>Làm mới</span>
+      </button>
+    </div>
+
+    <div class="card-body p-0">
       <% if (activeJobs.length === 0) { %>
-        <div class="p-6 text-center text-xs text-slate-400">
-          <i class="ti ti-circle-check text-emerald-500 text-xl block mb-1"></i>
-          Hàng đợi đang trống. Không có tác vụ xuất bản nào đang chạy.
+        <div class="py-5 px-4 text-center">
+          <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-emerald-50 dark:bg-emerald-950/50 text-emerald-500 mb-2" style="width: 40px; height: 40px;">
+            <i class="ti ti-circle-check fs-2"></i>
+          </div>
+          <div class="text-xs fw-medium text-slate-600 dark:text-slate-300">Hàng đợi đang trống</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Không có tác vụ xuất bản nào đang chạy ở thời điểm hiện tại.</div>
         </div>
       <% } else { %>
-        <table class="table table-vcenter text-xs mb-0">
-          <thead class="bg-slate-50 text-slate-600">
-            <tr>
-              <th class="py-2">Mã tác vụ</th>
-              <th class="py-2">Chế độ</th>
-              <th class="py-2">Trạng thái</th>
-              <th class="py-2">Tiến trình</th>
-              <th class="py-2">Thời gian tạo</th>
-              <th class="py-2 text-end">Hành động</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% activeJobs.forEach(job => { %>
+        <div class="table-responsive">
+          <table class="table table-vcenter table-hover text-xs mb-0">
+            <thead>
               <tr>
-                <td class="font-mono text-slate-600"><%= job._id %></td>
-                <td><span class="badge bg-indigo-50 text-indigo-700"><%= job.mode %></span></td>
-                <td>
-                  <span class="badge <%= job.status === 'Processing' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700' %>">
-                    <%= job.status %>
-                  </span>
-                </td>
-                <td><%= job.currentStep %> (<%= job.processed %> / <%= job.total %>)</td>
-                <td><%= new Date(job.createdAt).toLocaleString('vi-VN') %></td>
-                <td class="text-end">
-                  <% if (job.status === 'Pending') { %>
-                    <button class="btn btn-xs btn-outline-danger" onclick="cancelPublishJob('<%= job._id %>')">Hủy</button>
-                  <% } %>
-                </td>
+                <th class="ps-4 py-2.5">Mã tác vụ</th>
+                <th class="py-2.5">Chế độ</th>
+                <th class="py-2.5">Trạng thái</th>
+                <th class="py-2.5">Tiến trình</th>
+                <th class="py-2.5">Thời gian tạo</th>
+                <th class="pe-4 py-2.5 text-end">Hành động</th>
               </tr>
-            <% }) %>
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              <% activeJobs.forEach(job => { %>
+                <tr>
+                  <td class="ps-4 font-mono text-slate-500"><%= job._id %></td>
+                  <td><span class="badge bg-indigo-lt text-indigo"><%= job.mode %></span></td>
+                  <td>
+                    <span class="badge <%= job.status === 'Processing' ? 'bg-amber-lt text-amber' : 'bg-secondary-lt' %>">
+                      <%= job.status %>
+                    </span>
+                  </td>
+                  <td><%= job.currentStep %> (<%= job.processed %> / <%= job.total %>)</td>
+                  <td><%= new Date(job.createdAt).toLocaleString('vi-VN') %></td>
+                  <td class="pe-4 text-end">
+                    <% if (job.status === 'Pending') { %>
+                      <button type="button" class="btn btn-sm btn-outline-danger py-0.5 px-2 text-xs js-cancel-publish-job" data-job-id="<%= job._id %>">Hủy</button>
+                    <% } else { %>
+                      <span class="text-muted">—</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
       <% } %>
     </div>
+  </div>
 
-    <!-- Publish History Section -->
-    <div class="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/50">
-        <h6 class="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-0 flex items-center gap-2">
-          <i class="ti ti-history text-emerald-600"></i> Lịch sử xuất bản gần đây (Recent Publish Logs)
-        </h6>
-      </div>
+  <!-- Publish History Section -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs overflow-hidden">
+    <div class="card-header px-4 py-3 d-flex align-items-center justify-content-between gap-2">
+      <h6 class="text-xs fw-bold text-uppercase tracking-wider m-0 d-flex align-items-center gap-2">
+        <i class="ti ti-history text-emerald-500 fs-4"></i>
+        <span>Lịch sử xuất bản gần đây (Recent Publish Logs)</span>
+        <span class="badge bg-secondary-lt rounded-pill"><%= histories.length %></span>
+      </h6>
+    </div>
 
-      <div class="overflow-x-auto">
-        <table class="table table-hover table-vcenter text-xs mb-0">
-          <thead class="bg-slate-50 text-slate-600">
-            <tr>
-              <th class="py-2">Thời gian</th>
-              <th class="py-2">Chế độ</th>
-              <th class="py-2">Mục tiêu</th>
-              <th class="py-2">Số lượng xử lý / Đã xuất bản</th>
-              <th class="py-2">Người thực hiện</th>
-              <th class="py-2">Trạng thái</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            <% histories.forEach(h => { %>
+    <div class="card-body p-0">
+      <% if (histories.length === 0) { %>
+        <div class="py-5 px-4 text-center text-xs text-slate-400">
+          Chưa có lịch sử xuất bản nào được ghi nhận.
+        </div>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-hover table-vcenter text-xs mb-0">
+            <thead>
               <tr>
-                <td><%= new Date(h.startedAt).toLocaleString('vi-VN') %></td>
-                <td><span class="badge bg-slate-100 text-slate-700"><%= h.publishType %></span></td>
-                <td>
-                  <% if (h.rootItemId) { %>
-                    <span class="font-medium text-slate-800"><%= h.rootItemId.name %></span>
-                    <span class="text-[11px] text-slate-400 font-mono block"><%= h.rootItemId.path %></span>
-                  <% } else { %>
-                    <span class="font-medium text-indigo-700">Toàn bộ Website</span>
-                  <% } %>
-                </td>
-                <td>
-                  <strong class="text-emerald-700"><%= h.totalItemsPublished %></strong> / <%= h.totalItemsProcessed %> items
-                </td>
-                <td><%= h.publishedBy?.fullName || h.publishedBy?.username || 'System' %></td>
-                <td>
-                  <span class="badge <%= h.status === 'Success' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' %>">
-                    <%= h.status %>
-                  </span>
-                </td>
+                <th class="ps-4 py-2.5">Thời gian</th>
+                <th class="py-2.5">Chế độ</th>
+                <th class="py-2.5">Mục tiêu</th>
+                <th class="py-2.5">Số lượng đã xuất bản / Xử lý</th>
+                <th class="py-2.5">Người thực hiện</th>
+                <th class="pe-4 py-2.5 text-end">Trạng thái</th>
               </tr>
-            <% }) %>
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              <% histories.forEach(h => { %>
+                <tr>
+                  <td class="ps-4 text-nowrap"><%= new Date(h.startedAt).toLocaleString('vi-VN') %></td>
+                  <td><span class="badge bg-secondary-lt"><%= h.publishType %></span></td>
+                  <td>
+                    <% if (h.rootItemId) { %>
+                      <div class="fw-semibold text-slate-800 dark:text-slate-100"><%= h.rootItemId.name %></div>
+                      <div class="text-[11px] text-slate-400 font-mono"><%= h.rootItemId.path %></div>
+                    <% } else { %>
+                      <span class="fw-semibold text-indigo-600 dark:text-indigo-400">Toàn bộ Website</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <strong class="text-emerald-600 dark:text-emerald-400"><%= h.totalItemsPublished %></strong>
+                    <span class="text-slate-400">/ <%= h.totalItemsProcessed %> items</span>
+                  </td>
+                  <td><%= h.publishedBy?.fullName || h.publishedBy?.username || 'System' %></td>
+                  <td class="pe-4 text-end">
+                    <span class="badge <%= h.status === 'Success' ? 'bg-emerald-lt text-emerald' : 'bg-rose-lt text-rose' %>">
+                      <%= h.status %>
+                    </span>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
     </div>
   </div>
 </div>
 
 <script type="application/json" id="publishManagerData"><%- JSON.stringify({ languages: (typeof languages !== "undefined" ? languages : []).map(l => l.code) }).replace(/</g, "\u003c") %></script>
 <script src="/js/admin/publish-manager.js" defer></script>
-

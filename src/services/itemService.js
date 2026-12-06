@@ -8,7 +8,8 @@ const templateService = require('./templateService');
 const versionService = require('./versionService');
 const languageService = require('./languageService');
 const webItemService = require('./webItemService');
-const { resolveItemIcon, getIconUrl } = require('../config/icons');
+const { resolveItemIcon, resolveItemIconColor, getIconUrl, normalizeIconKey } = require('../config/icons');
+const { normalizeHexColor, suggestTemplateIcon } = require('../config/templateIcons');
 const branding = require('../config/branding');
 
 class ConflictError extends Error {
@@ -547,7 +548,7 @@ const itemService = {
     const trailIds = [...(item.ancestors || []), item._id];
     const items = await Repo.find({ _id: { $in: trailIds } })
       .select('name displayName path templateId')
-      .populate('templateId', 'name icon')
+      .populate('templateId', 'name icon iconColor')
       .lean();
 
     // Preserve ancestors order
@@ -574,7 +575,7 @@ const itemService = {
   /**
    * Create an item from template
    */
-  async createFromTemplate(parentId, templateId, rawName, displayName = '', userId = null) {
+  async createFromTemplate(parentId, templateId, rawName, displayName = '', userId = null, extraOptions = {}) {
     const parent = await Item.findOne({ _id: parentId, deleted: false });
     if (!parent) {
       throw new ValidationError('Parent item not found or has been deleted.');
@@ -597,21 +598,26 @@ const itemService = {
       throw new ValidationError(`Không thể tạo item con bên trong một Template: '${parent.displayName || parent.name}'.`);
     }
 
-    // Explicit constraint: only Folder and Sample Component allowed under Feature/Components and Project/Pages
+    // Explicit constraint: only Template Folder and Standard Template allowed under Feature/Components, Project/Pages, and Common
     const parentLowerPath = (parent.path || '').toLowerCase().trim();
     const featPath = branding.PATHS.FEATURE_COMPONENTS.toLowerCase();
     const projPath = branding.PATHS.PROJECT_PAGES.toLowerCase();
-    const isComponentOrPageBranch =
+    const commonPath = (branding.PATHS.COMMON_TEMPLATES || '/root/templates/common').toLowerCase();
+    const isTemplateDefinitionBranch =
       parentLowerPath === featPath ||
       parentLowerPath.startsWith(featPath + '/') ||
       parentLowerPath === projPath ||
       parentLowerPath.startsWith(projPath + '/') ||
+      parentLowerPath === commonPath ||
+      parentLowerPath.startsWith(commonPath + '/') ||
       parentLowerPath === '/root/templates/feature/components' ||
       parentLowerPath.startsWith('/root/templates/feature/components/') ||
       parentLowerPath === '/root/templates/project/pages' ||
-      parentLowerPath.startsWith('/root/templates/project/pages/');
+      parentLowerPath.startsWith('/root/templates/project/pages/') ||
+      parentLowerPath === '/root/templates/common' ||
+      parentLowerPath.startsWith('/root/templates/common/');
 
-    if (isComponentOrPageBranch) {
+    if (isTemplateDefinitionBranch) {
       if (!['Template Folder', 'Standard Template', 'Sample Component'].includes(template.name)) {
         throw new ValidationError(`Chỉ cho phép tạo 'Folder' hoặc 'Standard Template' dưới ${parent.path}. Template '${template.name}' không được phép.`);
       }
@@ -734,6 +740,26 @@ const itemService = {
     const defLang = await languageService.getDefault();
     const initialLangCode = defLang.code;
 
+    const isCreatingTemplateDef =
+      template.name === 'Template' ||
+      template.name === 'Standard Template' ||
+      template.name === 'Sample Component';
+
+    let resolvedTplIcon = '';
+    let resolvedTplColor = '';
+    if (isCreatingTemplateDef) {
+      const explicitIcon = normalizeIconKey(extraOptions?.icon);
+      const explicitColor = normalizeHexColor(extraOptions?.iconColor);
+      if (explicitIcon) {
+        resolvedTplIcon = explicitIcon;
+        resolvedTplColor = explicitColor;
+      } else {
+        const suggested = suggestTemplateIcon(`${itemDisplayName} ${finalRawName}`);
+        resolvedTplIcon = (suggested && suggested.icon) || 'ti ti-template';
+        resolvedTplColor = explicitColor || (suggested && suggested.color) || '';
+      }
+    }
+
     const newItem = await Item.create({
       name,
       displayName: itemDisplayName,
@@ -742,6 +768,7 @@ const itemService = {
       ancestors,
       path: newPath,
       sortOrder,
+      ...(resolvedTplIcon ? { icon: resolvedTplIcon } : {}),
       fields,
       sharedFields,
       languages: [
@@ -768,7 +795,7 @@ const itemService = {
     });
 
     // If creating a Template item (via Template definition, Standard Template, or Sample Component), create corresponding Template document
-    if (template.name === 'Template' || template.name === 'Standard Template' || template.name === 'Sample Component') {
+    if (isCreatingTemplateDef) {
       const existingTpl = await Template.findById(newItem._id);
       if (!existingTpl) {
         const tplName = templateService.cleanName(finalRawName);
@@ -776,7 +803,8 @@ const itemService = {
           _id: newItem._id,
           name: tplName,
           displayName: newItem.displayName || tplName,
-          icon: newItem.icon || 'ti ti-template',
+          icon: resolvedTplIcon || newItem.icon || 'ti ti-template',
+          iconColor: resolvedTplColor || '',
           path: `${parent.path}/${tplName}`,
           isSystem: false,
           baseTemplates: [],
@@ -1516,16 +1544,18 @@ const itemService = {
       $or: [{ name: regex }, { displayName: regex }],
     })
       .select('name displayName path templateId icon sortOrder')
-      .populate('templateId', 'name displayName icon')
+      .populate('templateId', 'name displayName icon iconColor')
       .limit(limit)
       .lean();
 
     return items.map((it) => {
       const iconKey = resolveItemIcon(it, it.templateId);
+      const iconColor = resolveItemIconColor(it, it.templateId);
       return {
         ...it,
         icon: iconKey,
         iconKey,
+        iconColor,
         iconUrl: getIconUrl(iconKey),
       };
     });

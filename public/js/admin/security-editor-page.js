@@ -140,7 +140,8 @@ document.addEventListener('DOMContentLoaded', () => {
         : '<span class="badge bg-blue-50 text-blue-700 border border-blue-200 text-[10px] py-0 px-1.5">Role</span>';
 
       const icon = isUser ? 'ti ti-user' : 'ti ti-shield';
-      const scopeVal = row.scope || 'both';
+      const firstDirectRule = Object.values(row.rights || {}).find((r) => r && r.isDirect && r.inheritance && r.inheritance !== 'inherited');
+      const scopeVal = (firstDirectRule && firstDirectRule.inheritance) || row.scope || 'both';
 
       html += `
         <tr data-pidx="${pIdx}" data-ptype="${p.type}" data-pid="${p.id}" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
@@ -157,8 +158,8 @@ document.addEventListener('DOMContentLoaded', () => {
           </td>
           <td class="text-center">${typeBadge}</td>
           <td>
-            <select class="form-select form-select-sm text-xs py-1 scope-selector" data-pidx="${pIdx}">
-              <option value="both" ${scopeVal === 'both' ? 'selected' : ''}>Mục này & Nhánh con</option>
+            <select class="form-select form-select-sm text-xs py-1 pe-4 scope-selector" style="min-width: 175px;" data-pidx="${pIdx}">
+              <option value="both" ${scopeVal === 'both' ? 'selected' : ''}>Mục này &amp; Nhánh con</option>
               <option value="thisItem" ${scopeVal === 'thisItem' ? 'selected' : ''}>Chỉ mục này</option>
               <option value="descendants" ${scopeVal === 'descendants' ? 'selected' : ''}>Chỉ nhánh con</option>
             </select>
@@ -166,46 +167,51 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       rights.forEach((r) => {
-        const rule = row.rights[r] || { access: 'inherit', isExplicit: false };
-        let iconHtml = '<i class="ti ti-minus text-slate-300 dark:text-slate-600"></i>';
-        let bgClass = 'bg-slate-50/50 dark:bg-slate-800/20 text-slate-400';
-        let titleTip = 'Kế thừa';
+        const rule = row.rights[r] || {};
+        const accessState = rule.state || rule.access || 'inherit';
+        const isDirect = Boolean(rule.isDirect || rule.isExplicit);
 
-        if (rule.access === 'allow') {
-          if (rule.isExplicit) {
-            iconHtml = '<i class="ti ti-check text-emerald-600 font-bold fs-5"></i>';
-            bgClass = 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700';
+        let iconHtml = '<i class="ti ti-minus"></i>';
+        let cellStyle = 'background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.28); color: #94a3b8;';
+        let titleTip = 'Kế thừa (chưa đặt quy tắc trực tiếp)';
+
+        if (accessState === 'allow') {
+          if (isDirect) {
+            iconHtml = '<i class="ti ti-check" style="font-size: 16px; font-weight: 700;"></i>';
+            cellStyle = 'background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.55); color: #10b981;';
             titleTip = 'Cho phép trực tiếp (Explicit Allow)';
           } else {
-            iconHtml = '<i class="ti ti-check text-emerald-300 font-medium fs-6"></i>';
-            bgClass = 'bg-emerald-50/40 text-emerald-500';
+            iconHtml = '<i class="ti ti-check" style="font-size: 15px; opacity: 0.75;"></i>';
+            cellStyle = 'background: rgba(16, 185, 129, 0.08); border: 1px dashed rgba(16, 185, 129, 0.35); color: #34d399;';
             titleTip = 'Cho phép kế thừa từ cha (Inherited Allow)';
           }
-        } else if (rule.access === 'deny') {
-          if (rule.isExplicit) {
-            iconHtml = '<i class="ti ti-ban text-rose-600 font-bold fs-5"></i>';
-            bgClass = 'bg-rose-50 dark:bg-rose-950/40 text-rose-700';
+        } else if (accessState === 'deny') {
+          if (isDirect) {
+            iconHtml = '<i class="ti ti-ban" style="font-size: 16px;"></i>';
+            cellStyle = 'background: rgba(244, 63, 94, 0.2); border: 1px solid rgba(244, 63, 94, 0.55); color: #f43f5e;';
             titleTip = 'Từ chối trực tiếp (Explicit Deny)';
           } else {
-            iconHtml = '<i class="ti ti-ban text-rose-300 font-medium fs-6"></i>';
-            bgClass = 'bg-rose-50/40 text-rose-400';
+            iconHtml = '<i class="ti ti-ban" style="font-size: 15px; opacity: 0.75;"></i>';
+            cellStyle = 'background: rgba(244, 63, 94, 0.08); border: 1px dashed rgba(244, 63, 94, 0.35); color: #fb7185;';
             titleTip = 'Từ chối kế thừa từ cha (Inherited Deny)';
           }
         }
 
         html += `
-          <td class="text-center p-0">
-            <div class="matrix-cell py-2 px-1 cursor-pointer select-none transition ${bgClass} hover:opacity-80"
+          <td class="text-center p-1">
+            <button type="button"
+                 class="matrix-cell d-inline-flex align-items-center justify-content-center cursor-pointer select-none transition"
+                 style="width: 34px; height: 34px; border-radius: 8px; ${cellStyle}"
                  data-pidx="${pIdx}"
                  data-right="${r}"
                  title="${titleTip} — Bấm để đổi">
               ${iconHtml}
-            </div>
+            </button>
           </td>
         `;
       });
 
-      const hasDirect = Object.values(row.rights).some((rule) => rule && rule.isExplicit);
+      const hasDirect = Object.values(row.rights || {}).some((rule) => rule && (rule.isDirect || rule.isExplicit));
       html += `
           <td class="text-center pe-4">
             ${hasDirect ? `
@@ -232,14 +238,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const row = currentMatrixData.matrix[pIdx];
         if (!row) return;
 
-        const currentRule = row.rights[right] || { access: 'inherit', isExplicit: false };
+        const currentRule = row.rights[right] || {};
+        const currentState = currentRule.state || currentRule.access || 'inherit';
+        const isDirect = Boolean(currentRule.isDirect || currentRule.isExplicit);
         let nextAccess = 'allow';
-        if (currentRule.isExplicit && currentRule.access === 'allow') nextAccess = 'deny';
-        else if (currentRule.isExplicit && currentRule.access === 'deny') nextAccess = 'inherit';
+        if (isDirect && currentState === 'allow') nextAccess = 'deny';
+        else if (isDirect && currentState === 'deny') nextAccess = 'inherit';
 
         const scopeSelect = tbody.querySelector(`.scope-selector[data-pidx="${pIdx}"]`);
         const inheritance = scopeSelect ? scopeSelect.value : 'both';
 
+        cell.disabled = true;
+        cell.style.opacity = '0.5';
         await saveEntry(row.principal, right, nextAccess, inheritance);
       });
     });
@@ -252,9 +262,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!row) return;
 
         // Apply updated scope to any existing explicit rules
-        for (const [r, rule] of Object.entries(row.rights)) {
-          if (rule && rule.isExplicit) {
-            await saveEntry(row.principal, r, rule.access, sel.value, false);
+        for (const [r, rule] of Object.entries(row.rights || {})) {
+          if (rule && (rule.isDirect || rule.isExplicit)) {
+            await saveEntry(row.principal, r, rule.state || rule.access, sel.value, false);
           }
         }
         await loadMatrix();
@@ -268,8 +278,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const row = currentMatrixData.matrix[pIdx];
         if (!row || !(await window.showAdminConfirm(`Xoá toàn bộ quy tắc phân quyền trực tiếp của [${row.principal.name}] trên mục này?`, { title: 'Xoá phân quyền', confirmText: 'Xoá quyền' }))) return;
 
-        for (const [r, rule] of Object.entries(row.rights)) {
-          if (rule && rule.isExplicit && rule.entryId) {
+        for (const [r, rule] of Object.entries(row.rights || {})) {
+          if (rule && (rule.isDirect || rule.isExplicit) && rule.entryId) {
             await fetch(`/api/security/entries/${rule.entryId}`, {
               method: 'DELETE',
               headers: {

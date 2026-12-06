@@ -151,9 +151,17 @@ function initContentTree() {
     clickFolderMode: 3, // Click on folder activates and expands/collapses
     icon: (event, data) => {
       const node = data.node;
-      const isFolder = node.folder || (node.data && node.data.isFolder);
+      const rawIcon = (node.data && node.data.iconUrl) || node.icon || '';
+      const isFolderIcon = /\/icons\/folder(-open)?\.svg$/i.test(rawIcon);
+      const isFolder = node.folder || (node.data && node.data.isFolder) || isFolderIcon;
       if (isFolder) {
-        return node.expanded ? '/img/icons/folder-open.svg' : '/img/icons/folder.svg';
+        const isRoot = !node.parent || node.parent.isRootNode();
+        const iconCls = node.expanded ? 'ti ti-folder-open' : 'ti ti-folder';
+        if (isRoot) {
+          return `${iconCls} tc-tree-folder-root`;
+        }
+        const idx = typeof node.getIndex === 'function' ? node.getIndex() : 0;
+        return `${iconCls} tc-tree-folder-${Math.abs(idx) % 5}`;
       }
       if (node.data && node.data.iconUrl) {
         return node.data.iconUrl;
@@ -295,6 +303,17 @@ function initContentTree() {
       urlParams.set('version', currentVersion);
       if (currentDb === 'web') urlParams.set('db', 'web');
       window.history.pushState(null, '', `/admin/content-editor/${node.key}?${urlParams.toString()}`);
+    },
+    renderNode: (event, data) => {
+      const node = data.node;
+      if (!node || !node.span || !node.data) return;
+      const color = node.data.iconColor;
+      if (color && !node.folder && !node.data.isFolder && /^#[0-9a-fA-F]{6}$/.test(color)) {
+        const iconEl = node.span.querySelector('.fancytree-custom-icon');
+        if (iconEl) {
+          iconEl.style.color = color;
+        }
+      }
     },
   });
 }
@@ -1644,7 +1663,7 @@ async function openInsertModal() {
         <label class="list-group-item list-group-item-action d-flex align-items-center gap-2 cursor-pointer ${idx === 0 ? 'active' : ''}">
           <input type="radio" name="templateRadio" class="form-check-input me-1 template-radio-option" value="${tpl._id}" ${idx === 0 ? 'checked' : ''} />
           <div class="flex-shrink-0 d-flex align-items-center">
-            ${window.CMS_ICONS ? window.CMS_ICONS.renderIconHtml(tpl.icon, 28) : `<i class="${tpl.icon || 'ti ti-file-text'} fs-2"></i>`}
+            ${window.CMS_ICONS ? window.CMS_ICONS.renderIconHtml(tpl.icon, 26, '', tpl.displayName || tpl.name, tpl.iconColor || '') : `<i class="${tpl.icon || 'ti ti-file-text'} fs-2" style="${tpl.iconColor ? `color:${tpl.iconColor};` : ''}"></i>`}
           </div>
           <div>
             <div class="fw-bold">${tpl.displayName || tpl.name}</div>
@@ -1695,10 +1714,31 @@ async function openInsertModal() {
       }
     }
 
+    function syncInsertIconPickerVisibility(tpl) {
+      const iconSection = document.getElementById('insertTemplateIconSection');
+      const modalDialog = document.getElementById('insertItemModalDialog');
+      if (!iconSection) return;
+
+      const isTemplateCreation = Boolean(
+        tpl && (tpl.name === 'Standard Template' || tpl.name === 'Sample Component' || tpl.name === 'Template')
+      );
+
+      iconSection.classList.toggle('d-none', !isTemplateCreation);
+      if (modalDialog) {
+        modalDialog.classList.toggle('modal-lg', isTemplateCreation);
+      }
+      if (isTemplateCreation && window.InsertTemplateIconPicker) {
+        window.InsertTemplateIconPicker.resetForNew();
+      }
+    }
+
     // Pre-select first
     if (result.data[0]) {
       document.getElementById('modalSelectedTemplateId').value = result.data[0]._id;
       updateDefaultNameForTemplate(result.data[0]);
+      syncInsertIconPickerVisibility(result.data[0]);
+    } else {
+      syncInsertIconPickerVisibility(null);
     }
 
     // Radio change handlers
@@ -1711,6 +1751,7 @@ async function openInsertModal() {
         const selectedTpl = tplMap.get(r.value);
         if (selectedTpl) {
           updateDefaultNameForTemplate(selectedTpl);
+          syncInsertIconPickerVisibility(selectedTpl);
         }
       });
     });
@@ -1735,6 +1776,14 @@ if (insertForm) {
       return;
     }
 
+    const iconSection = document.getElementById('insertTemplateIconSection');
+    const isIconVisible = iconSection && !iconSection.classList.contains('d-none');
+    const insertPayload = { parentId, templateId, name, displayName };
+    if (isIconVisible) {
+      insertPayload.icon = document.getElementById('insertModalIcon')?.value || '';
+      insertPayload.iconColor = document.getElementById('insertModalIconColor')?.value || '';
+    }
+
     try {
       const res = await fetch('/api/items', {
         method: 'POST',
@@ -1742,7 +1791,7 @@ if (insertForm) {
           'Content-Type': 'application/json',
           'X-CSRF-Token': getCsrfToken(),
         },
-        body: JSON.stringify({ parentId, templateId, name, displayName }),
+        body: JSON.stringify(insertPayload),
       });
 
       const result = await res.json();
@@ -3317,6 +3366,45 @@ async function openLivePreviewModal(itemIdArg, langArg, publicUrlArg) {
 }
 
 window.openLivePreviewModal = openLivePreviewModal;
+
+// CSP-safe delegated handlers for Item Header buttons (Preview, Workflow Execute, Copy URL)
+document.addEventListener('click', (e) => {
+  const previewBtn = e.target.closest('.js-open-live-preview');
+  if (previewBtn) {
+    e.preventDefault();
+    openLivePreviewModal(
+      previewBtn.dataset.itemId || '',
+      previewBtn.dataset.lang || '',
+      previewBtn.dataset.publicUrl || ''
+    );
+    return;
+  }
+
+  const wfBtn = e.target.closest('.js-open-workflow-execute');
+  if (wfBtn) {
+    e.preventDefault();
+    const id = wfBtn.dataset.itemId || currentItemId;
+    if (typeof window.openWorkflowExecuteModal === 'function') {
+      window.openWorkflowExecuteModal(id);
+    } else {
+      document.getElementById('btn-workflow-execute')?.click();
+    }
+    return;
+  }
+
+  const copyBtn = e.target.closest('.js-copy-media-url');
+  if (copyBtn) {
+    e.preventDefault();
+    const url = copyBtn.dataset.copyUrl || '';
+    if (url && navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => {
+        if (typeof window.tcNotify === 'function') {
+          window.tcNotify('Đã sao chép URL!', 'success');
+        }
+      });
+    }
+  }
+});
 
 // Auto-open Live Preview Modal when navigated with ?openPreview=1
 try {

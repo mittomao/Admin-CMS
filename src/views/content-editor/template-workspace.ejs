@@ -8,9 +8,9 @@
   <div class="bg-white border-bottom px-3 pt-3 pb-0 shadow-2xs">
     <div class="d-flex align-items-center justify-content-between mb-3">
       <div class="d-flex align-items-center gap-3">
-        <span class="avatar avatar-md bg-light border rounded-2 shadow-2xs d-flex align-items-center justify-content-center p-1" style="width: 48px; height: 48px;">
-          <%- typeof renderIconHtml === 'function' ? renderIconHtml(tpl ? (tpl.icon || 'template') : 'template', 32) : `<img src="/img/icons/template.svg" width="32" height="32" />` %>
-        </span>
+        <button type="button" class="avatar avatar-md bg-light border rounded-2 shadow-2xs d-flex align-items-center justify-content-center p-1 cursor-pointer js-open-template-meta-modal" style="width: 48px; height: 48px;" title="Nhấn để đổi Icon &amp; thông tin Template">
+          <%- typeof renderIconHtml === 'function' ? renderIconHtml(tpl ? (tpl.icon || 'template') : 'template', 28, '', tpl ? (tpl.displayName || tpl.name) : 'Template', tpl ? (tpl.iconColor || '') : '') : `<img src="/img/icons/template.svg" width="28" height="28" />` %>
+        </button>
         <div>
           <div class="d-flex align-items-center gap-2">
             <h2 class="m-0 fw-bold fs-2 text-dark"><%= tpl ? (tpl.displayName || tpl.name) : '' %></h2>
