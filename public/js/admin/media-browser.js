@@ -765,7 +765,31 @@ export class MediaBrowser {
       const res = await fetch('/api/media/stats');
       const json = await this.parseJsonResponse(res);
       if (!json.success || !json.data) return;
-      const { totalFiles, totalFolders, totalBytes, breakdown } = json.data;
+      const { provider, totalFiles, totalFolders, totalBytes, breakdown } = json.data;
+
+      // Sync Sidebar Storage Provider widget & page subtitle
+      const syncBox = this.rootEl.querySelector('.js-cloudinary-sync-box');
+      const providerBadge = this.rootEl.querySelector('.js-storage-provider-badge');
+      const providerTitle = this.rootEl.querySelector('.js-storage-provider-title');
+      const providerDesc = this.rootEl.querySelector('.js-storage-provider-desc');
+      const subtitleEl = this.rootEl.querySelector('.js-media-subtitle');
+
+      if (provider && provider !== 'cloudinary') {
+        if (syncBox) syncBox.classList.add('d-none');
+        if (providerBadge) providerBadge.classList.remove('d-none');
+        if (provider === 's3') {
+          if (providerTitle) providerTitle.innerHTML = '<i class="ti ti-database-share text-indigo-500"></i> MinIO / S3 Storage';
+          if (providerDesc) providerDesc.innerHTML = 'Object Storage (Docker / S3) · URL <code class="text-[10px]">/media/*</code>';
+          if (subtitleEl) subtitleEl.textContent = 'Quản lý hình ảnh, tài liệu và thư mục tập trung trên Docker MinIO / S3 Storage.';
+        } else {
+          if (providerTitle) providerTitle.innerHTML = '<i class="ti ti-server text-emerald-500"></i> Local Storage';
+          if (providerDesc) providerDesc.innerHTML = 'Lưu trữ trực tiếp trên máy chủ · URL <code class="text-[10px]">/media/*</code>';
+          if (subtitleEl) subtitleEl.textContent = 'Quản lý hình ảnh, tài liệu và thư mục tập trung trên Local Storage.';
+        }
+      } else {
+        if (syncBox) syncBox.classList.remove('d-none');
+        if (providerBadge) providerBadge.classList.add('d-none');
+      }
 
       if (this.dom.storageTotalBadge) {
         this.dom.storageTotalBadge.innerHTML = `<i class="ti ti-database me-1"></i> ${totalFiles} tệp · ${totalFolders} thư mục · ${this.formatBytes(totalBytes)}`;
@@ -804,16 +828,18 @@ export class MediaBrowser {
     if (this.isPicker || !this.dom.folderCardsSection || !this.dom.folderCardsGrid) return;
 
     let childFolders = [];
-    if (this.currentFolder && Array.isArray(this.currentFolder.children)) {
-      childFolders = this.currentFolder.children;
-    } else if (Array.isArray(this.folderTree)) {
-      // Unwrap root Media Library node so only actual child folders show as Folder Cards
-      const rootNode = this.folderTree.find((n) => String(n.path || '').toLowerCase() === '/root/media library');
-      if (rootNode && Array.isArray(rootNode.children)) {
-        childFolders = rootNode.children;
-      } else {
-        childFolders = this.folderTree.filter((n) => String(n.path || '').toLowerCase() !== '/root/media library');
+    if (this.currentFolderId && this.folderMap && this.folderMap.has(this.currentFolderId)) {
+      const currNode = this.folderMap.get(this.currentFolderId);
+      childFolders = Array.isArray(currNode.children) ? currNode.children : [];
+    } else if (this.folderMap && this.folderMap.size > 0) {
+      let rootNode = null;
+      for (const [, node] of this.folderMap) {
+        if (!node.parentId || String(node.path || '').toLowerCase() === '/root/media library') {
+          rootNode = node;
+          break;
+        }
       }
+      childFolders = rootNode && Array.isArray(rootNode.children) ? rootNode.children : [];
     }
 
     if (!childFolders || childFolders.length === 0) {

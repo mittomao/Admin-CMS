@@ -148,6 +148,56 @@ if (!sitePaths.isStandaloneMode && sitePaths.PUBLIC_DIR !== sitePaths.ADMIN_PUBL
   app.use(express.static(sitePaths.PUBLIC_DIR));
 }
 
+// 5b. Pluggable Media Serving at /media/* (Local Disk Static or S3/MinIO Stream Proxy)
+const { getStorageProvider, getStorageProviderName } = require('./services/storage');
+if (env.EFFECTIVE_STORAGE_PROVIDER === 'local') {
+  app.use(
+    env.MEDIA_PUBLIC_PREFIX || '/media',
+    express.static(env.MEDIA_LOCAL_DIR, {
+      dotfiles: 'deny',
+      index: false,
+      maxAge: '365d',
+      immutable: true,
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      },
+    })
+  );
+} else if (env.EFFECTIVE_STORAGE_PROVIDER === 's3') {
+  const { Readable } = require('stream');
+  app.get(`${env.MEDIA_PUBLIC_PREFIX || '/media'}/*`, async (req, res, next) => {
+    try {
+      const rawKey = req.params[0] || '';
+      const objectKey = decodeURIComponent(rawKey).replace(/^\/+/, '');
+      if (!objectKey || objectKey.includes('..') || objectKey.includes('\0')) {
+        return res.status(400).send('Invalid media path');
+      }
+      const provider = getStorageProvider();
+      if (getStorageProviderName() !== 's3' || typeof provider.getObjectResponse !== 'function') {
+        return next();
+      }
+      const upstream = await provider.getObjectResponse(objectKey, req.headers['if-none-match'] || '');
+      if (upstream.status === 304) {
+        return res.status(304).end();
+      }
+      if (!upstream.ok || !upstream.body) {
+        return res.status(upstream.status === 404 ? 404 : 502).end();
+      }
+      res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/octet-stream');
+      const contentLen = upstream.headers.get('content-length');
+      if (contentLen) res.setHeader('Content-Length', contentLen);
+      const etag = upstream.headers.get('etag');
+      if (etag) res.setHeader('ETag', etag);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      Readable.fromWeb(upstream.body).pipe(res);
+    } catch (err) {
+      logger.warn(`[MediaProxy] Failed to stream S3 object: ${err.message}`);
+      res.status(502).end();
+    }
+  });
+}
+
 // 6. Template Engine (EJS + Express Layouts)
 app.set('view engine', 'ejs');
 const viewsDirs = sitePaths.isStandaloneMode

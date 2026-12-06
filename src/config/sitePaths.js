@@ -140,6 +140,18 @@ function getBackupDir() {
   return DEFAULT_BACKUP_DIR;
 }
 
+// Local Media Storage (outside Core submodule in Site mode)
+const DEFAULT_MEDIA_DIR = isStandaloneMode
+  ? path.join(CORE_DIR, 'data', 'uploads', 'media')
+  : path.join(SITE_DIR, 'uploads', 'media');
+
+function getMediaDir() {
+  if (process.env.MEDIA_LOCAL_DIR) {
+    return path.resolve(isStandaloneMode ? CORE_DIR : SITE_DIR, process.env.MEDIA_LOCAL_DIR);
+  }
+  return DEFAULT_MEDIA_DIR;
+}
+
 // Starters
 const STARTER_DIR = path.join(CORE_DIR, 'starter');
 
@@ -206,6 +218,8 @@ module.exports = {
   getSerializationDir,
   DEFAULT_BACKUP_DIR,
   getBackupDir,
+  DEFAULT_MEDIA_DIR,
+  getMediaDir,
   STARTER_DIR,
   resolveEnvFile,
   normalizePath,

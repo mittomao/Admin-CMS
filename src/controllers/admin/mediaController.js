@@ -449,6 +449,14 @@ class MediaController {
    */
   async apiSync(req, res, next) {
     try {
+      const { getStorageProviderName } = require('../../services/storage');
+      const activeProvider = getStorageProviderName();
+      if (activeProvider !== 'cloudinary') {
+        throw new AppError(
+          `Hệ thống đang sử dụng chế độ lưu trữ "${activeProvider === 's3' ? 'MinIO / S3' : 'Local Storage'}", không cần đồng bộ Cloudinary.`,
+          400
+        );
+      }
       if (!mediaService.canPerform(req.user, null, 'media:sync')) {
         throw new AppError('Bạn không có quyền thực hiện đồng bộ Cloudinary.', 403);
       }

@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 const Item = require('../models/Item');
 const Media = require('../models/Media'); // Legacy collection for fallback / backwards-compatibility
 require('../models/User'); // Đăng ký User model cho Mongoose populate
-const { getStorageProvider } = require('./storage');
+const { getStorageProvider, getStorageProviderName } = require('./storage');
 const { ensureMediaTemplates, MEDIA_TEMPLATES } = require('./mediaTemplateService');
 const mediaPathMapper = require('../utils/mediaPathMapper');
 const { sniffBuffer } = require('../utils/fileSniffer');
@@ -77,6 +77,7 @@ class MediaService {
     }));
 
     return {
+      provider: getStorageProviderName(),
       totalFiles,
       totalFolders,
       totalBytes,
@@ -184,7 +185,7 @@ class MediaService {
         extension: ext,
         format: format || ext,
         checksum: shared.checksum || item.fileDetails?.checksum || '',
-        provider: 'cloudinary',
+        provider: shared.provider || item.fileDetails?.provider || getStorageProviderName(),
         publicId: publicId,
         secureUrl: directUrl
       },
@@ -241,6 +242,11 @@ class MediaService {
    */
   async cleanupLegacyLocalMedia() {
     if (this.legacyCleaned) return;
+    // Chỉ chạy dọn dẹp legacy local khi đang sử dụng Cloudinary Cloud
+    if (getStorageProviderName() !== 'cloudinary') {
+      this.legacyCleaned = true;
+      return;
+    }
     try {
       // Đánh dấu deleted trên collection legacy media các bản ghi không có Cloudinary URL
       await Media.updateMany(
@@ -298,33 +304,35 @@ class MediaService {
       }
     }
 
-    // 4. Tra cứu trực tiếp từ Cloudinary API
-    try {
-      const storageProvider = getStorageProvider();
-      const meta = await storageProvider.getImageMetadata(id);
-      if (meta && (meta.format || meta.width)) {
-        const ext = meta.format || 'jpg';
-        const secureUrl = `https://res.cloudinary.com/${storageProvider.cloudName}/image/upload/${id}.${ext}`;
-        return {
-          _id: id,
-          name: id.split('/').pop(),
-          displayName: id.split('/').pop(),
-          isFolder: false,
-          path: id,
-          fileDetails: {
-            publicId: id,
-            storagePath: secureUrl,
-            secureUrl,
-            thumbnailUrl: await storageProvider.generateThumbnail(id),
-            mimeType: `image/${ext}`,
-            extension: ext,
-            dimensions: { width: meta.width, height: meta.height },
-            fileSize: 0
-          }
-        };
+    // 4. Tra cứu trực tiếp từ Cloudinary API (chỉ khi đang dùng provider cloudinary)
+    if (getStorageProviderName() === 'cloudinary') {
+      try {
+        const storageProvider = getStorageProvider();
+        const meta = await storageProvider.getImageMetadata(id);
+        if (meta && (meta.format || meta.width)) {
+          const ext = meta.format || 'jpg';
+          const secureUrl = `https://res.cloudinary.com/${storageProvider.cloudName}/image/upload/${id}.${ext}`;
+          return {
+            _id: id,
+            name: id.split('/').pop(),
+            displayName: id.split('/').pop(),
+            isFolder: false,
+            path: id,
+            fileDetails: {
+              publicId: id,
+              storagePath: secureUrl,
+              secureUrl,
+              thumbnailUrl: await storageProvider.generateThumbnail(id),
+              mimeType: `image/${ext}`,
+              extension: ext,
+              dimensions: { width: meta.width, height: meta.height },
+              fileSize: 0
+            }
+          };
+        }
+      } catch {
+        // Ignore fallback error
       }
-    } catch {
-      // Ignore fallback error
     }
 
     throw new AppError('Không tìm thấy tài nguyên media.', 404);

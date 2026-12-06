@@ -40,7 +40,49 @@ services:
       '
     restart: "no"
 
+  minio:
+    image: minio/minio:latest
+    container_name: treecraft-minio-dev
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-treecraft}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-treecraft123}
+    ports:
+      # Bind strictly to local loopback interface for development security
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - treecraft-minio-dev-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: treecraft-minio-dev-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-treecraft}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-treecraft123}
+      S3_BUCKET: ${S3_BUCKET:-treecraft-media}
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 \"$MINIO_ROOT_USER\" \"$MINIO_ROOT_PASSWORD\" &&
+      mc mb --ignore-existing \"local/$S3_BUCKET\" &&
+      mc anonymous set download \"local/$S3_BUCKET\" &&
+      echo \"[Treecraft Docker] MinIO bucket $S3_BUCKET is ready.\"
+      "
+    restart: "no"
+
 volumes:
   treecraft-mongo-dev-data:
     name: treecraft-mongo-dev-data
+  treecraft-minio-dev-data:
+    name: treecraft-minio-dev-data
 

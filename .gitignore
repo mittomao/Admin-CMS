@@ -5,6 +5,8 @@ node_modules/
 .env.production
 public/uploads/*
 !public/uploads/.gitkeep
+data/uploads/
+uploads/
 coverage/
 *.log
 npm-debug.log*

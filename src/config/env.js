@@ -68,11 +68,43 @@ if (!isTestMode) {
   }
 }
 
-// 5. Kiểm tra các biến bắt buộc
+// 5. Kiểm tra các biến bắt buộc & phân giải Storage Provider (auto | s3 | minio | local | cloudinary)
 const requiredEnvVars = ['PORT', 'MONGO_URI'];
 
-if (process.env.STORAGE_PROVIDER === 'cloudinary' && !isTestMode) {
-  requiredEnvVars.push('CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET');
+const rawStorageProvider = (process.env.STORAGE_PROVIDER || 'auto').trim().toLowerCase();
+const hasCloudinaryCreds = Boolean(
+  process.env.CLOUDINARY_CLOUD_NAME &&
+  process.env.CLOUDINARY_API_KEY &&
+  process.env.CLOUDINARY_API_SECRET
+);
+const hasS3Creds = Boolean(
+  process.env.S3_ENDPOINT &&
+  process.env.S3_ACCESS_KEY &&
+  process.env.S3_SECRET_KEY
+);
+
+let effectiveStorageProvider = 'local';
+if (rawStorageProvider === 'cloudinary') {
+  effectiveStorageProvider = 'cloudinary';
+  if (!isTestMode) {
+    requiredEnvVars.push('CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET');
+  }
+} else if (rawStorageProvider === 's3' || rawStorageProvider === 'minio') {
+  effectiveStorageProvider = 's3';
+  if (!isTestMode) {
+    requiredEnvVars.push('S3_ENDPOINT', 'S3_ACCESS_KEY', 'S3_SECRET_KEY');
+  }
+} else if (rawStorageProvider === 'local') {
+  effectiveStorageProvider = 'local';
+} else {
+  // 'auto' mode: prefer S3/MinIO -> Cloudinary -> Local fallback (zero crash)
+  if (hasS3Creds) {
+    effectiveStorageProvider = 's3';
+  } else if (hasCloudinaryCreds) {
+    effectiveStorageProvider = 'cloudinary';
+  } else {
+    effectiveStorageProvider = 'local';
+  }
 }
 
 const missingVars = requiredEnvVars.filter((key) => !process.env[key]);
@@ -96,7 +128,17 @@ const env = {
   SESSION_NAME: process.env.SESSION_NAME || branding.SESSION_COOKIE_NAME,
   SESSION_MAX_AGE: parseInt(process.env.SESSION_MAX_AGE, 10) || 86400000,
   LOG_LEVEL: process.env.LOG_LEVEL || 'debug',
-  STORAGE_PROVIDER: process.env.STORAGE_PROVIDER || 'cloudinary',
+  STORAGE_PROVIDER: rawStorageProvider,
+  EFFECTIVE_STORAGE_PROVIDER: effectiveStorageProvider,
+  MEDIA_LOCAL_DIR: sitePaths.getMediaDir(),
+  MEDIA_PUBLIC_PREFIX: '/media',
+  S3_ENDPOINT: (process.env.S3_ENDPOINT || '').trim().replace(/\/+$/, ''),
+  S3_REGION: (process.env.S3_REGION || 'us-east-1').trim(),
+  S3_BUCKET: (process.env.S3_BUCKET || 'treecraft-media').trim(),
+  S3_ACCESS_KEY: process.env.S3_ACCESS_KEY || '',
+  S3_SECRET_KEY: process.env.S3_SECRET_KEY || '',
+  S3_PUBLIC_URL: (process.env.S3_PUBLIC_URL || '').trim().replace(/\/+$/, ''),
+  S3_FORCE_PATH_STYLE: process.env.S3_FORCE_PATH_STYLE !== 'false',
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
