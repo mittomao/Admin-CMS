@@ -1,8 +1,38 @@
 'use strict';
 
 const Template = require('../models/Template');
+const Item = require('../models/Item');
 const logger = require('../utils/logger');
 const branding = require('../config/branding');
+
+async function ensureSystemTemplateTreeItem(tpl) {
+  if (!tpl || !tpl._id) return;
+  try {
+    const exists = await Item.findById(tpl._id).select('_id').lean();
+    if (exists) return;
+    const sysFolder = await Item.findOne({ path: branding.PATHS.SYSTEM_TEMPLATES, deleted: { $ne: true } }).lean();
+    if (!sysFolder) return;
+    const templateDefTpl = await Template.findOne({ name: 'Template' }).select('_id').lean();
+    if (!templateDefTpl) return;
+    await Item.create({
+      _id: tpl._id,
+      name: tpl.name,
+      displayName: tpl.displayName || tpl.name,
+      templateId: templateDefTpl._id,
+      parentId: sysFolder._id,
+      ancestors: [...(sysFolder.ancestors || []), sysFolder._id],
+      path: `${branding.PATHS.SYSTEM_TEMPLATES}/${tpl.name}`,
+      sortOrder: 100,
+      isSystem: true,
+      fields: {},
+      sharedFields: {},
+      languages: [{ code: 'vi', versions: [{ version: 1, fields: {} }] }],
+      presentation: { shared: { layoutId: null, renderings: [] }, final: [] },
+    });
+  } catch (err) {
+    logger.debug(`[mediaTemplateService] Skip tree item sync for ${tpl.name}: ${err.message}`);
+  }
+}
 
 let cachedTemplates = null;
 
@@ -120,6 +150,7 @@ async function ensureMediaTemplates() {
       if (changed) await tpl.save();
     }
     map[def.name] = tpl;
+    await ensureSystemTemplateTreeItem(tpl);
   }
 
   // Cấu hình insertOptions cho Media Folder

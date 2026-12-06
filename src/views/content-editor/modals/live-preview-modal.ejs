@@ -1,0 +1,222 @@
+<!-- Live Responsive Preview Modal (Desktop / Tablet / Mobile) -->
+<div class="modal fade" id="livePreviewModal" tabindex="-1" aria-labelledby="livePreviewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content border-0" style="background: #0b1120;">
+      <!-- Studio Preview Header -->
+      <div
+        class="modal-header border-0 flex-shrink-0"
+        style="
+          background: #0f172a;
+          border-bottom: 2px solid #e11d48 !important;
+          padding: 10px 18px;
+          min-height: 56px;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        "
+      >
+        <!-- Left: Brand Badge + Item Title + Source Switch -->
+        <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 280px;">
+          <div
+            style="
+              width: 34px;
+              height: 34px;
+              min-width: 34px;
+              border-radius: 9px;
+              background: linear-gradient(135deg, #e11d48, #be123c);
+              color: #ffffff;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 2px 8px rgba(225, 29, 72, 0.35);
+            "
+          >
+            <i class="ti ti-device-desktop" style="font-size: 17px;"></i>
+          </div>
+
+          <div style="min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 7px; flex-wrap: nowrap;">
+              <span
+                style="
+                  background: #e11d48;
+                  color: #fff;
+                  font-size: 10px;
+                  font-weight: 700;
+                  letter-spacing: 0.06em;
+                  text-transform: uppercase;
+                  padding: 2px 6px;
+                  border-radius: 4px;
+                  line-height: 1.2;
+                "
+              >Preview</span>
+              <h5
+                class="modal-title m-0 text-truncate"
+                id="livePreviewModalLabel"
+                style="font-size: 13px; font-weight: 700; color: #f8fafc; max-width: 240px;"
+              >
+                Treecraft Preview Mode
+              </h5>
+              <span
+                id="livePreviewStoreBadge"
+                style="
+                  background: rgba(148, 163, 184, 0.16);
+                  color: #cbd5e1;
+                  border: 1px solid rgba(148, 163, 184, 0.25);
+                  font-size: 10px;
+                  font-weight: 600;
+                  padding: 1px 7px;
+                  border-radius: 999px;
+                  white-space: nowrap;
+                "
+              >Master Store</span>
+            </div>
+            <div
+              id="livePreviewUrlLabel"
+              class="text-truncate"
+              style="font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #94a3b8; margin-top: 2px; max-width: 320px;"
+            >
+              /root/content/home [VI]
+            </div>
+          </div>
+
+          <!-- Source Segmented Pill (Master vs Web) -->
+          <div
+            role="group"
+            aria-label="Nguồn xem trước"
+            style="
+              display: inline-flex;
+              align-items: center;
+              padding: 3px;
+              border-radius: 9px;
+              background: rgba(255, 255, 255, 0.07);
+              border: 1px solid rgba(255, 255, 255, 0.1);
+              gap: 2px;
+              margin-left: 4px;
+            "
+          >
+            <button
+              type="button"
+              data-lp-mode="master"
+              class="lp-seg-btn lp-mode-active"
+              title="Xem bản nháp mới nhất từ Master DB"
+              style="border: 0; border-radius: 6px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.15s;"
+            >
+              <i class="ti ti-eye-edit" style="font-size: 13px;"></i>
+              <span>Nháp (Master)</span>
+            </button>
+            <button
+              type="button"
+              data-lp-mode="web"
+              class="lp-seg-btn"
+              title="Xem bản đang công khai trên Web DB"
+              style="border: 0; border-radius: 6px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.15s;"
+            >
+              <i class="ti ti-world" style="font-size: 13px;"></i>
+              <span>Bản Web</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Center: Responsive Viewport Segmented Pill -->
+        <div
+          role="group"
+          aria-label="Khung nhìn thiết bị"
+          style="
+            display: inline-flex;
+            align-items: center;
+            padding: 3px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            gap: 2px;
+          "
+        >
+          <button
+            type="button"
+            data-lp-viewport="desktop"
+            class="lp-vp-btn lp-vp-active"
+            title="Màn hình máy tính (100%)"
+            style="border: 0; border-radius: 6px; padding: 4px 11px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.15s;"
+          >
+            <i class="ti ti-device-desktop" style="font-size: 14px;"></i>
+            <span class="d-none d-md-inline">Desktop</span>
+          </button>
+          <button
+            type="button"
+            data-lp-viewport="tablet"
+            class="lp-vp-btn"
+            title="Máy tính bảng (768px)"
+            style="border: 0; border-radius: 6px; padding: 4px 11px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.15s;"
+          >
+            <i class="ti ti-device-tablet" style="font-size: 14px;"></i>
+            <span class="d-none d-md-inline">Tablet</span>
+          </button>
+          <button
+            type="button"
+            data-lp-viewport="mobile"
+            class="lp-vp-btn"
+            title="Điện thoại (390px)"
+            style="border: 0; border-radius: 6px; padding: 4px 11px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.15s;"
+          >
+            <i class="ti ti-device-mobile" style="font-size: 14px;"></i>
+            <span class="d-none d-md-inline">Mobile</span>
+          </button>
+        </div>
+
+        <!-- Right: Action Buttons -->
+        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 1 1 200px;">
+          <button
+            type="button"
+            id="btnLivePreviewRefresh"
+            class="lp-action-btn"
+            title="Tải lại bản xem trước"
+            style="height: 30px; padding: 0 10px; border-radius: 7px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.15s;"
+          >
+            <i class="ti ti-refresh" style="font-size: 14px;"></i>
+            <span class="d-none d-lg-inline">Làm mới</span>
+          </button>
+          <a
+            id="btnLivePreviewExternal"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="lp-action-btn"
+            title="Mở ở tab mới"
+            style="height: 30px; padding: 0 10px; border-radius: 7px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; transition: all 0.15s;"
+          >
+            <i class="ti ti-external-link" style="font-size: 14px;"></i>
+            <span class="d-none d-lg-inline">Tab mới</span>
+          </a>
+          <button
+            type="button"
+            class="lp-close-btn"
+            data-bs-dismiss="modal"
+            aria-label="Đóng"
+            style="height: 30px; padding: 0 11px; border-radius: 7px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; transition: all 0.15s;"
+          >
+            <i class="ti ti-x" style="font-size: 14px;"></i>
+            <span>Đóng</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body: Centered Responsive Stage -->
+      <div class="modal-body p-3 d-flex justify-content-center align-items-start overflow-auto" style="background: radial-gradient(circle at 1px 1px, rgba(148,163,184,0.14) 1px, transparent 0) 0 0 / 20px 20px, #1e293b;">
+        <div
+          id="livePreviewViewportFrame"
+          class="bg-white overflow-hidden"
+          style="width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.12); transition: width 0.22s ease;"
+        >
+          <iframe
+            id="livePreviewModalIframe"
+            title="Live Preview"
+            src="about:blank"
+            class="w-100 h-100 border-0 bg-white"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

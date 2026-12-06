@@ -1,7 +1,7 @@
 module.exports = {
   type: 'Field Group',
   displayName: 'Field Group (Khung Gom Nhóm)',
-  category: 'Layout',
+  category: 'Layout & Advanced',
   icon: 'ti ti-layout-grid',
   viewSlug: 'field-group',
   defaultConfig: {

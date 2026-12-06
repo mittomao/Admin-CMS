@@ -1,7 +1,7 @@
 module.exports = {
   type: 'Icon Picker',
   displayName: 'Icon Picker (Biểu Tượng Tabler)',
-  category: 'Visual',
+  category: 'Layout & Advanced',
   icon: 'ti ti-icons',
   viewSlug: 'icon-picker',
   defaultConfig: {

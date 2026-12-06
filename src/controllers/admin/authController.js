@@ -1,4 +1,6 @@
+const crypto = require('crypto');
 const authService = require('../../services/authService');
+const mailService = require('../../services/mailService');
 const User = require('../../models/User');
 const env = require('../../config/env');
 const logger = require('../../utils/logger');
@@ -191,6 +193,146 @@ const postChangePassword = async (req, res) => {
   }
 };
 
+const getForgotPassword = (req, res) => {
+  return res.render('admin/auth/forgot-password', {
+    layout: 'layouts/auth',
+    title: `Quên mật khẩu — ${branding.PROJECT_NAME}`,
+    error: null,
+    success: null,
+  });
+};
+
+const postForgotPassword = async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const genericSuccess = 'Nếu địa chỉ email tồn tại trên hệ thống, chúng tôi đã gửi liên kết đặt lại mật khẩu (có hiệu lực 30 phút). Vui lòng kiểm tra hộp thư của bạn.';
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.render('admin/auth/forgot-password', {
+      layout: 'layouts/auth',
+      title: `Quên mật khẩu — ${branding.PROJECT_NAME}`,
+      error: 'Vui lòng nhập địa chỉ email hợp lệ.',
+      success: null,
+    });
+  }
+
+  try {
+    const userDoc = await User.findOne({ email, isActive: true, isDisabled: { $ne: true } });
+    if (userDoc) {
+      const rawToken = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+      userDoc.resetPasswordToken = tokenHash;
+      userDoc.resetPasswordExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+      await userDoc.save();
+
+      const proto = req.protocol || 'http';
+      const host = req.get('host') || `localhost:${env.PORT || 4000}`;
+      const resetUrl = `${proto}://${host}/admin/reset-password/${rawToken}`;
+
+      const mailRes = await mailService.sendPasswordResetEmail({
+        to: userDoc.email,
+        username: userDoc.displayName || userDoc.username,
+        resetUrl,
+      });
+
+      if (env.isDev && mailRes && mailRes.dryRun) {
+        logger.info(`[AuthController][DEV] Password Reset URL for ${userDoc.email}: ${resetUrl}`);
+      }
+    }
+
+    return res.render('admin/auth/forgot-password', {
+      layout: 'layouts/auth',
+      title: `Quên mật khẩu — ${branding.PROJECT_NAME}`,
+      error: null,
+      success: genericSuccess,
+    });
+  } catch (err) {
+    logger.error(`[AuthController] Forgot password error: ${err.message}`);
+    return res.render('admin/auth/forgot-password', {
+      layout: 'layouts/auth',
+      title: `Quên mật khẩu — ${branding.PROJECT_NAME}`,
+      error: 'Có lỗi xảy ra khi xử lý yêu cầu. Vui lòng thử lại sau.',
+      success: null,
+    });
+  }
+};
+
+const getResetPassword = async (req, res) => {
+  const rawToken = String(req.params.token || '').trim();
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  const userDoc = await User.findOne({
+    resetPasswordToken: tokenHash,
+    resetPasswordExpiresAt: { $gt: new Date() },
+  }).lean();
+
+  return res.render('admin/auth/reset-password', {
+    layout: 'layouts/auth',
+    title: `Đặt lại mật khẩu — ${branding.PROJECT_NAME}`,
+    token: rawToken,
+    invalidToken: !userDoc,
+    error: null,
+  });
+};
+
+const postResetPassword = async (req, res) => {
+  const rawToken = String(req.params.token || '').trim();
+  const newPassword = String(req.body.newPassword || '');
+  const confirmPassword = String(req.body.confirmPassword || '');
+
+  if (newPassword.length < 6) {
+    return res.render('admin/auth/reset-password', {
+      layout: 'layouts/auth',
+      title: `Đặt lại mật khẩu — ${branding.PROJECT_NAME}`,
+      token: rawToken,
+      invalidToken: false,
+      error: 'Mật khẩu mới phải có ít nhất 6 ký tự.',
+    });
+  }
+  if (newPassword !== confirmPassword) {
+    return res.render('admin/auth/reset-password', {
+      layout: 'layouts/auth',
+      title: `Đặt lại mật khẩu — ${branding.PROJECT_NAME}`,
+      token: rawToken,
+      invalidToken: false,
+      error: 'Xác nhận mật khẩu mới không khớp.',
+    });
+  }
+
+  try {
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const userDoc = await User.findOne({
+      resetPasswordToken: tokenHash,
+      resetPasswordExpiresAt: { $gt: new Date() },
+    });
+
+    if (!userDoc) {
+      return res.render('admin/auth/reset-password', {
+        layout: 'layouts/auth',
+        title: `Đặt lại mật khẩu — ${branding.PROJECT_NAME}`,
+        token: rawToken,
+        invalidToken: true,
+        error: null,
+      });
+    }
+
+    userDoc.passwordHash = await User.hashPassword(newPassword);
+    userDoc.resetPasswordToken = null;
+    userDoc.resetPasswordExpiresAt = null;
+    await userDoc.save();
+
+    logger.info(`User [${userDoc.username}] reset password via email token.`);
+    return res.redirect('/admin/login');
+  } catch (err) {
+    logger.error(`[AuthController] Reset password error: ${err.message}`);
+    return res.render('admin/auth/reset-password', {
+      layout: 'layouts/auth',
+      title: `Đặt lại mật khẩu — ${branding.PROJECT_NAME}`,
+      token: rawToken,
+      invalidToken: false,
+      error: 'Không thể đặt lại mật khẩu. Vui lòng thử lại.',
+    });
+  }
+};
+
 module.exports = {
   getLogin,
   postLogin,
@@ -198,5 +340,9 @@ module.exports = {
   getProfile,
   postUpdateProfile,
   postChangePassword,
+  getForgotPassword,
+  postForgotPassword,
+  getResetPassword,
+  postResetPassword,
 };
 

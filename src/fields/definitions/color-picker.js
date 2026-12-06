@@ -1,7 +1,7 @@
 module.exports = {
   type: 'Color Picker',
   displayName: 'Color Picker (Bảng Chọn Màu)',
-  category: 'Visual',
+  category: 'Layout & Advanced',
   icon: 'ti ti-color-swatch',
   viewSlug: 'color-picker',
   defaultConfig: {

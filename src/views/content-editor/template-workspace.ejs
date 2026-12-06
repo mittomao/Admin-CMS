@@ -77,7 +77,8 @@
   </div>
 </div>
 
-<script>
-  window.__ACTIVE_TEMPLATE_ID__ = "<%= tpl ? tpl._id : '' %>";
-  window.__ACTIVE_TEMPLATE_UPDATED_AT__ = "<%= tpl && tpl.updatedAt ? new Date(tpl.updatedAt).toISOString() : '' %>";
-</script>
+<script type="application/json" id="activeTemplateConfig"><%- JSON.stringify({
+  id: tpl ? String(tpl._id) : '',
+  updatedAt: tpl && tpl.updatedAt ? new Date(tpl.updatedAt).toISOString() : '',
+}).replace(/</g, '\\u003c') %></script>
+<script src="/js/admin/page-config.js"></script>

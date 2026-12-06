@@ -1,6 +1,7 @@
 <%
   const nav = navItems();
   const sCfg = (typeof siteSettings !== 'undefined' && siteSettings) ? siteSettings : {};
+  const customHeaderMenu = (typeof site !== 'undefined' && site && site.menus && Array.isArray(site.menus.header) && site.menus.header.length > 0) ? site.menus.header : null;
   const showAdminBtn = Boolean(sCfg.showAdminLinkInHeader || (site && site.isDev));
   const currentRelPath = (item && item.path) ? (item.path.replace(/^\/root\/content\/Home/i, '') || '/') : '/';
 %>
@@ -18,21 +19,49 @@
         <span class="font-bold text-lg tracking-tight"><%= sCfg.siteName || (site && site.name) || 'Treecraft' %></span>
       </a>
 
-      <!-- Dynamic navigation links from published children -->
+      <!-- Dynamic navigation links (Custom Menu Builder -> fallback to Content Tree) -->
       <nav class="hidden md:flex items-center gap-4 text-sm font-medium text-slate-300" aria-label="Điều hướng chính">
-        <a href="/" class="hover:text-white transition-colors <%= (item && (item.path === '/root/content/Home')) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
-          Trang chủ
-        </a>
-        <% if (Array.isArray(nav) && nav.length > 0) { %>
-          <% nav.forEach(n => { %>
-            <a href="<%= n.url %>" class="hover:text-white transition-colors <%= (item && item.path === n.path) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
-              <%= n.displayName %>
-            </a>
+        <% if (customHeaderMenu) { %>
+          <% customHeaderMenu.forEach(m => { %>
+            <% const hasChildren = Array.isArray(m.children) && m.children.length > 0; %>
+            <% const isActive = (m.url === currentRelPath) || (m.url === '/' && currentRelPath === '/'); %>
+            <% if (hasChildren) { %>
+              <div class="relative group">
+                <a href="<%= m.url %>" <%= m.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="inline-flex items-center gap-1 hover:text-white transition-colors <%= isActive ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+                  <span><%= m.label %></span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </a>
+                <div class="hidden group-hover:block group-focus-within:block absolute left-0 top-full pt-2 z-50 min-w-[200px]">
+                  <div class="rounded-xl bg-slate-800 border border-slate-700 shadow-xl py-1.5">
+                    <% m.children.forEach(sub => { %>
+                      <a href="<%= sub.url %>" <%= sub.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="block px-4 py-2 text-xs text-slate-200 hover:bg-slate-700 hover:text-white transition-colors">
+                        <%= sub.label %>
+                      </a>
+                    <% }) %>
+                  </div>
+                </div>
+              </div>
+            <% } else { %>
+              <a href="<%= m.url %>" <%= m.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="hover:text-white transition-colors <%= isActive ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+                <%= m.label %>
+              </a>
+            <% } %>
           <% }) %>
         <% } else { %>
-          <a href="/about-us" class="hover:text-white transition-colors <%= (item && item.path && item.path.toLowerCase().includes('about')) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
-            Về chúng tôi
+          <a href="/" class="hover:text-white transition-colors <%= (item && (item.path === '/root/content/Home')) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+            Trang chủ
           </a>
+          <% if (Array.isArray(nav) && nav.length > 0) { %>
+            <% nav.forEach(n => { %>
+              <a href="<%= n.url %>" class="hover:text-white transition-colors <%= (item && item.path === n.path) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+                <%= n.displayName %>
+              </a>
+            <% }) %>
+          <% } else { %>
+            <a href="/about-us" class="hover:text-white transition-colors <%= (item && item.path && item.path.toLowerCase().includes('about')) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+              Về chúng tôi
+            </a>
+          <% } %>
         <% } %>
       </nav>
     </div>
@@ -78,19 +107,36 @@
 
   <!-- Mobile Navigation Drawer -->
   <nav id="mobileSiteNav" class="hidden md:hidden border-t border-slate-800 bg-slate-900/95 px-4 py-3 space-y-1.5 text-sm" aria-label="Điều hướng di động">
-    <a href="/" class="block px-3 py-2 rounded-lg transition-colors <%= (item && (item.path === '/root/content/Home')) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' %>">
-      Trang chủ
-    </a>
-    <% if (Array.isArray(nav) && nav.length > 0) { %>
-      <% nav.forEach(n => { %>
-        <a href="<%= n.url %>" class="block px-3 py-2 rounded-lg transition-colors <%= (item && item.path === n.path) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' %>">
-          <%= n.displayName %>
+    <% if (customHeaderMenu) { %>
+      <% customHeaderMenu.forEach(m => { %>
+        <a href="<%= m.url %>" <%= m.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="block px-3 py-2 rounded-lg transition-colors <%= (m.url === currentRelPath) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' %>">
+          <%= m.label %>
         </a>
+        <% if (Array.isArray(m.children) && m.children.length > 0) { %>
+          <div class="pl-4 space-y-1">
+            <% m.children.forEach(sub => { %>
+              <a href="<%= sub.url %>" <%= sub.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="block px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:bg-slate-800 hover:text-white transition-colors">
+                ↳ <%= sub.label %>
+              </a>
+            <% }) %>
+          </div>
+        <% } %>
       <% }) %>
     <% } else { %>
-      <a href="/about-us" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
-        Về chúng tôi
+      <a href="/" class="block px-3 py-2 rounded-lg transition-colors <%= (item && (item.path === '/root/content/Home')) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' %>">
+        Trang chủ
       </a>
+      <% if (Array.isArray(nav) && nav.length > 0) { %>
+        <% nav.forEach(n => { %>
+          <a href="<%= n.url %>" class="block px-3 py-2 rounded-lg transition-colors <%= (item && item.path === n.path) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' %>">
+            <%= n.displayName %>
+          </a>
+        <% }) %>
+      <% } else { %>
+        <a href="/about-us" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+          Về chúng tôi
+        </a>
+      <% } %>
     <% } %>
     <% if (showAdminBtn) { %>
       <div class="pt-2 mt-2 border-t border-slate-800">
@@ -101,16 +147,5 @@
     <% } %>
   </nav>
 </header>
-<script>
-  (function () {
-    var btn = document.getElementById('mobileSiteMenuBtn');
-    var nav = document.getElementById('mobileSiteNav');
-    if (btn && nav) {
-      btn.addEventListener('click', function () {
-        var isHidden = nav.classList.toggle('hidden');
-        btn.setAttribute('aria-expanded', String(!isHidden));
-      });
-    }
-  })();
-</script>
+<script src="/site/js/site-header.js" defer></script>
 

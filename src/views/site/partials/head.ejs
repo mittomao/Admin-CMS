@@ -1,12 +1,53 @@
 <%
   const sCfg = (typeof siteSettings !== 'undefined' && siteSettings) ? siteSettings : {};
-  const pageTitle = (fields && (fields.PageTitle || fields.HeroTitle || fields.Title)) || (item && (item.displayName || item.name)) || sCfg.siteName || 'Treecraft Website';
-  const metaDesc = (fields && fields.MetaDescription) || sCfg.defaultMetaDescription || '';
-  const ogImgRaw = (fields && (fields.OgImage || fields.BackgroundImage || fields.Image)) || sCfg.defaultOgImage || '';
+  const pageTitle = (typeof GetString === 'function' ? GetString(['PageTitle', 'HeroTitle', 'Title'], '') : '') || (item && (item.displayName || item.name)) || sCfg.siteName || 'Treecraft Website';
+  const metaDesc = (typeof GetString === 'function' ? GetString('MetaDescription', '') : '') || sCfg.defaultMetaDescription || '';
+  const ogImgRaw = (typeof GetImage === 'function' ? GetImage(['OgImage', 'BackgroundImage', 'Image'], '') : '') || sCfg.defaultOgImage || '';
   const siteProto = (site && site.protocol) ? site.protocol : 'https';
+  const siteOrigin = (site && site.host) ? `${siteProto}://${site.host}` : '';
   const siteRelPath = (item && item.path) ? (item.path.replace(/^\/root\/content\/Home/i, '') || '/') : '/';
-  const canonicalUrl = (site && site.host) ? `${siteProto}://${site.host}${siteRelPath}` : siteRelPath;
+  const canonicalUrl = siteOrigin ? `${siteOrigin}${siteRelPath}` : siteRelPath;
   const gaId = (sCfg.analyticsCode && /^G-[A-Z0-9]+$/i.test(sCfg.analyticsCode)) ? sCfg.analyticsCode : '';
+  const ogImgResolved = ogImgRaw ? (typeof imageUrl === 'function' ? imageUrl(ogImgRaw) : ogImgRaw) : '';
+  const ogImgAbsolute = ogImgResolved && siteOrigin && ogImgResolved.startsWith('/') ? `${siteOrigin}${ogImgResolved}` : ogImgResolved;
+  const logoAbsolute = sCfg.logoUrl && siteOrigin && sCfg.logoUrl.startsWith('/') ? `${siteOrigin}${sCfg.logoUrl}` : (sCfg.logoUrl || '');
+  const siteDisplayName = sCfg.siteName || 'Treecraft Website';
+  const ldOrg = {
+    '@type': 'Organization',
+    '@id': `${siteOrigin || ''}/#organization`,
+    name: siteDisplayName,
+    url: siteOrigin || '/',
+  };
+  if (logoAbsolute) ldOrg.logo = logoAbsolute;
+  if (sCfg.contactEmail) ldOrg.email = sCfg.contactEmail;
+  if (sCfg.hotline) ldOrg.telephone = sCfg.hotline;
+  if (sCfg.address) ldOrg.address = sCfg.address;
+
+  const ldWebSite = {
+    '@type': 'WebSite',
+    '@id': `${siteOrigin || ''}/#website`,
+    url: siteOrigin || '/',
+    name: siteDisplayName,
+    description: sCfg.tagline || sCfg.defaultMetaDescription || '',
+    publisher: { '@id': `${siteOrigin || ''}/#organization` },
+  };
+
+  const ldWebPage = {
+    '@type': 'WebPage',
+    '@id': `${canonicalUrl}#webpage`,
+    url: canonicalUrl,
+    name: pageTitle,
+    isPartOf: { '@id': `${siteOrigin || ''}/#website` },
+    inLanguage: (typeof lang !== 'undefined' && lang) ? lang : 'vi',
+  };
+  if (metaDesc) ldWebPage.description = metaDesc;
+  if (ogImgAbsolute) ldWebPage.primaryImageOfPage = { '@type': 'ImageObject', url: ogImgAbsolute };
+  if (item && item.updatedAt) ldWebPage.dateModified = new Date(item.updatedAt).toISOString();
+
+  const jsonLdSafe = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [ldOrg, ldWebSite, ldWebPage],
+  }).replace(/</g, '\\u003c');
 %>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -35,15 +76,13 @@
   <meta name="twitter:description" content="<%= metaDesc %>">
 <% } %>
 
+<!-- Structured Data (JSON-LD Schema.org) -->
+<script type="application/ld+json"><%- jsonLdSafe %></script>
+
 <% if (gaId) { %>
   <!-- Google Analytics 4 -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=<%= gaId %>"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', '<%= gaId %>');
-  </script>
+  <script src="/site/js/ga4-init.js" data-ga-id="<%= gaId %>"></script>
 <% } %>
 
 <!-- Google Font: Inter -->

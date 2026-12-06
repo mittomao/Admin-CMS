@@ -512,6 +512,10 @@ async function handleRibbonAction(action, triggerBtn = null) {
       showToast('Item reloaded.', 'info');
       break;
 
+    case 'live-preview':
+      openLivePreviewModal();
+      break;
+
     case 'insert-modal':
       openInsertModal();
       break;
@@ -1349,6 +1353,12 @@ async function submitItemForm() {
     isFormDirty = false;
     updateDirtyState(false);
     showToast('Item saved successfully.', 'success');
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        { type: 'treecraft:item-saved', itemId: currentItemId, lang: currentLang },
+        window.location.origin
+      );
+    }
   } catch (err) {
     showToast(`Network error: ${err.message}`, 'danger');
   }
@@ -2817,6 +2827,91 @@ async function openPublishDialogModal() {
   }
 
   runPreflightCheck();
+  loadPublishSchedule(targetItemId);
+}
+
+function toDatetimeLocalValue(isoVal) {
+  if (!isoVal) return '';
+  const d = new Date(isoVal);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+async function loadPublishSchedule(itemId) {
+  const fromInput = document.getElementById('pubScheduleValidFrom');
+  const toInput = document.getElementById('pubScheduleValidTo');
+  const metaEl = document.getElementById('pubScheduleMeta');
+  if (!fromInput || !toInput) return;
+
+  fromInput.value = '';
+  toInput.value = '';
+  const lang = currentLang || 'vi';
+  const version = currentVersion || 1;
+  if (metaEl) metaEl.textContent = `${lang.toUpperCase()} · v${version}`;
+
+  try {
+    const resp = await fetch(`/api/items/${encodeURIComponent(itemId)}/schedule?lang=${encodeURIComponent(lang)}&version=${encodeURIComponent(version)}`);
+    const res = await resp.json();
+    if (res.success && res.data) {
+      fromInput.value = toDatetimeLocalValue(res.data.validFrom);
+      toInput.value = toDatetimeLocalValue(res.data.validTo);
+    }
+  } catch (err) {
+    console.warn('Could not load publish schedule:', err);
+  }
+}
+
+async function savePublishSchedule(clearMode = false) {
+  const targetItemId = currentItemId || document.getElementById('formItemId')?.value || window.__INITIAL_ITEM_ID__;
+  if (!targetItemId) return;
+
+  const fromInput = document.getElementById('pubScheduleValidFrom');
+  const toInput = document.getElementById('pubScheduleValidTo');
+  const saveBtn = document.getElementById('btnSavePublishSchedule');
+
+  const validFromRaw = clearMode ? '' : (fromInput?.value || '').trim();
+  const validToRaw = clearMode ? '' : (toInput?.value || '').trim();
+
+  const validFrom = validFromRaw ? new Date(validFromRaw).toISOString() : null;
+  const validTo = validToRaw ? new Date(validToRaw).toISOString() : null;
+
+  if (validFrom && validTo && new Date(validTo) <= new Date(validFrom)) {
+    showToast('Thời điểm gỡ bài (Valid To) phải sau thời điểm xuất bản (Valid From).', 'warning');
+    return;
+  }
+
+  if (saveBtn) saveBtn.disabled = true;
+  try {
+    const resp = await fetch(`/api/items/${encodeURIComponent(targetItemId)}/schedule`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': getCsrfToken(),
+      },
+      body: JSON.stringify({
+        lang: currentLang || 'vi',
+        version: currentVersion || 1,
+        validFrom,
+        validTo,
+      }),
+    });
+    const res = await resp.json();
+    if (!resp.ok || !res.success) {
+      throw new Error(res.message || 'Không thể lưu lịch hẹn xuất bản.');
+    }
+    if (clearMode) {
+      if (fromInput) fromInput.value = '';
+      if (toInput) toInput.value = '';
+      showToast('Đã xóa lịch hẹn xuất bản cho phiên bản hiện tại.', 'success');
+    } else {
+      showToast('Đã lưu lịch hẹn xuất bản tự động!', 'success');
+    }
+  } catch (err) {
+    showToast(err.message || 'Lỗi khi lưu lịch hẹn.', 'danger');
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+  }
 }
 
 async function runPreflightCheck() {
@@ -3043,6 +3138,140 @@ window.openCeWorkflowHistoryModal = openCeWorkflowHistoryModal;
 window.openPublishDialogModal = openPublishDialogModal;
 window.runPreflightCheck = runPreflightCheck;
 window.executePublishModalAction = executePublishModalAction;
+window.savePublishSchedule = savePublishSchedule;
+
+// Live Responsive Preview Modal (Desktop / Tablet / Mobile)
+let livePreviewState = {
+  itemId: null,
+  lang: 'vi',
+  publicUrl: '/',
+  mode: 'master',
+  initialized: false,
+};
+
+function buildLivePreviewUrl(bustCache = false, forIframe = false) {
+  const { itemId, lang, publicUrl, mode } = livePreviewState;
+  const ts = bustCache ? `&_t=${Date.now()}` : '';
+  if (mode === 'web') {
+    const cleanUrl = publicUrl && publicUrl.startsWith('/') ? publicUrl : '/';
+    const langPrefix = lang && lang !== 'vi' ? `/${encodeURIComponent(lang)}` : '';
+    const base = cleanUrl === '/' ? (langPrefix || '/') : `${langPrefix}${cleanUrl}`;
+    return bustCache ? `${base}${base.includes('?') ? '&' : '?'}_t=${Date.now()}` : base;
+  }
+  const embedParam = forIframe ? '&embed=1' : '';
+  return `/admin/preview?id=${encodeURIComponent(itemId || '')}&lang=${encodeURIComponent(lang || 'vi')}${embedParam}${ts}`;
+}
+
+function refreshLivePreviewModalFrame() {
+  const iframe = document.getElementById('livePreviewModalIframe');
+  const urlLabel = document.getElementById('livePreviewUrlLabel');
+  const storeBadge = document.getElementById('livePreviewStoreBadge');
+  const extLink = document.getElementById('btnLivePreviewExternal');
+  const liveUrl = buildLivePreviewUrl(true, true);
+  const externalUrl = buildLivePreviewUrl(false, false);
+  const itemPath = document.getElementById('headerItemPath')?.textContent?.trim() || livePreviewState.publicUrl || '/';
+  const langUpper = String(livePreviewState.lang || 'vi').toUpperCase();
+
+  if (iframe) iframe.src = liveUrl;
+  if (urlLabel) urlLabel.textContent = `${itemPath} [${langUpper}]`;
+  if (storeBadge) storeBadge.textContent = livePreviewState.mode === 'web' ? 'Web Store' : 'Master Store';
+  if (extLink) extLink.href = externalUrl;
+}
+
+function initLivePreviewModalEvents() {
+  if (livePreviewState.initialized) return;
+  const modalEl = document.getElementById('livePreviewModal');
+  if (!modalEl) return;
+  livePreviewState.initialized = true;
+
+  modalEl.querySelectorAll('[data-lp-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      livePreviewState.mode = btn.getAttribute('data-lp-mode') || 'master';
+      modalEl.querySelectorAll('[data-lp-mode]').forEach((b) => {
+        const active = b.getAttribute('data-lp-mode') === livePreviewState.mode;
+        b.classList.toggle('lp-mode-active', active);
+      });
+      refreshLivePreviewModalFrame();
+    });
+  });
+
+  modalEl.querySelectorAll('[data-lp-viewport]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const vp = btn.getAttribute('data-lp-viewport') || 'desktop';
+      modalEl.querySelectorAll('[data-lp-viewport]').forEach((b) => {
+        const active = b.getAttribute('data-lp-viewport') === vp;
+        b.classList.toggle('lp-vp-active', active);
+      });
+      const frame = document.getElementById('livePreviewViewportFrame');
+      if (!frame) return;
+      if (vp === 'mobile') {
+        frame.style.width = '390px';
+      } else if (vp === 'tablet') {
+        frame.style.width = '768px';
+      } else {
+        frame.style.width = '100%';
+      }
+    });
+  });
+
+  const refreshBtn = document.getElementById('btnLivePreviewRefresh');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => refreshLivePreviewModalFrame());
+  }
+
+  modalEl.addEventListener('hidden.bs.modal', () => {
+    const iframe = document.getElementById('livePreviewModalIframe');
+    if (iframe) iframe.src = 'about:blank';
+  });
+}
+
+async function openLivePreviewModal(itemIdArg, langArg, publicUrlArg) {
+  const targetItemId = itemIdArg || currentItemId || document.getElementById('formItemId')?.value || window.__INITIAL_ITEM_ID__;
+  if (!targetItemId) {
+    showToast('Vui lòng chọn một trang để xem trước.', 'warning');
+    return;
+  }
+
+  // Auto-save unsaved changes before previewing so Master Preview shows latest edits
+  if (isFormDirty) {
+    await submitItemForm();
+  }
+
+  initLivePreviewModalEvents();
+
+  const headerDisplayName = document.getElementById('headerDisplayName')?.textContent?.trim() || 'Xem trước trang';
+  const titleEl = document.getElementById('livePreviewModalLabel');
+  if (titleEl) titleEl.textContent = `Xem trước: ${headerDisplayName}`;
+
+  let resolvedPublicUrl = publicUrlArg || '/';
+  if (!publicUrlArg) {
+    const publicSiteBtn = document.querySelector('#workspaceContainer a[title*="Public Site"]');
+    if (publicSiteBtn) resolvedPublicUrl = publicSiteBtn.getAttribute('href') || '/';
+  }
+
+  livePreviewState.itemId = targetItemId;
+  livePreviewState.lang = langArg || currentLang || 'vi';
+  livePreviewState.publicUrl = resolvedPublicUrl;
+
+  const modalEl = document.getElementById('livePreviewModal');
+  if (!modalEl) return;
+  const modal = window.bootstrap?.Modal?.getOrCreateInstance(modalEl) || (window.bootstrap ? new window.bootstrap.Modal(modalEl) : null);
+  if (modal) modal.show();
+
+  refreshLivePreviewModalFrame();
+}
+
+window.openLivePreviewModal = openLivePreviewModal;
+
+// Auto-open Live Preview Modal when navigated with ?openPreview=1
+try {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('openPreview') === '1') {
+    setTimeout(() => openLivePreviewModal(), 350);
+  }
+} catch {
+  // Ignore URL parsing issues
+}
 window.openCeUnpublishModal = openCeUnpublishModal;
 window.submitUnpublishAction = submitUnpublishAction;
 window.activateNodeById = activateNodeById;

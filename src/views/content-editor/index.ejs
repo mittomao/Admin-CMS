@@ -6,7 +6,7 @@
   <div class="d-flex flex-fill overflow-hidden border-t border-slate-200 dark:border-slate-800">
     <!-- Left Pane: Content Tree Navigation -->
     <aside
-      class="content-tree-pane bg-white dark:bg-slate-900 border-e border-slate-200 dark:border-slate-800 d-flex flex-column flex-shrink-0"
+      class="content-tree-pane bg-white dark:bg-slate-900 border-e border-slate-200 dark:border-slate-800 d-flex flex-column flex-shrink-0 <%= (typeof isEmbed !== 'undefined' && isEmbed) ? 'd-none' : '' %>"
       id="contentTreePane"
       style="width: 320px; min-width: 220px; max-width: 1000px;"
     >
@@ -236,13 +236,15 @@
 <%- include('./modals/favorites-manager-modal') %>
 <%- include('./modals/links-inspector-modal') %>
 <%- include('./modals/advanced-search-modal') %>
+<%- include('./modals/live-preview-modal') %>
 
 <!-- Pass Selected Item Initial ID and DB Context to Client Script -->
-<script>
-  window.__INITIAL_ITEM_ID__ = "<%= selectedItem ? selectedItem._id : '' %>";
-  window.__CURRENT_DB__ = "<%= typeof currentDb !== 'undefined' ? currentDb : 'master' %>";
-  window.__CAN_READ_WEB__ = <%= typeof canReadWeb !== 'undefined' ? canReadWeb : false %>;
-</script>
+<script type="application/json" id="contentEditorConfig"><%- JSON.stringify({
+  initialItemId: selectedItem ? String(selectedItem._id) : '',
+  currentDb: typeof currentDb !== 'undefined' ? currentDb : 'master',
+  canReadWeb: Boolean(typeof canReadWeb !== 'undefined' ? canReadWeb : false),
+}).replace(/</g, '\\u003c') %></script>
+<script src="/js/admin/page-config.js"></script>
 
 <!-- External TinyMCE 6 Community Edition via CDN -->
 <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.3/tinymce.min.js"></script>
@@ -264,7 +266,9 @@
 <script src="/js/admin/fields/repeater.js"></script>
 <script src="/js/admin/fields/datasource.js"></script>
 <script src="/js/admin/fields/multilist.js"></script>
+<script src="/js/admin/fields/external-link.js"></script>
 <script src="/js/admin/fields/conditional-visibility.js"></script>
+<script src="/js/admin/quick-info.js"></script>
 
 <!-- Content Editor Client Script -->
 <script type="module" src="/js/admin/content-editor.js?v=<%= Date.now() %>"></script>

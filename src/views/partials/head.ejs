@@ -5,15 +5,7 @@
 <title><%= typeof title !== 'undefined' ? title : 'Treecraft CMS' %></title>
 
 <!-- Anti-FOUC Theme Engine Script (Executes before DOM render to prevent white flash) -->
-<script>
-  (function () {
-    var theme = localStorage.getItem('tablerTheme');
-    if (!theme) {
-      theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    document.documentElement.setAttribute('data-bs-theme', theme);
-  })();
-</script>
+<script src="/js/admin/theme-init.js"></script>
 
 <!-- 1. Google Font Inter -->
 <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -1,0 +1,342 @@
+<div class="max-w-6xl mx-auto py-3 space-y-6" id="cmsGuideRoot">
+  <!-- 1. Hero Banner & Quick Search -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+    <div class="p-6 bg-slate-900 text-white border-b-2 border-sc-red">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-600/20 border border-red-500/40 text-red-300 text-[11px] font-semibold mb-2">
+            <i class="ti ti-sparkles"></i> Trung tâm Hướng dẫn Treecraft CMS
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mb-1.5">
+            Làm quen với Treecraft CMS chỉ trong 5 phút
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 m-0 leading-relaxed">
+            Hướng dẫn từng bước trực quan giúp biên tập viên, quản trị viên và developer làm chủ cây nội dung, kho Master/Web, quy trình duyệt bài và xuất bản website.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="/admin/content-editor" class="btn btn-sm btn-primary rounded-lg px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5">
+            <i class="ti ti-article"></i> Mở Content Editor
+          </a>
+          <a href="/fields-guide" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light rounded-lg px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5">
+            <i class="ti ti-code"></i> Tài liệu 33 Fields (Dev)
+          </a>
+        </div>
+      </div>
+
+      <!-- Quick Filter Search -->
+      <div class="mt-4 max-w-lg">
+        <div class="input-icon">
+          <span class="input-icon-addon"><i class="ti ti-search text-slate-400"></i></span>
+          <input type="text" id="guideSearchInput" class="form-control form-control-sm rounded-lg bg-slate-800 border-slate-700 text-white placeholder-slate-400 text-xs" placeholder="Tìm nhanh hướng dẫn, thuật ngữ hoặc câu hỏi (vd: Publish, Master, mật khẩu, thùng rác)...">
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Interactive 5-Step Onboarding Checklist -->
+    <div class="p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2">
+            <i class="ti ti-checklist text-emerald-600"></i> Lộ trình 5 bước làm quen nhanh
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Đánh dấu từng bước bạn đã thử — tiến độ được tự động lưu trên trình duyệt của bạn.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="guideProgressText" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 font-mono">0/5 hoàn thành (0%)</span>
+          <button type="button" id="guideResetChecklistBtn" class="btn btn-sm btn-ghost-secondary text-[11px] py-0.5 px-2">Đặt lại</button>
+        </div>
+      </div>
+
+      <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-4">
+        <div id="guideProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+      </div>
+
+      <%
+        const onboardingSteps = [
+          { id: 'step1', title: 'Bước 1: Khám phá Cây Nội dung (/root/content)', desc: 'Mở Content Editor để xem cấu trúc cây phân cấp: Trang chủ (Home), các trang con và thư mục dữ liệu.', url: '/admin/content-editor', cta: 'Mở Content Editor' },
+          { id: 'step2', title: 'Bước 2: Chỉnh sửa nội dung & Lưu nháp (Save)', desc: 'Chọn một trang bất kỳ, thử sửa tiêu đề hoặc mô tả rồi bấm Save (hoặc Ctrl+S). Hệ thống có tự động lưu nháp cục bộ chống mất dữ liệu.', url: '/admin/content-editor', cta: 'Thử chỉnh sửa' },
+          { id: 'step3', title: 'Bước 3: Tải ảnh lên Thư viện Media', desc: 'Quản lý toàn bộ hình ảnh và tệp đính kèm tập trung trên Cloudinary, tối ưu tốc độ tải và tái sử dụng cho nhiều trang.', url: '/admin/media-library', cta: 'Mở Media Library' },
+          { id: 'step4', title: 'Bước 4: Xem trước (Preview) & Gửi duyệt trong Workbox', desc: 'Kiểm tra giao diện thực tế trước khi xuất bản, hoặc gửi bài sang trạng thái Chờ duyệt để quản lý phê duyệt.', url: '/admin/workbox', cta: 'Mở Workbox' },
+          { id: 'step5', title: 'Bước 5: Xuất bản (Publish) ra Website thật', desc: 'Đồng bộ nội dung đã duyệt từ Kho Soạn thảo (Master) sang Kho Xuất bản (Web) để khách truy cập nhìn thấy ngay lập tức.', url: '/admin/publish-manager', cta: 'Mở Publish Manager' },
+        ];
+      %>
+      <div class="space-y-2">
+        <% onboardingSteps.forEach(function(st) { %>
+          <div class="guide-searchable flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 hover:border-slate-300 dark:hover:border-slate-700 transition" data-search="<%= (st.title + ' ' + st.desc).toLowerCase() %>">
+            <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0 m-0">
+              <input type="checkbox" class="form-check-input mt-0.5 js-guide-step-check cursor-pointer" data-step-id="<%= st.id %>">
+              <div>
+                <div class="text-xs font-bold text-slate-800 dark:text-slate-100 js-step-title"><%= st.title %></div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"><%= st.desc %></div>
+              </div>
+            </label>
+            <a href="<%= st.url %>" class="btn btn-sm btn-outline-primary rounded-lg text-[11px] font-semibold flex-shrink-0 inline-flex items-center gap-1">
+              <span><%= st.cta %></span> <i class="ti ti-arrow-right"></i>
+            </a>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Core Concepts Visual Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="guide-searchable card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-2xs" data-search="cây nội dung phân cấp item thư mục root content">
+      <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mb-3">
+        <i class="ti ti-hierarchy-2"></i>
+      </div>
+      <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1.5">1. Mọi thứ là Item trên 1 Cây</h3>
+      <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed m-0">
+        Giống như cây thư mục trên máy tính: mọi trang web, bài viết, thư mục dữ liệu hay hình ảnh đều là một <strong>Item</strong> nằm dưới gốc <code class="font-mono">/root</code>. Đường dẫn URL trang web được tạo tự động theo vị trí trên cây.
+      </p>
+    </div>
+
+    <div class="guide-searchable card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-2xs" data-search="master web kho soạn thảo kho xuất bản publish save lưu nháp">
+      <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl mb-3">
+        <i class="ti ti-database-share"></i>
+      </div>
+      <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1.5">2. Kho Master vs. Kho Web</h3>
+      <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed m-0">
+        <strong>Master</strong> là nơi bạn soạn thảo thoải mái mà không ảnh hưởng người xem. Khi bấm <strong>Save</strong>, dữ liệu mới chỉ nằm ở Master. Phải bấm <strong>Publish</strong> để đẩy sang <strong>Web</strong> thì khách truy cập mới thấy thay đổi.
+      </p>
+    </div>
+
+    <div class="guide-searchable card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-2xs" data-search="workflow workbox duyệt bài phiên bản version đa ngôn ngữ">
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl mb-3">
+        <i class="ti ti-git-branch"></i>
+      </div>
+      <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1.5">3. Đa ngôn ngữ, Phiên bản &amp; Duyệt bài</h3>
+      <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed m-0">
+        Mỗi trang hỗ trợ nhiều ngôn ngữ (VI, EN...), nhiều phiên bản (<code class="font-mono">v1, v2...</code>) để so sánh &amp; hoàn tác. Quy trình duyệt chuẩn: <strong>Bản nháp</strong> &rarr; <strong>Chờ duyệt (Workbox)</strong> &rarr; <strong>Đã duyệt</strong> &rarr; <strong>Xuất bản</strong>.
+      </p>
+    </div>
+  </div>
+
+  <!-- 4. Role-based Guides (3 Tabs) -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+    <div class="px-5 pt-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40">
+      <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+        <i class="ti ti-users-group text-indigo-600"></i> Hướng dẫn thao tác theo từng vai trò
+      </h2>
+      <ul class="nav nav-tabs border-0 gap-1" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active text-xs font-bold px-3.5 py-2 rounded-t-lg" data-bs-toggle="tab" data-bs-target="#role-editor" type="button" role="tab">
+            <i class="ti ti-pencil me-1"></i> Biên tập viên / Marketer
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link text-xs font-bold px-3.5 py-2 rounded-t-lg" data-bs-toggle="tab" data-bs-target="#role-admin" type="button" role="tab">
+            <i class="ti ti-shield-cog me-1"></i> Quản trị viên (Admin)
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link text-xs font-bold px-3.5 py-2 rounded-t-lg" data-bs-toggle="tab" data-bs-target="#role-dev" type="button" role="tab">
+            <i class="ti ti-code me-1"></i> Nhà phát triển (Developer)
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="tab-content p-5 text-xs">
+      <!-- Tab 1: Editor -->
+      <div class="tab-pane fade show active" id="role-editor" role="tabpanel">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="tạo trang mới insert đổi tên xóa kéo thả sắp xếp">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-file-plus text-blue-600"></i> Tạo trang mới &amp; Sắp xếp cây</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Vào <a href="/admin/content-editor" class="text-blue-600 underline">Content Editor</a>, chọn mục cha (ví dụ <code class="font-mono">Home</code>) &rarr; bấm nút <strong>Insert</strong> trên thanh Ribbon để tạo trang con. Bạn có thể kéo thả trực tiếp trên cây bên trái để đổi thứ tự hiển thị menu.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="ảnh media library chèn hình rich text tinymce">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-photo text-emerald-600"></i> Chọn ảnh &amp; Soạn bài Rich Text</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Ở các trường ảnh, bấm <strong>Chọn ảnh...</strong> để mở Media Picker. Bạn có thể tải ảnh mới trực tiếp từ máy tính — ảnh tự động nén và lưu lên Cloudinary CDN.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="đa ngôn ngữ vi en phiên bản version so sánh diff">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-language text-indigo-600"></i> Chuyển ngôn ngữ &amp; Tạo phiên bản</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Dùng tab <strong>Versions</strong> trên thanh Ribbon để thêm bản dịch tiếng Anh (EN), tạo phiên bản mới (<code class="font-mono">v2</code>) trước khi sửa lớn hoặc bấm <strong>Compare</strong> để đối chiếu sự khác biệt giữa 2 phiên bản.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="xem trước preview xuất bản publish thùng rác recycle bin">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-rocket text-red-600"></i> Xem trước, Xuất bản &amp; Thùng rác</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Bấm <strong>Preview</strong> trên tab Publish để xem trước giao diện thật, sau đó bấm <strong>Publish Item</strong>. Nếu lỡ xóa nhầm mục nào, hãy vào <a href="/admin/recycle-bin" class="text-blue-600 underline">Thùng rác (Recycle Bin)</a> để khôi phục nguyên vị trí cũ.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Admin -->
+      <div class="tab-pane fade" id="role-admin" role="tabpanel">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="tài khoản user role phân quyền acl security">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-users text-blue-600"></i> Quản lý Người dùng &amp; Phân quyền ACL</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Tạo tài khoản tại <a href="/admin/security/users" class="text-blue-600 underline">User Manager</a>, gán vai trò tại <a href="/admin/security/roles" class="text-blue-600 underline">Role Manager</a>, và giới hạn quyền đọc/ghi/xóa chi tiết đến từng thư mục tại <a href="/admin/security/security-editor" class="text-blue-600 underline">Security Editor</a>.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="cài đặt website logo hotline seo redirect 301 302 google analytics">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-world-cog text-emerald-600"></i> Cài đặt Website &amp; Chuyển hướng 301/302</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Vào <a href="/admin/site-settings" class="text-blue-600 underline">Site Settings &amp; SEO</a> để thay đổi tên thương hiệu, Logo, Hotline, Footer, mã Google Analytics 4 và quản lý bảng chuyển hướng URL 301/302.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="liên hệ lead inbox form xuất csv excel">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-mail-opened text-indigo-600"></i> Hộp thư Liên hệ (Lead Inbox)</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Xem danh sách khách hàng gửi form liên hệ từ website, đánh dấu trạng thái <em>Đã đọc / Đã phản hồi</em> và bấm <strong>Xuất CSV</strong> để mở bằng Excel tại <a href="/admin/forms" class="text-blue-600 underline">Hộp thư Liên hệ</a>.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="sao lưu backup restore bảo mật basic auth control panel cache">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-database-export text-amber-600"></i> Sao lưu (Backup K1) &amp; Sức khỏe Hệ thống</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Tạo bản sao lưu mã hóa AES-256 tại <a href="/admin/backups" class="text-blue-600 underline">Backup &amp; Restore</a> và theo dõi RAM/DB/xóa Render Cache tại <a href="/admin/control-panel" class="text-blue-600 underline">Control Panel</a>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Developer -->
+      <div class="tab-pane fade" id="role-dev" role="tabpanel">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="template manager 33 custom fields multilist repeater datasource">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-template text-blue-600"></i> Định nghĩa Template &amp; 33 Custom Fields</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Tạo Template tại <a href="/admin/template-manager" class="text-blue-600 underline">Template Manager</a> với thanh chọn nhanh 10 field cơ bản, bộ chọn Datasource trực quan cho Multilist và preset mẫu cho Repeater.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="cmsutils getstring getrichtext getmultiplelist ejs code fields guide">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-book-2 text-emerald-600"></i> Tra cứu Code EJS (`cmsUtils.js`)</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Mở trang <a href="/fields-guide" target="_blank" rel="noopener" class="text-blue-600 underline font-semibold">/fields-guide</a> để xem demo trực quan và copy 1-click code EJS chuẩn (<code class="font-mono">GetString</code>, <code class="font-mono">await GetRichText</code>, <code class="font-mono">await GetMultipleList</code>...).
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="yaml serialization sync git submodule">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-file-code text-indigo-600"></i> Đồng bộ YAML Serialization</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Xuất/nhập cấu trúc Template, Layout, Rendering, Content dạng YAML theo từng Section tại <a href="/admin/serialization" class="text-blue-600 underline">Serialization</a> để theo dõi trên Git.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="check cms helpers linter submodule ci">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-shield-check text-red-600"></i> Kiểm tra tuân thủ Submodule</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Chạy <code class="font-mono">npm run check:cms-helpers</code> (hoặc <code class="font-mono">node core/src/scripts/check-cms-helpers.js ./views</code> ở dự án Site) trước khi commit để đảm bảo 100% component tuân thủ <code class="font-mono">cmsUtils.js</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Glossary & Keyboard Shortcuts -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div class="lg:col-span-8 card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+        <i class="ti ti-vocabulary me-1 text-blue-600"></i> Từ điển thuật ngữ nhanh
+      </div>
+      <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+        <%
+          const glossary = [
+            { term: 'Item', def: 'Mọi đơn vị dữ liệu trên cây (trang web, bài viết, thư mục, ảnh media...).' },
+            { term: 'Template', def: 'Khuôn mẫu định nghĩa các trường dữ liệu (Tiêu đề, Ảnh, Nội dung...) của một loại trang.' },
+            { term: 'Standard Values', def: 'Giá trị mặc định cấp Template — tự động điền sẵn khi bạn tạo Item mới.' },
+            { term: 'Insert Options', def: 'Danh sách các loại trang con được phép tạo bên dưới một mục cha.' },
+            { term: 'Master / Web DB', def: 'Master là kho soạn thảo nháp; Web là kho đã xuất bản đang hiển thị ngoài website.' },
+            { term: 'Workbox', def: 'Hộp thư phê duyệt nội dung tập trung theo quy trình Draft → Awaiting Approval → Approved.' },
+            { term: 'Presentation', def: 'Cấu hình bố cục (Layout) và danh sách các khối giao diện (Renderings) hiển thị trên một trang.' },
+            { term: 'Serialization', def: 'Đồng bộ dữ liệu Template/Layout/Content ra file YAML hoặc JSON để lưu trữ trên Git.' },
+          ];
+        %>
+        <% glossary.forEach(function(g) { %>
+          <div class="guide-searchable px-5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4" data-search="<%= (g.term + ' ' + g.def).toLowerCase() %>">
+            <span class="font-bold font-mono text-slate-900 dark:text-white sm:w-40 flex-shrink-0"><%= g.term %></span>
+            <span class="text-slate-600 dark:text-slate-400"><%= g.def %></span>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+
+    <div class="lg:col-span-4 card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+        <i class="ti ti-keyboard me-1 text-indigo-600"></i> Phím tắt hữu ích
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-600 dark:text-slate-400">Tìm kiếm nhanh trên Topbar</span>
+          <kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[11px]">Ctrl / Cmd + K</kbd>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-600 dark:text-slate-400">Lưu nhanh trong Content Editor</span>
+          <kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[11px]">Ctrl / Cmd + S</kbd>
+        </div>
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div class="font-bold text-slate-800 dark:text-slate-200">Lối tắt cá nhân</div>
+          <a href="/admin/profile" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-decoration-none text-slate-700 dark:text-slate-200 transition">
+            <span><i class="ti ti-user-cog me-1.5 text-indigo-500"></i> Đổi mật khẩu &amp; Hồ sơ</span>
+            <i class="ti ti-chevron-right text-slate-400"></i>
+          </a>
+          <a href="/admin/databases" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-decoration-none text-slate-700 dark:text-slate-200 transition">
+            <span><i class="ti ti-database me-1.5 text-amber-500"></i> Đối soát Master vs Web</span>
+            <i class="ti ti-chevron-right text-slate-400"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. FAQ Accordion -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+      <i class="ti ti-help-circle me-1 text-red-600"></i> Câu hỏi thường gặp (FAQ)
+    </div>
+    <div class="accordion accordion-flush" id="cmsGuideFaq">
+      <%
+        const faqs = [
+          {
+            q: 'Vì sao tôi đã sửa bài và bấm Save rồi nhưng mở website vẫn thấy nội dung cũ?',
+            a: 'Nút Save chỉ lưu thay đổi vào Kho Soạn thảo (Master) để bạn kiểm tra trước. Để hiển thị ra website công khai (Web), bạn cần bấm Publish Item trên thanh Ribbon (hoặc vào Publish Manager). Ngoài ra Public Site có Render Cache 60 giây — nếu cần thấy ngay lập tức, bạn có thể vào Control Panel bấm Làm sạch Cache.'
+          },
+          {
+            q: 'Tôi lỡ xóa nhầm một trang quan trọng, làm sao khôi phục lại?',
+            a: 'Mọi mục bị xóa đều được chuyển vào Thùng rác (/admin/recycle-bin) chứ không mất ngay. Bạn chỉ cần mở Thùng rác, tìm mục đó và bấm Khôi phục — hệ thống sẽ đưa trang về đúng vị trí cũ trên cây nội dung.'
+          },
+          {
+            q: 'Làm sao để tự đổi mật khẩu đăng nhập của tôi?',
+            a: 'Bấm vào tên tài khoản của bạn ở góc trên bên phải Topbar → chọn "Hồ sơ & Đổi mật khẩu" (hoặc truy cập trực tiếp /admin/profile) để tự cập nhật họ tên, email và đổi mật khẩu mới.'
+          },
+          {
+            q: 'Sự khác nhau giữa Lưu nháp (Save), Gửi duyệt (Workbox) và Xuất bản (Publish) là gì?',
+            a: 'Save: lưu bản nháp vào Kho Master. Gửi duyệt (Workbox): chuyển trạng thái bài viết sang "Chờ duyệt" để biên tập trưởng kiểm tra và phê duyệt. Xuất bản (Publish): sao chép bản đã duyệt từ Kho Master sang Kho Web cho khách truy cập xem.'
+          },
+          {
+            q: 'Tại sao tôi không thể gõ sửa nội dung ở một số mục trên Content Editor?',
+            a: 'Có 2 nguyên nhân phổ biến: (1) Bạn đang chuyển sang xem "Kho Web (Chỉ đọc)" ở góc dưới cây nội dung — hãy chuyển lại về "Kho Soạn thảo (Master)". (2) Vai trò tài khoản của bạn chưa được cấp quyền Ghi (Write) trên thư mục hoặc trường đó.'
+          },
+          {
+            q: 'Làm sao chuyển hướng một đường dẫn cũ sang bài viết mới mà không mất thứ hạng SEO?',
+            a: 'Vào ứng dụng Site Settings & SEO (/admin/site-settings) → chọn tab "Chuyển hướng 301/302" → nhập đường dẫn cũ (ví dụ /bai-viet-cu) và đường dẫn đích mới (/bai-viet-moi) với mã 301.'
+          },
+        ];
+      %>
+      <% faqs.forEach(function(item, idx) { %>
+        <div class="accordion-item guide-searchable bg-transparent border-slate-100 dark:border-slate-800" data-search="<%= (item.q + ' ' + item.a).toLowerCase() %>">
+          <h3 class="accordion-header m-0" id="faqHead<%= idx %>">
+            <button class="accordion-button <%= idx === 0 ? '' : 'collapsed' %> text-xs font-bold text-slate-800 dark:text-slate-100 bg-transparent shadow-none py-3 px-5" type="button" data-bs-toggle="collapse" data-bs-target="#faqBody<%= idx %>" aria-expanded="<%= idx === 0 ? 'true' : 'false' %>" aria-controls="faqBody<%= idx %>">
+              <%= idx + 1 %>. <%= item.q %>
+            </button>
+          </h3>
+          <div id="faqBody<%= idx %>" class="accordion-collapse collapse <%= idx === 0 ? 'show' : '' %>" aria-labelledby="faqHead<%= idx %>" data-bs-parent="#cmsGuideFaq">
+            <div class="accordion-body text-xs text-slate-600 dark:text-slate-400 pt-0 pb-3.5 px-5 leading-relaxed">
+              <%= item.a %>
+            </div>
+          </div>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+</div>
+
+<script src="/js/admin/guide.js" defer></script>

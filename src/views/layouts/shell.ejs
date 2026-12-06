@@ -4,21 +4,25 @@
   <%- include('../partials/head') %>
   <%- style %>
 </head>
-<body class="layout-fluid">
+<body class="layout-fluid <%= (typeof isEmbed !== 'undefined' && isEmbed) ? 'admin-embed-mode' : '' %>">
   <div class="page">
     <div class="page-wrapper">
-      <%- include('../partials/topbar') %>
+      <% if (typeof isEmbed === 'undefined' || !isEmbed) { %>
+        <%- include('../partials/topbar') %>
+      <% } %>
       <%- include('../partials/flash') %>
 
-      <main class="page-body">
-        <div class="container-xl">
+      <main class="page-body <%= (typeof isEmbed !== 'undefined' && isEmbed) ? 'p-0 m-0' : '' %>">
+        <div class="<%= (typeof isEmbed !== 'undefined' && isEmbed) ? 'w-100 h-100 p-0' : 'container-xl' %>">
           <%- body %>
         </div>
       </main>
     </div>
   </div>
 
-  <%- include('../partials/taskbar') %>
+  <% if (typeof isEmbed === 'undefined' || !isEmbed) { %>
+    <%- include('../partials/taskbar') %>
+  <% } %>
 
   <!-- Global Toast Notification Container -->
   <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;" id="adminToastContainer" aria-live="polite" aria-atomic="true"></div>

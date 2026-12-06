@@ -97,6 +97,7 @@ function parseMultilistValue(val, allowDuplicates = false) {
 
 module.exports = {
   type: 'Multilist',
+  aliases: ['Multi Item List'],
   displayName: 'Multilist (Chọn nhiều Item từ Datasource)',
   category: 'Relationship',
   icon: 'ti ti-list-check',

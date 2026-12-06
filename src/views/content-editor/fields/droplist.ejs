@@ -5,8 +5,8 @@
 %>
 <div class="mb-3 field-container" data-field-name="<%= field.name %>" data-field-id="<%= field._id %>">
   <%- include('./field-header', { field }) %>
-  <select class="form-select form-select-sm item-field-input rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm transition-all duration-150 hover:border-slate-400 focus:border-sc-red focus:ring-2 focus:ring-sc-red/20 focus:outline-none" name="fields[<%= field.name %>]" <%= field.required ? 'required' : '' %>>
-    <option value="">-- Select option --</option>
+  <select class="form-select form-select-sm item-field-input rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm transition-all duration-150 hover:border-slate-400 focus:border-sc-red focus:ring-2 focus:ring-sc-red/20 focus:outline-none" name="fields[<%= field.name %>]" <%= field.required ? 'required' : '' %> <%= typeof isReadOnly !== 'undefined' && isReadOnly ? 'disabled' : '' %>>
+    <option value="">-- Chọn giá trị --</option>
     <% options.forEach(opt => { %>
       <option value="<%= opt %>" <%= value === opt ? 'selected' : '' %>><%= opt %></option>
     <% }) %>

@@ -2,6 +2,7 @@
 
 const Setting = require('../models/Setting');
 const RedirectRule = require('../models/RedirectRule');
+const NotFoundLog = require('../models/NotFoundLog');
 const branding = require('../config/branding');
 const renderCache = require('../utils/renderCache');
 const logger = require('../utils/logger');
@@ -114,7 +115,7 @@ const siteSettingsService = {
       throw new Error(`Đường dẫn nguồn "${normalized}" đã tồn tại trong danh sách chuyển hướng.`);
     }
 
-    return RedirectRule.create({
+    const created = await RedirectRule.create({
       sourcePath: normalized,
       targetUrl: target,
       statusCode: code,
@@ -122,6 +123,10 @@ const siteSettingsService = {
       note: String(note || '').trim().slice(0, 200),
       createdBy: username,
     });
+
+    // Automatically remove matching 404 log once redirected
+    NotFoundLog.deleteOne({ path: normalized }).catch(() => {});
+    return created;
   },
 
   async toggleRedirect(id) {
@@ -157,6 +162,54 @@ const siteSettingsService = {
       logger.debug(`[SiteSettingsService] Redirect lookup skipped: ${err.message}`);
       return null;
     }
+  },
+
+  async recordNotFound(reqPath, { referrer = '', userAgent = '' } = {}) {
+    const normalized = normalizeSourcePath(reqPath);
+    if (!normalized || normalized === '/' || normalized.length > 500) return;
+
+    // Ignore admin/api/static asset paths
+    if (
+      normalized.startsWith('/admin') ||
+      normalized.startsWith('/api') ||
+      normalized.startsWith('/media') ||
+      normalized.startsWith('/public') ||
+      normalized.startsWith('/.well-known')
+    ) {
+      return;
+    }
+    if (/\.(ico|map|png|jpe?g|gif|svg|webp|css|js|mjs|woff2?|ttf|eot|otf|mp4|webm|pdf|zip)$/i.test(normalized)) {
+      return;
+    }
+
+    try {
+      await NotFoundLog.findOneAndUpdate(
+        { path: normalized },
+        {
+          $inc: { hitCount: 1 },
+          $set: {
+            lastSeenAt: new Date(),
+            lastReferrer: String(referrer || '').slice(0, 500),
+            lastUserAgent: String(userAgent || '').slice(0, 300),
+          },
+        },
+        { upsert: true, new: true }
+      );
+    } catch (err) {
+      logger.debug(`[SiteSettingsService] 404 log skipped: ${err.message}`);
+    }
+  },
+
+  async listNotFoundLogs(limit = 100) {
+    return NotFoundLog.find({}).sort({ hitCount: -1, lastSeenAt: -1 }).limit(limit).lean();
+  },
+
+  async deleteNotFoundLog(id) {
+    return NotFoundLog.findByIdAndDelete(id);
+  },
+
+  async clearNotFoundLogs() {
+    return NotFoundLog.deleteMany({});
   },
 };
 

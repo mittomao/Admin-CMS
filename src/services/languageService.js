@@ -167,6 +167,36 @@ class LanguageService {
       await folderTpl.save();
     }
 
+    // Ensure Languages Folder & Language exist as tree items under /root/templates/System
+    try {
+      const sysFolder = await Item.findOne({ path: sysTplPath, deleted: { $ne: true } }).lean();
+      const templateDefTpl = await Template.findOne({ name: 'Template' }).select('_id').lean();
+      if (sysFolder && templateDefTpl) {
+        for (const tplDoc of [folderTpl, langTpl]) {
+          const existsNode = await Item.findById(tplDoc._id).select('_id').lean();
+          if (!existsNode) {
+            await Item.create({
+              _id: tplDoc._id,
+              name: tplDoc.name,
+              displayName: tplDoc.displayName || tplDoc.name,
+              templateId: templateDefTpl._id,
+              parentId: sysFolder._id,
+              ancestors: [...(sysFolder.ancestors || []), sysFolder._id],
+              path: `${sysTplPath}/${tplDoc.name}`,
+              sortOrder: 100,
+              isSystem: true,
+              fields: {},
+              sharedFields: {},
+              languages: [{ code: 'vi', versions: [{ version: 1, fields: {} }] }],
+              presentation: { shared: { layoutId: null, renderings: [] }, final: [] },
+            });
+          }
+        }
+      }
+    } catch (syncErr) {
+      logger.debug(`[languageService] Skip template tree item sync: ${syncErr.message}`);
+    }
+
     // 2. Ensure /root exists
     let rootItem = await Item.findOne({ path: branding.PATHS.ROOT });
     if (!rootItem) {

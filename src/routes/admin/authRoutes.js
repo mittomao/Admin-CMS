@@ -7,6 +7,10 @@ const csrfMiddleware = require('../../middlewares/csrfMiddleware');
 
 router.get('/login', guestOnly, authController.getLogin);
 router.post('/login', guestOnly, loginLimiter.middleware(), authController.postLogin);
+router.get('/forgot-password', guestOnly, authController.getForgotPassword);
+router.post('/forgot-password', guestOnly, loginLimiter.middleware(), authController.postForgotPassword);
+router.get('/reset-password/:token', guestOnly, authController.getResetPassword);
+router.post('/reset-password/:token', guestOnly, loginLimiter.middleware(), authController.postResetPassword);
 router.post('/logout', authController.postLogout);
 router.get('/logout', authController.postLogout); // Convenient GET fallback
 

@@ -204,24 +204,5 @@
   </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const detailModalEl = document.getElementById('modal-log-details');
-  const detailModal = detailModalEl ? new bootstrap.Modal(detailModalEl) : null;
-  const jsonContent = document.getElementById('log-json-content');
-
-  document.querySelectorAll('.btn-view-log').forEach(btn => {
-    btn.addEventListener('click', () => {
-      try {
-        const raw = btn.getAttribute('data-log');
-        const obj = JSON.parse(raw);
-        jsonContent.textContent = JSON.stringify(obj, null, 2);
-        detailModal.show();
-      } catch (err) {
-        console.error('Cannot parse log data', err);
-      }
-    });
-  });
-});
-</script>
+<script src="/js/admin/audit-viewer.js" defer></script>
 

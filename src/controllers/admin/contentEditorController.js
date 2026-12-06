@@ -26,7 +26,8 @@ const contentEditorController = {
    */
   async index(req, res, next) {
     try {
-      const requestedId = req.params.id;
+      const requestedId = req.params.id || req.query.itemId || null;
+      const requestedPath = req.query.path ? String(req.query.path).trim() : null;
       const rawDb = req.query.db || 'master';
       const currentDb = itemService.validateDb(rawDb);
       const canReadWeb = await itemService.canPerform(req.user, null, 'database:web:read');
@@ -39,6 +40,9 @@ const contentEditorController = {
 
       if (requestedId) {
         selectedItem = await itemService.getById(requestedId, currentDb);
+      }
+      if (!selectedItem && requestedPath) {
+        selectedItem = await itemService.getByPath(requestedPath, currentDb);
       }
 
       if (!selectedItem) {
@@ -93,8 +97,12 @@ const contentEditorController = {
         }
       }
 
+      const selectedPathLower = String(selectedItem?.path || '').toLowerCase();
+      const isTemplatesBranch = isTemplate || selectedPathLower.startsWith(branding.PATHS.TEMPLATES.toLowerCase());
+
       res.render('content-editor/index', {
-        title: selectedItem ? `${selectedItem.displayName || selectedItem.name} - Content Editor` : 'Content Editor',
+        title: selectedItem ? `${selectedItem.displayName || selectedItem.name} - ${isTemplatesBranch ? 'Template Manager' : 'Content Editor'}` : 'Content Editor',
+        activeApp: isTemplatesBranch ? 'template-manager' : 'content-editor',
         currentPath: '/admin/content-editor',
         selectedItem: schemaData ? schemaData.item : selectedItem,
         schemaData,
@@ -115,6 +123,7 @@ const contentEditorController = {
         ribbon: ribbonConfig,
         currentDb,
         canReadWeb,
+        isEmbed: req.query.embed === '1' || req.query.embed === 'true',
         layout: 'layouts/shell',
       });
     } catch (error) {
@@ -1300,6 +1309,7 @@ const contentEditorController = {
       const siteRenderer = require('../../services/siteRenderer');
       const { html } = await siteRenderer.render(item, lang, {
         isPreview: true,
+        hidePreviewBanner: req.query.embed === '1' || req.query.embed === 'true',
         req,
         res,
       });

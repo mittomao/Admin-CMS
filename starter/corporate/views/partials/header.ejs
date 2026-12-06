@@ -1,27 +1,67 @@
+<%
+  const nav = navItems();
+  const sCfg = (typeof siteSettings !== 'undefined' && siteSettings) ? siteSettings : {};
+  const customHeaderMenu = (typeof site !== 'undefined' && site && site.menus && Array.isArray(site.menus.header) && site.menus.header.length > 0) ? site.menus.header : null;
+  const showAdminBtn = Boolean(sCfg.showAdminLinkInHeader || (site && site.isDev));
+  const currentRelPath = (item && item.path) ? (item.path.replace(/^\/root\/content\/Home/i, '') || '/') : '/';
+%>
 <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 transition-colors">
-  <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+  <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
     <div class="flex items-center gap-6">
       <a href="/" class="flex items-center gap-2.5 text-white hover:text-red-400 transition-colors">
-        <span class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center font-bold text-white shadow-sm"><i class="ti ti-trees text-lg"></i></span>
-        <span class="font-bold text-lg tracking-tight">Treecraft</span>
+        <% if (sCfg.logoUrl) { %>
+          <img src="<%= sCfg.logoUrl %>" alt="<%= sCfg.siteName || 'Logo' %>" class="h-8 w-auto object-contain rounded">
+        <% } else { %>
+          <span class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center font-bold text-white shadow-sm" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l-5 8h3l-4 7h12l-4-7h3l-5-8z"/><path d="M12 18v3"/></svg>
+          </span>
+        <% } %>
+        <span class="font-bold text-lg tracking-tight"><%= sCfg.siteName || (site && site.name) || 'Treecraft' %></span>
       </a>
 
-      <!-- Dynamic navigation links from published children -->
-      <% const nav = navItems(); %>
-      <nav class="hidden md:flex items-center gap-4 text-sm font-medium text-slate-300">
-        <a href="/" class="hover:text-white transition-colors <%= (item && (item.path === '/root/content/Home')) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
-          Trang chủ
-        </a>
-        <% if (Array.isArray(nav) && nav.length > 0) { %>
-          <% nav.forEach(n => { %>
-            <a href="<%= n.url %>" class="hover:text-white transition-colors <%= (item && item.path === n.path) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
-              <%= n.displayName %>
-            </a>
+      <!-- Dynamic navigation links (Custom Menu Builder -> fallback to Content Tree) -->
+      <nav class="hidden md:flex items-center gap-4 text-sm font-medium text-slate-300" aria-label="Điều hướng chính">
+        <% if (customHeaderMenu) { %>
+          <% customHeaderMenu.forEach(m => { %>
+            <% const hasChildren = Array.isArray(m.children) && m.children.length > 0; %>
+            <% const isActive = (m.url === currentRelPath) || (m.url === '/' && currentRelPath === '/'); %>
+            <% if (hasChildren) { %>
+              <div class="relative group">
+                <a href="<%= m.url %>" <%= m.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="inline-flex items-center gap-1 hover:text-white transition-colors <%= isActive ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+                  <span><%= m.label %></span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </a>
+                <div class="hidden group-hover:block group-focus-within:block absolute left-0 top-full pt-2 z-50 min-w-[200px]">
+                  <div class="rounded-xl bg-slate-800 border border-slate-700 shadow-xl py-1.5">
+                    <% m.children.forEach(sub => { %>
+                      <a href="<%= sub.url %>" <%= sub.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="block px-4 py-2 text-xs text-slate-200 hover:bg-slate-700 hover:text-white transition-colors">
+                        <%= sub.label %>
+                      </a>
+                    <% }) %>
+                  </div>
+                </div>
+              </div>
+            <% } else { %>
+              <a href="<%= m.url %>" <%= m.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="hover:text-white transition-colors <%= isActive ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+                <%= m.label %>
+              </a>
+            <% } %>
           <% }) %>
         <% } else { %>
-          <a href="/about-us" class="hover:text-white transition-colors <%= (item && item.path && item.path.toLowerCase().includes('about')) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
-            Về chúng tôi
+          <a href="/" class="hover:text-white transition-colors <%= (item && (item.path === '/root/content/Home')) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+            Trang chủ
           </a>
+          <% if (Array.isArray(nav) && nav.length > 0) { %>
+            <% nav.forEach(n => { %>
+              <a href="<%= n.url %>" class="hover:text-white transition-colors <%= (item && item.path === n.path) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+                <%= n.displayName %>
+              </a>
+            <% }) %>
+          <% } else { %>
+            <a href="/about-us" class="hover:text-white transition-colors <%= (item && item.path && item.path.toLowerCase().includes('about')) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
+              Về chúng tôi
+            </a>
+          <% } %>
         <% } %>
       </nav>
     </div>
@@ -31,8 +71,11 @@
       <% if (typeof availableLanguages !== 'undefined' && Array.isArray(availableLanguages) && availableLanguages.length > 0) { %>
         <div class="flex items-center rounded-lg border border-slate-700 bg-slate-800 text-xs font-semibold overflow-hidden">
           <% availableLanguages.forEach(al => { %>
-            <% const isCurrent = (lang && lang.toLowerCase() === al.code.toLowerCase()); %>
-            <% const targetUrl = isCurrent ? '#' : (al.isDefault ? '/' : `/${al.urlPrefix || al.code}/`); %>
+            <%
+              const isCurrent = (lang && lang.toLowerCase() === al.code.toLowerCase());
+              const langPrefix = al.isDefault ? '' : `/${al.urlPrefix || al.code}`;
+              const targetUrl = isCurrent ? '#' : (currentRelPath === '/' ? (langPrefix || '/') : `${langPrefix}${currentRelPath}`);
+            %>
             <a href="<%= targetUrl %>" class="px-2.5 py-1 uppercase transition-colors <%= isCurrent ? 'bg-red-600 text-white font-bold' : 'text-slate-400 hover:text-white' %>" title="<%= al.displayName %>">
               <%= al.code %>
             </a>
@@ -40,19 +83,69 @@
         </div>
       <% } else { %>
         <div class="flex items-center rounded-lg border border-slate-700 bg-slate-800 text-xs font-semibold overflow-hidden">
-          <a href="<%= (lang === 'vi') ? '#' : '/' %>" class="px-2.5 py-1 <%= (lang === 'vi') ? 'bg-red-600 text-white' : 'text-slate-400 hover:text-white' %>">
+          <a href="<%= (lang === 'vi') ? '#' : currentRelPath %>" class="px-2.5 py-1 <%= (lang === 'vi') ? 'bg-red-600 text-white' : 'text-slate-400 hover:text-white' %>">
             VI
           </a>
-          <a href="<%= (lang === 'en') ? '#' : '/en/' %>" class="px-2.5 py-1 <%= (lang === 'en') ? 'bg-red-600 text-white' : 'text-slate-400 hover:text-white' %>">
+          <a href="<%= (lang === 'en') ? '#' : (currentRelPath === '/' ? '/en/' : `/en${currentRelPath}`) %>" class="px-2.5 py-1 <%= (lang === 'en') ? 'bg-red-600 text-white' : 'text-slate-400 hover:text-white' %>">
             EN
           </a>
         </div>
       <% } %>
 
-      <a href="/admin/login" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-        Quản trị CMS
-      </a>
+      <% if (showAdminBtn) { %>
+        <a href="/admin/login" class="hidden sm:inline-block text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          Quản trị CMS
+        </a>
+      <% } %>
+
+      <!-- Mobile Menu Toggle -->
+      <button type="button" id="mobileSiteMenuBtn" class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 transition" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileSiteNav">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
     </div>
   </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <nav id="mobileSiteNav" class="hidden md:hidden border-t border-slate-800 bg-slate-900/95 px-4 py-3 space-y-1.5 text-sm" aria-label="Điều hướng di động">
+    <% if (customHeaderMenu) { %>
+      <% customHeaderMenu.forEach(m => { %>
+        <a href="<%= m.url %>" <%= m.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="block px-3 py-2 rounded-lg transition-colors <%= (m.url === currentRelPath) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' %>">
+          <%= m.label %>
+        </a>
+        <% if (Array.isArray(m.children) && m.children.length > 0) { %>
+          <div class="pl-4 space-y-1">
+            <% m.children.forEach(sub => { %>
+              <a href="<%= sub.url %>" <%= sub.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="block px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:bg-slate-800 hover:text-white transition-colors">
+                ↳ <%= sub.label %>
+              </a>
+            <% }) %>
+          </div>
+        <% } %>
+      <% }) %>
+    <% } else { %>
+      <a href="/" class="block px-3 py-2 rounded-lg transition-colors <%= (item && (item.path === '/root/content/Home')) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' %>">
+        Trang chủ
+      </a>
+      <% if (Array.isArray(nav) && nav.length > 0) { %>
+        <% nav.forEach(n => { %>
+          <a href="<%= n.url %>" class="block px-3 py-2 rounded-lg transition-colors <%= (item && item.path === n.path) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white' %>">
+            <%= n.displayName %>
+          </a>
+        <% }) %>
+      <% } else { %>
+        <a href="/about-us" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+          Về chúng tôi
+        </a>
+      <% } %>
+    <% } %>
+    <% if (showAdminBtn) { %>
+      <div class="pt-2 mt-2 border-t border-slate-800">
+        <a href="/admin/login" class="block px-3 py-2 rounded-lg text-xs text-slate-300 bg-slate-800 hover:bg-slate-700 text-center">
+          Quản trị CMS
+        </a>
+      </div>
+    <% } %>
+  </nav>
 </header>
+<script src="/site/js/site-header.js" defer></script>
 

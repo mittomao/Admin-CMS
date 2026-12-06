@@ -50,7 +50,10 @@ const adminBackupRoutes = require('./routes/admin/backupRoutes');
 const apiBackupRoutes = require('./routes/api/backupRoutes');
 const adminControlPanelRoutes = require('./routes/admin/controlPanelRoutes');
 const adminSiteSettingsRoutes = require('./routes/admin/siteSettingsRoutes');
+const adminMenuRoutes = require('./routes/admin/menuRoutes');
+const adminExperienceEditorRoutes = require('./routes/admin/experienceEditorRoutes');
 const adminFormInboxRoutes = require('./routes/admin/formInboxRoutes');
+const adminGuideRoutes = require('./routes/admin/guideRoutes');
 const apiPublicFormRoutes = require('./routes/api/publicFormRoutes');
 const siteRoutes = require('./routes/site/siteRoutes');
 const mediaController = require('./controllers/admin/mediaController');
@@ -90,6 +93,8 @@ const adminCspMiddleware = helmet.contentSecurityPolicy({
     imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', '*.cloudinary.com'],
     mediaSrc: ["'self'", 'https://res.cloudinary.com', '*.cloudinary.com'],
     connectSrc: ["'self'", 'https://res.cloudinary.com', 'https://api.cloudinary.com', '*.cloudinary.com'],
+    frameSrc: ["'self'"],
+    frameAncestors: ["'self'"],
   },
 });
 
@@ -103,6 +108,8 @@ const siteCspMiddleware = helmet.contentSecurityPolicy({
     imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', '*.cloudinary.com'],
     mediaSrc: ["'self'", 'https://res.cloudinary.com', '*.cloudinary.com'],
     connectSrc: ["'self'"],
+    frameSrc: ["'self'"],
+    frameAncestors: ["'self'"],
   },
 });
 
@@ -281,7 +288,10 @@ app.use('/admin/languages', adminLanguageRoutes);
 app.use('/admin/backups', adminBackupRoutes);
 app.use('/admin/control-panel', adminControlPanelRoutes);
 app.use('/admin/site-settings', adminSiteSettingsRoutes);
+app.use('/admin/menus', adminMenuRoutes);
+app.use('/admin/experience-editor', adminExperienceEditorRoutes);
 app.use('/admin/forms', adminFormInboxRoutes);
+app.use('/admin/guide', adminGuideRoutes);
 app.use('/api/public', apiPublicFormRoutes);
 app.use('/api/presentation', apiPresentationRoutes);
 app.use('/api/items', itemRoutes);

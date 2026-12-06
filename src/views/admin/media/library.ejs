@@ -15,17 +15,5 @@
   </div>
 </div>
 
-<script type="module">
-  import { MediaBrowser } from '/js/admin/media-browser.js?v=<%= Date.now() %>';
-  
-  document.addEventListener('DOMContentLoaded', () => {
-    const rootEl = document.getElementById('mediaPageBrowser');
-    if (rootEl) {
-      window._pageMediaBrowser = new MediaBrowser(rootEl, {
-        csrfToken: '<%= csrfToken %>'
-      });
-      window._pageMediaBrowser.init();
-    }
-  });
-</script>
+<script type="module" src="/js/admin/media-library-init.js"></script>
 

@@ -255,10 +255,11 @@
 <%- include('./modals/preview-modal') %>
 <%- include('../content-editor/modals/item-picker-modal') %>
 
-<script>
-  window.__ACTIVE_TEMPLATE_ID__ = "<%= activeTemplate ? activeTemplate._id : '' %>";
-  window.__ACTIVE_TEMPLATE_UPDATED_AT__ = "<%= activeTemplate && activeTemplate.updatedAt ? new Date(activeTemplate.updatedAt).toISOString() : '' %>";
-</script>
+<script type="application/json" id="activeTemplateConfig"><%- JSON.stringify({
+  id: activeTemplate ? String(activeTemplate._id) : '',
+  updatedAt: activeTemplate && activeTemplate.updatedAt ? new Date(activeTemplate.updatedAt).toISOString() : '',
+}).replace(/</g, '\\u003c') %></script>
+<script src="/js/admin/page-config.js"></script>
 
 <!-- SortableJS via CDN for Drag & Drop -->
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>

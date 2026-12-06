@@ -35,13 +35,19 @@ describe('Universal Custom Field System - Field Registry & Definitions', () => {
     expect(fallback.type).toBe('Single-Line Text');
   });
 
-  it('should group fields by categories', () => {
+  it('should group fields by normalized 7 categories without duplicates', () => {
+    const all = fieldRegistry.getAll();
+    const types = all.map((f) => f.type);
+    expect(new Set(types).size).toBe(types.length);
+
     const categories = fieldRegistry.getCategories();
     expect(categories.has('Text')).toBe(true);
+    expect(categories.has('Numeric')).toBe(true);
+    expect(categories.has('DateTime')).toBe(true);
     expect(categories.has('Selection')).toBe(true);
-    expect(categories.has('Visual')).toBe(true);
-    expect(categories.has('Toggle')).toBe(true);
-    expect(categories.has('Relation')).toBe(true);
+    expect(categories.has('Media')).toBe(true);
+    expect(categories.has('Relationship')).toBe(true);
+    expect(categories.has('Layout & Advanced')).toBe(true);
   });
 
   describe('Single-Line Text', () => {
@@ -194,8 +200,10 @@ describe('Universal Custom Field System - Field Registry & Definitions', () => {
       expect(jsonCleaned.target).toBe('_blank');
     });
 
-    it('validates required URL', () => {
-      expect(handler.validate({ url: '' }, { required: true, title: 'CTA Link' })).toContain('URL is required');
+    it('validates required URL and blocks unsafe javascript: URLs', () => {
+      expect(handler.validate({ url: '' }, { required: true, title: 'CTA Link' })).toContain('bắt buộc');
+      expect(handler.validate({ url: 'javascript:alert(1)' }, { required: true, title: 'CTA Link' })).toContain('không hợp lệ');
+      expect(handler.sanitize({ url: 'javascript:alert(1)' }).url).toBe('');
       expect(handler.validate({ url: 'https://treecraft.io' }, { required: true })).toBeNull();
     });
   });

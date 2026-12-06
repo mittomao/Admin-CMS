@@ -379,7 +379,7 @@ const seedData = async () => {
         name: 'Page',
         displayName: 'Page',
         icon: 'page',
-        isSystem: false,
+        isSystem: true,
         description: 'Standard content page with rich body and metadata',
         sections: [
           {
@@ -448,6 +448,7 @@ const seedData = async () => {
         name: 'Sample Item',
         displayName: 'Sample Item',
         icon: 'ti ti-file-code',
+        isSystem: true,
         description: 'A lightweight sample content item',
         sections: [
           {

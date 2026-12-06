@@ -267,16 +267,16 @@
               </span>
 
               <!-- Preview & Public Site Links (GĐ 10) -->
-              <a href="/admin/preview?id=<%= item._id %>&lang=<%= (typeof currentLang !== 'undefined' ? currentLang : 'vi') %>"
-                target="_blank"
-                class="btn btn-sm btn-ghost-secondary border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition d-flex align-items-center gap-1.5 px-2.5 py-1"
-                title="Xem trước trang với dữ liệu Master">
-                <i class="ti ti-eye text-sm"></i>
-                <span class="d-none d-md-inline text-xs">Preview</span>
-              </a>
-
               <% const publicSlug=(item.path==='/root/content/Home') ? '' :
                 item.name.toLowerCase().replace(/\s+/g, '-' ); const publicUrl='/' + publicSlug; %>
+              <button type="button"
+                onclick="openLivePreviewModal('<%= item._id %>', '<%= (typeof currentLang !== 'undefined' ? currentLang : 'vi') %>', '<%= publicUrl %>')"
+                class="btn btn-sm btn-ghost-secondary border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition d-flex align-items-center gap-1.5 px-2.5 py-1"
+                title="Xem trước trực quan (Desktop / Tablet / Mobile)">
+                <i class="ti ti-eye text-sm"></i>
+                <span class="d-none d-md-inline text-xs">Preview</span>
+              </button>
+
                 <a href="<%= publicUrl %>" target="_blank"
                   class="btn btn-sm btn-ghost-secondary border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition d-flex align-items-center gap-1.5 px-2.5 py-1"
                   title="Mở trang đã publish trên Public Site">

@@ -5,7 +5,8 @@
     name="fields[<%= field.name %>]"
     rows="4"
     <%= field.required ? 'required' : '' %>
-    placeholder="Enter <%= (field.title || field.name).toLowerCase() %>..."
+    <%= typeof isReadOnly !== 'undefined' && isReadOnly ? 'disabled' : '' %>
+    placeholder="Nhập <%= (field.title || field.name).toLowerCase() %>..."
   ><%= typeof value !== 'undefined' && value !== null ? value : (field.defaultValue || '') %></textarea>
   <div class="invalid-feedback text-xs mt-1"></div>
 </div>

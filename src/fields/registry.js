@@ -18,6 +18,17 @@ class FieldRegistry {
     this.fields.set(type, definition);
     this.fields.set(type.toLowerCase(), definition);
     this.fields.set(type.replace(/[\s-_]/g, '').toLowerCase(), definition);
+
+    // Register backward-compatible aliases (e.g. merged legacy field types)
+    if (Array.isArray(definition.aliases)) {
+      for (const alias of definition.aliases) {
+        if (!alias || typeof alias !== 'string') continue;
+        this.fields.set(alias, definition);
+        this.fields.set(alias.toLowerCase(), definition);
+        this.fields.set(alias.replace(/[\s-_]/g, '').toLowerCase(), definition);
+      }
+    }
+
     // Allow property-style access: fieldRegistry['Single-Line Text']
     this[type] = definition;
     return this;
@@ -35,7 +46,7 @@ class FieldRegistry {
 
   getAll() {
     if (!this.initialized) this.init();
-    return Array.from(this.fields.values());
+    return Array.from(new Set(this.fields.values()));
   }
 
   getCategories() {

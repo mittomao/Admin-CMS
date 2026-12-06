@@ -10,7 +10,8 @@
       name="fields[<%= field.name %>]"
       value="<%= typeof value !== 'undefined' && value !== null ? value : (field.defaultValue || '') %>"
       <%= field.required ? 'required' : '' %>
-      placeholder="Enter <%= (field.title || field.name).toLowerCase() %>..."
+      <%= typeof isReadOnly !== 'undefined' && isReadOnly ? 'disabled' : '' %>
+      placeholder="Nhập <%= (field.title || field.name).toLowerCase() %>..."
     />
   </div>
   <div class="invalid-feedback text-xs mt-1"></div>

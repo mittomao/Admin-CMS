@@ -155,6 +155,7 @@
               'site-settings': 'Site Settings & SEO',
               'forms': 'Hộp thư Liên hệ',
               'profile': 'Hồ sơ cá nhân',
+              'guide': 'Hướng dẫn Làm quen',
               'control-panel': 'Control Panel',
             };
           %>
@@ -166,10 +167,10 @@
     <!-- Right: Global Search, Theme Switcher, Notifications, User Menu -->
     <div class="navbar-nav flex-row align-items-center gap-1.5">
       <!-- Global Quick Search with Ctrl+K shortcut -->
-      <div class="d-none d-md-block" style="width: 200px;">
+      <div class="d-none d-md-block position-relative" style="width: 220px;" id="globalSearchWrapper">
         <div class="input-icon">
           <span class="input-icon-addon"><i class="ti ti-search text-muted fs-4"></i></span>
-          <input type="text" id="globalSearchInput"
+          <input type="text" id="globalSearchInput" autocomplete="off"
             class="form-control form-control-sm transition-all duration-150 hover:border-slate-400 dark:hover:border-slate-600 focus:border-sc-red focus:ring-2 focus:ring-sc-red/20 focus:outline-none"
             placeholder="Tìm kiếm nhanh...">
           <span class="input-icon-addon end-0 pe-1.5" style="left: auto;">
@@ -178,6 +179,7 @@
               K</kbd>
           </span>
         </div>
+        <div id="globalSearchDropdown" class="dropdown-menu shadow-lg rounded-3 p-2 border border-slate-200 dark:border-slate-700" style="width: 340px; max-height: 380px; overflow-y: auto; right: 0; left: auto; top: 100%; margin-top: 4px;"></div>
       </div>
 
       <!-- Environment Badge (DEC-052) -->
@@ -189,6 +191,13 @@
           <span class="font-mono"><%= envBadge.label %></span>
         </span>
       <% } %>
+
+      <!-- Help / Getting Started Guide -->
+      <a href="/admin/guide"
+        class="nav-link px-1.5 text-muted rounded-2 transition-all duration-150 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30"
+        title="Hướng dẫn làm quen CMS" aria-label="Hướng dẫn làm quen CMS">
+        <i class="ti ti-help-circle fs-4"></i>
+      </a>
 
       <!-- Theme Switcher (Dark / Light Mode) -->
       <button type="button"

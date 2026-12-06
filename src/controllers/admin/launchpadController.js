@@ -64,7 +64,7 @@ const defaultFallbackApps = [
     icon: 'ti ti-device-desktop',
     iconBg: 'indigo',
     group: 'Content Editing',
-    url: '#',
+    url: '/admin/content-editor?openPreview=1',
     isStub: true,
   },
   {
@@ -261,6 +261,9 @@ const getLaunchpad = async (req, res) => {
       } else if (app.name === 'Basic Auth') {
         resolvedUrl = '/admin/basic-auth';
         resolvedStub = false;
+      } else if (app.name === 'Experience Editor') {
+        resolvedUrl = '/admin/content-editor?openPreview=1';
+        resolvedStub = true;
       } else if (app.name === 'Control Panel') {
         resolvedUrl = '/admin/control-panel';
         resolvedStub = false;
@@ -302,6 +305,17 @@ const getLaunchpad = async (req, res) => {
         iconBg: 'blue',
         group: 'Content Editing',
         url: '/admin/forms',
+        isStub: false,
+      });
+    }
+    if (!activeApps.some((a) => a.url === '/admin/menus')) {
+      activeApps.push({
+        name: 'Menu Builder',
+        description: 'Thiết kế thanh điều hướng Header, Footer và menu đa cấp cho website',
+        icon: 'ti ti-menu-deep',
+        iconBg: 'indigo',
+        group: 'Content Editing',
+        url: '/admin/menus',
         isStub: false,
       });
     }

@@ -305,18 +305,90 @@ const GetMultilist = GetMultipleList;
 const GetMutipleList = GetMultipleList;
 
 /**
+ * Get Rich Text HTML resolved safely (async — must use `await GetRichText('Body')`).
+ * @param {any} source
+ * @param {string|string[]} fieldName
+ * @param {Function|null} richTextResolver
+ * @param {string} [fallback='']
+ * @returns {Promise<string>}
+ */
+async function GetRichText(source, fieldName, richTextResolver = null, fallback = '') {
+  const raw = GetString(source, fieldName, fallback);
+  if (!raw) return '';
+  if (typeof richTextResolver === 'function') {
+    return richTextResolver(raw);
+  }
+  return raw;
+}
+
+/**
+ * Get safe Video Embed iframe URL (YouTube/Vimeo).
+ * @param {any} source
+ * @param {string|string[]} fieldName
+ * @param {Function|null} embedResolver
+ * @param {string} [fallback='']
+ * @returns {string}
+ */
+function GetVideoEmbed(source, fieldName, embedResolver = null, fallback = '') {
+  const raw = GetString(source, fieldName, fallback);
+  if (!raw) return '';
+  if (typeof embedResolver === 'function') {
+    return embedResolver(raw);
+  }
+  try {
+    const videoDef = require('../fields/definitions/video-embed');
+    return videoDef.toEmbedUrl(raw);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Get normalized External Link object ({ url, text, target, nofollow, rel, hasUrl }).
+ * @param {any} source
+ * @param {string|string[]} fieldName
+ * @param {object} [fallback={}]
+ * @returns {{ url: string, text: string, target: string, nofollow: boolean, rel: string, hasUrl: boolean }}
+ */
+function GetExternalLink(source, fieldName, fallback = {}) {
+  const obj = GetJson(source, fieldName, null);
+  const url = GetLink(source, fieldName, fallback.url || '');
+  const cleanUrl = url === '#' ? '' : url;
+  const target = (obj && obj.target === '_blank') ? '_blank' : (fallback.target || '_self');
+  const nofollow = Boolean(obj ? obj.nofollow : fallback.nofollow);
+  const text = (obj && obj.text) ? String(obj.text) : (fallback.text || cleanUrl);
+  const relParts = [];
+  if (target === '_blank') relParts.push('noopener', 'noreferrer');
+  if (nofollow) relParts.push('nofollow');
+  return {
+    url: cleanUrl || '#',
+    text,
+    target,
+    nofollow,
+    rel: relParts.join(' '),
+    hasUrl: Boolean(cleanUrl),
+  };
+}
+
+/**
  * Create a bound helper object for EJS views or services:
- *   const cms = createCmsHelpers({ field, fields, items });
- *   cms.GetString('Title');
- *   await cms.GetMultipleList('ReviewsList');
+ *   const cms = createCmsHelpers({ field, fields, items, richText, videoEmbedUrl });
+ *   GetString('Title');
+ *   await GetRichText('Body');
+ *   await GetMultipleList('ReviewsList');
+ *   cms.GetString(card, 'CardTitle'); // For child items inside loops
  *
- * @param {{ field?: Function, fields?: object|Map, items?: Function }} ctx
+ * @param {{ field?: Function, fields?: object|Map, items?: Function, richText?: Function, videoEmbedUrl?: Function }} ctx
  */
 function createCmsHelpers(ctx = {}) {
   const source = ctx.field || ctx.fields || ctx;
   const mlSource = ctx.items || ctx;
+  const rtFn = typeof ctx.richText === 'function' ? ctx.richText : null;
+  const veFn = typeof ctx.videoEmbedUrl === 'function' ? ctx.videoEmbedUrl : null;
+
   return {
     GetString: (name, fallback = '') => GetString(source, name, fallback),
+    GetRichText: (name, fallback = '') => GetRichText(source, name, rtFn, fallback),
     GetInt: (name, fallback = 0) => GetInt(source, name, fallback),
     GetFloat: (name, fallback = 0) => GetFloat(source, name, fallback),
     GetNumber: (name, fallback = 0) => GetNumber(source, name, fallback),
@@ -324,13 +396,34 @@ function createCmsHelpers(ctx = {}) {
     GetDate: (name, fallback = null) => GetDate(source, name, fallback),
     GetImage: (name, fallback = '') => GetImage(source, name, fallback),
     GetGallery: (name, fallback = []) => GetGallery(source, name, fallback),
+    GetVideoEmbed: (name, fallback = '') => GetVideoEmbed(source, name, veFn, fallback),
     GetLink: (name, fallback = '#') => GetLink(source, name, fallback),
+    GetExternalLink: (name, fallback = {}) => GetExternalLink(source, name, fallback),
     GetList: (name, fallback = []) => GetList(source, name, fallback),
     GetJson: (name, fallback = null) => GetJson(source, name, fallback),
     GetRepeater: (name, fallback = []) => GetRepeater(source, name, fallback),
     GetMultipleList: (name, opts = {}) => GetMultipleList(mlSource, name, opts),
     GetMultilist: (name, opts = {}) => GetMultipleList(mlSource, name, opts),
     GetMutipleList: (name, opts = {}) => GetMultipleList(mlSource, name, opts),
+    // Unbound namespace for reading fields on child items (Multilist/Repeater rows)
+    cms: {
+      GetString,
+      GetRichText: (itemObj, name, fallback = '') => GetRichText(itemObj, name, rtFn, fallback),
+      GetInt,
+      GetFloat,
+      GetNumber,
+      GetBool,
+      GetDate,
+      GetImage,
+      GetGallery,
+      GetVideoEmbed: (itemObj, name, fallback = '') => GetVideoEmbed(itemObj, name, veFn, fallback),
+      GetLink,
+      GetExternalLink,
+      GetList,
+      GetJson,
+      GetRepeater,
+      GetMultipleList,
+    },
   };
 }
 
@@ -338,6 +431,7 @@ module.exports = {
   getRawValue,
   parseRepeater,
   GetString,
+  GetRichText,
   GetInt,
   GetFloat,
   GetNumber,
@@ -345,7 +439,9 @@ module.exports = {
   GetDate,
   GetImage,
   GetGallery,
+  GetVideoEmbed,
   GetLink,
+  GetExternalLink,
   GetList,
   GetJson,
   GetRepeater,

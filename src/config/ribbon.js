@@ -31,6 +31,14 @@ const ribbonConfig = {
               tooltip: 'Reload current item',
               action: 'refresh',
             },
+            {
+              id: 'btn-live-preview',
+              title: 'Preview',
+              icon: 'ti ti-device-desktop',
+              size: 'large',
+              tooltip: 'Xem trước trực quan (Desktop / Tablet / Mobile)',
+              action: 'live-preview',
+            },
           ],
         },
         {

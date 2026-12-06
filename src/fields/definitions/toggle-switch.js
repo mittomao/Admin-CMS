@@ -1,7 +1,7 @@
 module.exports = {
   type: 'Toggle Switch',
   displayName: 'Toggle Switch (Bật / Tắt)',
-  category: 'Toggle',
+  category: 'Selection',
   icon: 'ti ti-toggle-right',
   viewSlug: 'toggle-switch',
   defaultConfig: {

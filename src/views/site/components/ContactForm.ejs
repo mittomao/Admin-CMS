@@ -1,6 +1,6 @@
 <%
-  const formHeading = (fields && fields.FormTitle) || 'Liên hệ với chúng tôi';
-  const formSubtitle = (fields && fields.FormSubtitle) || 'Để lại thông tin của bạn, đội ngũ tư vấn sẽ phản hồi trong thời gian sớm nhất.';
+  const formHeading = GetString('FormTitle', 'Liên hệ với chúng tôi');
+  const formSubtitle = GetString('FormSubtitle', 'Để lại thông tin của bạn, đội ngũ tư vấn sẽ phản hồi trong thời gian sớm nhất.');
 %>
 <section class="py-16 bg-slate-50">
   <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-2xl">
@@ -49,52 +49,4 @@
     </div>
   </div>
 </section>
-<script>
-  (function () {
-    var form = document.getElementById('tcContactForm');
-    var alertBox = document.getElementById('tcContactAlert');
-    var submitBtn = document.getElementById('tcContactSubmit');
-    if (!form) return;
-
-    form.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Đang gửi...';
-      }
-      if (alertBox) alertBox.className = 'hidden';
-
-      try {
-        var fd = new FormData(form);
-        var payload = Object.fromEntries(fd.entries());
-        payload.pageUrl = window.location.pathname;
-
-        var res = await fetch('/api/public/contact', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        var data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.message || 'Gửi thông tin thất bại.');
-        }
-
-        form.reset();
-        if (alertBox) {
-          alertBox.className = 'mb-5 p-3.5 rounded-xl text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
-          alertBox.textContent = data.message;
-        }
-      } catch (err) {
-        if (alertBox) {
-          alertBox.className = 'mb-5 p-3.5 rounded-xl text-sm font-medium bg-red-50 text-red-800 border border-red-200';
-          alertBox.textContent = err.message;
-        }
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Gửi liên hệ';
-        }
-      }
-    });
-  })();
-</script>
+<script src="/site/js/contact-form.js" defer></script>

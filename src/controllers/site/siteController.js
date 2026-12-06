@@ -85,6 +85,14 @@ class SiteController {
    * Render custom 404 Not Found Page for Site
    */
   async render404(req, res, message = 'Trang bạn yêu cầu không tồn tại hoặc đã bị gỡ bỏ.') {
+    // Record 404 hit asynchronously for SEO 404 Monitor (never blocks response)
+    if (req && req.path && siteSettingsService && typeof siteSettingsService.recordNotFound === 'function') {
+      siteSettingsService.recordNotFound(req.path, {
+        referrer: typeof req.get === 'function' ? req.get('referer') || '' : '',
+        userAgent: typeof req.get === 'function' ? req.get('user-agent') || '' : '',
+      }).catch(() => {});
+    }
+
     try {
       const viewPath = path.resolve(VIEWS_SITE_DIR, 'errors/404.ejs');
       const fallbackPath = path.resolve(VIEWS_SITE_DIR, '404.ejs');

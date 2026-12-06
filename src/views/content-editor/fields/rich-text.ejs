@@ -7,11 +7,12 @@
     }
   %>
   <textarea
-    class="form-control item-field-input rich-editor"
+    class="form-control item-field-input rich-editor dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
     name="fields[<%= field.name %>]"
     rows="8"
     <%= field.required ? 'required' : '' %>
-    placeholder="Write content..."
+    <%= typeof isReadOnly !== 'undefined' && isReadOnly ? 'disabled' : '' %>
+    placeholder="Nhập nội dung..."
   ><%= cleanVal %></textarea>
   <div class="invalid-feedback"></div>
 </div>

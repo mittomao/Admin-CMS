@@ -129,6 +129,40 @@
             </div>
           </div>
         </div>
+
+        <!-- Scheduled Publish (validFrom / validTo) -->
+        <div class="p-3 border border-slate-200 rounded-lg bg-slate-50/70">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <label class="form-label text-xs font-semibold text-slate-700 mb-0 d-flex align-items-center gap-1.5">
+              <i class="ti ti-calendar-time text-indigo-600"></i>
+              <span>Hẹn giờ Xuất bản & Gỡ bài tự động (Scheduled Publish)</span>
+            </label>
+            <span class="badge bg-slate-200 text-slate-600 font-mono" id="pubScheduleMeta">Ngôn ngữ hiện tại</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="pubScheduleValidFrom" class="form-label text-[11px] text-slate-600 mb-1">Tự động xuất bản lúc (Valid From)</label>
+              <input type="datetime-local" id="pubScheduleValidFrom" class="form-control form-control-sm text-xs" />
+            </div>
+            <div>
+              <label for="pubScheduleValidTo" class="form-label text-[11px] text-slate-600 mb-1">Tự động gỡ khỏi Web lúc (Valid To)</label>
+              <input type="datetime-local" id="pubScheduleValidTo" class="form-control form-control-sm text-xs" />
+            </div>
+          </div>
+          <div class="d-flex align-items-center justify-content-between mt-2.5 pt-2 border-t border-slate-200/80">
+            <span class="text-[11px] text-slate-500">
+              <i class="ti ti-info-circle me-0.5"></i> Hệ thống tự động quét mỗi 60 giây để xuất bản / gỡ bài theo lịch.
+            </span>
+            <div class="d-flex gap-1.5">
+              <button type="button" class="btn btn-xs btn-outline-secondary" id="btnClearPublishSchedule" onclick="savePublishSchedule(true)">
+                Xóa lịch
+              </button>
+              <button type="button" class="btn btn-xs btn-outline-primary" id="btnSavePublishSchedule" onclick="savePublishSchedule(false)">
+                <i class="ti ti-clock-check me-0.5"></i> Lưu lịch hẹn
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="modal-footer bg-slate-50 border-t border-slate-200 px-4 py-2.5 flex justify-between">

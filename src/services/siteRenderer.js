@@ -20,7 +20,9 @@ const branding = require('../config/branding');
 const sitePaths = require('../config/sitePaths');
 const languageService = require('./languageService');
 const siteSettingsService = require('./siteSettingsService');
+const menuService = require('./menuService');
 const coreCmsUtils = require('../utils/cmsUtils');
+const { CATEGORY_META, FIELDS_GUIDE_CATALOG } = require('../config/fieldsGuideCatalog');
 
 let siteCmsUtils = null;
 try {
@@ -164,14 +166,36 @@ class SiteRenderer {
         return `/item/${targetId}`;
       },
       navItems: () => navItems,
+      videoEmbedUrl: (rawUrl) => {
+        const videoDef = require('../fields/definitions/video-embed');
+        return videoDef.toEmbedUrl(rawUrl);
+      },
+      galleryUrls: (rawVal, preset = 'f_auto,q_auto') => {
+        let list = [];
+        if (Array.isArray(rawVal)) {
+          list = rawVal;
+        } else if (typeof rawVal === 'string' && rawVal.trim()) {
+          try {
+            const parsed = JSON.parse(rawVal);
+            list = Array.isArray(parsed) ? parsed : rawVal.split(',').map((s) => s.trim()).filter(Boolean);
+          } catch {
+            list = rawVal.split(',').map((s) => s.trim()).filter(Boolean);
+          }
+        }
+        return list.map((m) => helpers.imageUrl(m, preset)).filter(Boolean);
+      },
       items: (fieldName, opts = {}) =>
         this.resolveMultilistFieldItems(fieldName, pageFields, item, code, isPreview, opts),
+      fieldsGuideCatalog: FIELDS_GUIDE_CATALOG,
+      fieldsGuideCategories: CATEGORY_META,
     };
     if (coreCmsUtils && typeof coreCmsUtils.createCmsHelpers === 'function') {
       Object.assign(helpers, coreCmsUtils.createCmsHelpers({
         field: helpers.field,
         fields: pageFields,
         items: helpers.items,
+        richText: helpers.richText,
+        videoEmbedUrl: helpers.videoEmbedUrl,
       }));
     }
     if (siteCmsUtils && typeof siteCmsUtils.createCmsHelpers === 'function') {
@@ -179,22 +203,32 @@ class SiteRenderer {
         field: helpers.field,
         fields: pageFields,
         items: helpers.items,
+        richText: helpers.richText,
+        videoEmbedUrl: helpers.videoEmbedUrl,
       }));
     }
+    const [resolvedSiteSettings, resolvedPublicMenus, resolvedLangInfo, resolvedAvailableLanguages] = await Promise.all([
+      siteSettingsService.getSettings(),
+      menuService.getPublicMenus(),
+      languageService.getByCode(code, { store: isPreview ? 'master' : 'web' }),
+      languageService.list({ enabledOnly: true, store: isPreview ? 'master' : 'web' }),
+    ]);
+
     Object.assign(helpers, {
       site: {
-        name: (await siteSettingsService.getSettings()).siteName || branding.PROJECT_NAME,
+        name: resolvedSiteSettings.siteName || branding.PROJECT_NAME,
         startItem: branding.PATHS.START_ITEM,
         host: options.req?.headers?.host || 'localhost:4000',
         protocol: (options.req?.headers?.['x-forwarded-proto'] || options.req?.protocol || (env.isProd ? 'https' : 'http')).split(',')[0].trim(),
         isDev: Boolean(env.isDev),
         assetVersion: options.req?.app?.locals?.assetVersion || '1',
+        menus: resolvedPublicMenus || {},
       },
-      siteSettings: await siteSettingsService.getSettings(),
-      lang: (await languageService.getByCode(code, { store: isPreview ? 'master' : 'web' }))?.code || code,
-      direction: (await languageService.getByCode(code, { store: isPreview ? 'master' : 'web' }))?.direction || 'ltr',
-      langInfo: (await languageService.getByCode(code, { store: isPreview ? 'master' : 'web' })) || { code, direction: 'ltr', displayName: code },
-      availableLanguages: await languageService.list({ enabledOnly: true, store: isPreview ? 'master' : 'web' }),
+      siteSettings: resolvedSiteSettings,
+      lang: resolvedLangInfo?.code || code,
+      direction: resolvedLangInfo?.direction || 'ltr',
+      langInfo: resolvedLangInfo || { code, direction: 'ltr', displayName: code },
+      availableLanguages: resolvedAvailableLanguages,
       item,
       fields: pageFields,
       isPreview,
@@ -228,12 +262,16 @@ class SiteRenderer {
           };
           const compItemsFn = (fieldName, opts = {}) =>
             this.resolveMultilistFieldItems(fieldName, componentFields, item, code, isPreview, { ...opts, rendering });
-          const compCmsHelpers = siteCmsUtils && typeof siteCmsUtils.createCmsHelpers === 'function'
-            ? siteCmsUtils.createCmsHelpers({ field: compFieldFn, fields: componentFields, items: compItemsFn })
+          const coreCompCmsHelpers = coreCmsUtils && typeof coreCmsUtils.createCmsHelpers === 'function'
+            ? coreCmsUtils.createCmsHelpers({ field: compFieldFn, fields: componentFields, items: compItemsFn, richText: helpers.richText, videoEmbedUrl: helpers.videoEmbedUrl })
+            : {};
+          const siteCompCmsHelpers = siteCmsUtils && typeof siteCmsUtils.createCmsHelpers === 'function'
+            ? siteCmsUtils.createCmsHelpers({ field: compFieldFn, fields: componentFields, items: compItemsFn, richText: helpers.richText, videoEmbedUrl: helpers.videoEmbedUrl })
             : {};
           const componentContext = {
             ...helpers,
-            ...compCmsHelpers,
+            ...coreCompCmsHelpers,
+            ...siteCompCmsHelpers,
             item,
             fields: componentFields,
             datasource: datasourceFields,
@@ -291,8 +329,8 @@ class SiteRenderer {
       views: [this.viewsSiteDir],
     });
 
-    // 8. Inject Preview Banner for Admin Preview Mode
-    if (isPreview) {
+    // 8. Inject Preview Banner for Admin Preview Mode (skip when embedded inside Preview Modal iframe)
+    if (isPreview && !options.hidePreviewBanner) {
       const bannerHtml = `
         <div id="treecraftPreviewBanner" style="position: sticky; top: 0; z-index: 999999; background: #0f172a; color: #f8fafc; padding: 10px 16px; border-bottom: 3px solid #ef4444; font-family: system-ui, -apple-system, sans-serif; font-size: 13px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
           <div style="display: flex; align-items: center; gap: 10px;">

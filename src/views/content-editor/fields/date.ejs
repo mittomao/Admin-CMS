@@ -10,6 +10,7 @@
       name="fields[<%= field.name %>]"
       value="<%= typeof value !== 'undefined' && value !== null ? value : (field.defaultValue || '') %>"
       <%= field.required ? 'required' : '' %>
+      <%= typeof isReadOnly !== 'undefined' && isReadOnly ? 'disabled' : '' %>
     />
   </div>
   <div class="invalid-feedback text-xs mt-1"></div>

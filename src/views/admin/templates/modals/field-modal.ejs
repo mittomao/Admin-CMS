@@ -42,6 +42,22 @@
               <div class="form-text small text-slate-400 text-[11px] mt-1.5">Human-readable label shown on editing form.</div>
             </div>
 
+            <!-- Quick-Pick 10 Core Fields -->
+            <div class="col-12" id="fieldQuickPickContainer">
+              <div class="text-[11px] font-semibold text-slate-500 mb-1.5 d-flex align-items-center gap-1">
+                <i class="ti ti-star text-amber-500"></i>
+                <span>Chọn nhanh Field phổ biến:</span>
+              </div>
+              <div class="d-flex flex-wrap gap-1.5">
+                <% const quickCoreFields = ['Single-Line Text', 'Multi-Line Text', 'Rich Text', 'Image', 'Gallery', 'Datasource', 'Multilist', 'External Link', 'Checkbox', 'Repeater']; %>
+                <% quickCoreFields.forEach(qType => { %>
+                  <button type="button" class="btn btn-sm btn-outline-secondary py-0.5 px-2 text-[11px] rounded-pill js-quick-field-type" data-field-type="<%= qType %>">
+                    <%= qType %>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
             <!-- Field Type -->
             <div class="col-md-6" id="fieldTypeContainer">
               <label class="form-label required font-semibold text-slate-700 block mb-1.5" for="fieldModalType">Field Type</label>
@@ -51,11 +67,12 @@
                     ? fieldRegistry 
                     : (typeof locals !== 'undefined' && locals.fieldRegistry ? locals.fieldRegistry : (typeof require !== 'undefined' ? require(process.cwd() + '/src/fields').fieldRegistry : null));
                   const categories = registry ? registry.getCategories() : new Map();
+                  const coreSet = new Set(['Single-Line Text', 'Multi-Line Text', 'Rich Text', 'Image', 'Gallery', 'Datasource', 'Multilist', 'External Link', 'Checkbox', 'Repeater']);
                   for (const [catName, fieldsList] of categories.entries()) {
                 %>
                   <optgroup label="<%= catName %>">
                     <% fieldsList.forEach(f => { %>
-                      <option value="<%= f.type %>"><%= f.displayName || f.type %></option>
+                      <option value="<%= f.type %>"><%= coreSet.has(f.type) ? '★ ' : '' %><%= f.displayName || f.type %></option>
                     <% }) %>
                   </optgroup>
                 <% } %>
@@ -89,12 +106,16 @@
             <!-- Repeater Subfields Config (only for Repeater) -->
             <div class="col-12" id="fieldRepeaterContainer" style="display: none;">
               <div class="card p-3 bg-blue-50/50 dark:bg-slate-800/60 border border-blue-200 dark:border-slate-700 rounded-xl">
-                <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-1.5 mb-2">
                   <label class="form-label font-semibold text-blue-900 dark:text-blue-300 text-xs m-0 d-flex align-items-center gap-1.5">
                     <i class="ti ti-list-details"></i>
                     <span>Cấu hình Trường con (Subfields JSON)</span>
                   </label>
-                  <span class="text-[10px] text-slate-400">Định dạng mảng JSON</span>
+                  <div class="d-flex flex-wrap gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1.5 text-[10px] rounded js-repeater-preset" data-preset="basic">+ Mẫu Tiêu đề &amp; Mô tả</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1.5 text-[10px] rounded js-repeater-preset" data-preset="faq">+ Mẫu FAQ</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1.5 text-[10px] rounded js-repeater-preset" data-preset="card">+ Mẫu Thẻ (Ảnh &amp; Link)</button>
+                  </div>
                 </div>
                 <textarea
                   class="form-control font-mono text-xs rounded-lg border-slate-300 py-2 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-150 w-full"
@@ -146,7 +167,19 @@
                       </button>
                     </div>
                   </div>
-                  <div class="col-12 d-flex flex-wrap gap-3 mt-2">
+                  <div class="col-md-6">
+                    <label class="form-label text-[11px] font-semibold mb-1" for="fieldModalMlTemplate">Lọc theo Template (tùy chọn)</label>
+                    <input type="text" class="form-control form-control-sm text-xs rounded-lg border-slate-300" id="fieldModalMlTemplate" placeholder="VD: Guide Sample Card, Article" />
+                  </div>
+                  <div class="col-md-3 col-6">
+                    <label class="form-label text-[11px] font-semibold mb-1" for="fieldModalMlMin">Tối thiểu (min)</label>
+                    <input type="number" class="form-control form-control-sm text-xs rounded-lg border-slate-300" id="fieldModalMlMin" min="0" placeholder="0" />
+                  </div>
+                  <div class="col-md-3 col-6">
+                    <label class="form-label text-[11px] font-semibold mb-1" for="fieldModalMlMax">Tối đa (max)</label>
+                    <input type="number" class="form-control form-control-sm text-xs rounded-lg border-slate-300" id="fieldModalMlMax" min="1" placeholder="Không giới hạn" />
+                  </div>
+                  <div class="col-12 d-flex flex-wrap gap-3 mt-1">
                     <label class="form-check form-check-inline m-0">
                       <input class="form-check-input" type="checkbox" id="fieldModalMlIncludeSubfolders" checked />
                       <span class="form-check-label text-xs">Quét thư mục con (includeSubfolders)</span>
@@ -155,6 +188,10 @@
                       <input class="form-check-input" type="checkbox" id="fieldModalMlAllowDuplicates" />
                       <span class="form-check-label text-xs">Cho phép chọn trùng (allowDuplicates)</span>
                     </label>
+                  </div>
+                  <div class="col-12 mt-1">
+                    <div class="text-[10px] text-slate-500 mb-0.5">Chuỗi Source tự sinh:</div>
+                    <code id="fieldModalMlSourcePreview" class="d-block p-1.5 rounded bg-slate-900 text-amber-300 font-monospace text-[11px] text-truncate">Chưa chọn Datasource</code>
                   </div>
                 </div>
               </div>

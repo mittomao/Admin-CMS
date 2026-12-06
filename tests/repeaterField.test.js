@@ -8,14 +8,14 @@ describe('Universal Custom Field System - Phase F2 (Repeater & Complex Engines)'
     it('is registered in FieldRegistry under Complex category', () => {
       expect(repeaterHandler).toBeDefined();
       expect(repeaterHandler.type).toBe('Repeater');
-      expect(repeaterHandler.category).toBe('Complex');
+      expect(repeaterHandler.category).toBe('Layout & Advanced');
       expect(repeaterHandler.viewSlug).toBe('repeater');
     });
 
     it('has Field Group registered under Layout category', () => {
       expect(fieldGroupHandler).toBeDefined();
       expect(fieldGroupHandler.type).toBe('Field Group');
-      expect(fieldGroupHandler.category).toBe('Layout');
+      expect(fieldGroupHandler.category).toBe('Layout & Advanced');
       expect(fieldGroupHandler.viewSlug).toBe('field-group');
     });
   });

@@ -563,11 +563,18 @@ function openFieldModal(sectionId, fieldData = null) {
     });
   }
   const mlDsId = mlSrcMap.datasource || fieldData?.config?.datasourceId || '';
+  const mlTemplateEl = document.getElementById('fieldModalMlTemplate');
+  const mlMinEl = document.getElementById('fieldModalMlMin');
+  const mlMaxEl = document.getElementById('fieldModalMlMax');
   const mlIncSubEl = document.getElementById('fieldModalMlIncludeSubfolders');
   const mlDupEl = document.getElementById('fieldModalMlAllowDuplicates');
   if (typeof setModalMlDatasource === 'function') setModalMlDatasource(mlDsId);
+  if (mlTemplateEl) mlTemplateEl.value = mlSrcMap.template || fieldData?.config?.template || '';
+  if (mlMinEl) mlMinEl.value = mlSrcMap.min || (fieldData?.config?.min ?? '');
+  if (mlMaxEl) mlMaxEl.value = mlSrcMap.max || (fieldData?.config?.max ?? '');
   if (mlIncSubEl) mlIncSubEl.checked = mlSrcMap.includeSubfolders !== 'false' && fieldData?.config?.includeSubfolders !== false;
   if (mlDupEl) mlDupEl.checked = mlSrcMap.allowDuplicates === 'true' || Boolean(fieldData?.config?.allowDuplicates);
+  if (typeof updateMultilistSourcePreview === 'function') updateMultilistSourcePreview();
 
   const dsRootEl = document.getElementById('fieldModalDsRootPath');
   const dsTplEl = document.getElementById('fieldModalDsTemplateFilter');
@@ -633,6 +640,7 @@ async function setModalMlDatasource(id) {
   const cleaned = (id || '').trim();
   if (input) input.value = cleaned;
   if (clearBtn) clearBtn.classList.toggle('d-none', !cleaned);
+  if (typeof updateMultilistSourcePreview === 'function') updateMultilistSourcePreview();
 
   if (!cleaned) {
     if (labelEl) labelEl.textContent = 'Chưa chọn thư mục datasource';
@@ -688,6 +696,31 @@ document.getElementById('btnClearMlDatasource')?.addEventListener('click', () =>
   setModalMlDatasource('');
 });
 
+function buildMultilistSourceString() {
+  const dsId = document.getElementById('fieldModalMlDatasourceId')?.value.trim() || '';
+  const tpl = document.getElementById('fieldModalMlTemplate')?.value.trim() || '';
+  const minVal = document.getElementById('fieldModalMlMin')?.value.trim() || '';
+  const maxVal = document.getElementById('fieldModalMlMax')?.value.trim() || '';
+  const incSub = document.getElementById('fieldModalMlIncludeSubfolders')?.checked !== false;
+  const allowDup = Boolean(document.getElementById('fieldModalMlAllowDuplicates')?.checked);
+
+  if (!dsId) return '';
+  const parts = [`datasource=${dsId}`];
+  if (tpl) parts.push(`template=${tpl}`);
+  if (minVal !== '') parts.push(`min=${minVal}`);
+  if (maxVal !== '') parts.push(`max=${maxVal}`);
+  parts.push(`allowDuplicates=${allowDup}`);
+  parts.push(`includeSubfolders=${incSub}`);
+  return parts.join(';');
+}
+
+function updateMultilistSourcePreview() {
+  const previewEl = document.getElementById('fieldModalMlSourcePreview');
+  if (!previewEl) return;
+  const built = buildMultilistSourceString();
+  previewEl.textContent = built || 'Chưa chọn Datasource';
+}
+
 function toggleSourceField() {
   const typeSelect = document.getElementById('fieldModalType');
   const sourceContainer = document.getElementById('fieldSourceContainer');
@@ -697,13 +730,15 @@ function toggleSourceField() {
 
   if (typeSelect) {
     if (sourceContainer) {
-      sourceContainer.style.display = typeSelect.value === 'Droplist' ? 'block' : 'none';
+      const optionSourceTypes = ['Droplist', 'Radio Group', 'Checkbox List'];
+      sourceContainer.style.display = optionSourceTypes.includes(typeSelect.value) ? 'block' : 'none';
     }
     if (repeaterContainer) {
       repeaterContainer.style.display = typeSelect.value === 'Repeater' ? 'block' : 'none';
     }
     if (multilistContainer) {
       multilistContainer.style.display = typeSelect.value === 'Multilist' ? 'block' : 'none';
+      if (typeSelect.value === 'Multilist') updateMultilistSourcePreview();
     }
     if (datasourceContainer) {
       datasourceContainer.style.display = typeSelect.value === 'Datasource' ? 'block' : 'none';
@@ -712,10 +747,63 @@ function toggleSourceField() {
         if (sharedChk) sharedChk.checked = true;
       }
     }
+
+    // Highlight active quick-pick pill
+    document.querySelectorAll('.js-quick-field-type').forEach((btn) => {
+      const isMatch = btn.getAttribute('data-field-type') === typeSelect.value;
+      btn.classList.toggle('btn-primary', isMatch);
+      btn.classList.toggle('btn-outline-secondary', !isMatch);
+    });
   }
 }
 
 document.getElementById('fieldModalType')?.addEventListener('change', toggleSourceField);
+
+// Quick-pick Core Fields buttons
+document.querySelectorAll('.js-quick-field-type').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const typeSelect = document.getElementById('fieldModalType');
+    if (!typeSelect) return;
+    typeSelect.value = btn.getAttribute('data-field-type') || 'Single-Line Text';
+    toggleSourceField();
+  });
+});
+
+// Multilist live preview listeners
+['fieldModalMlTemplate', 'fieldModalMlMin', 'fieldModalMlMax', 'fieldModalMlIncludeSubfolders', 'fieldModalMlAllowDuplicates'].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('input', updateMultilistSourcePreview);
+    el.addEventListener('change', updateMultilistSourcePreview);
+  }
+});
+
+// Repeater quick presets
+const REPEATER_PRESETS = {
+  basic: [
+    { name: 'title', title: 'Tiêu đề', type: 'Single-Line Text', required: true },
+    { name: 'detail', title: 'Mô tả chi tiết', type: 'Multi-Line Text' },
+  ],
+  faq: [
+    { name: 'question', title: 'Câu hỏi', type: 'Single-Line Text', required: true },
+    { name: 'answer', title: 'Câu trả lời', type: 'Multi-Line Text', required: true },
+  ],
+  card: [
+    { name: 'image', title: 'Hình ảnh', type: 'Image' },
+    { name: 'title', title: 'Tiêu đề', type: 'Single-Line Text', required: true },
+    { name: 'link', title: 'Liên kết', type: 'External Link' },
+  ],
+};
+document.querySelectorAll('.js-repeater-preset').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const presetKey = btn.getAttribute('data-preset');
+    const subInput = document.getElementById('fieldModalSubFields');
+    if (subInput && REPEATER_PRESETS[presetKey]) {
+      subInput.value = JSON.stringify(REPEATER_PRESETS[presetKey], null, 2);
+      if (window.showAdminToast) window.showAdminToast('Đã điền sẵn mẫu Subfields JSON.', 'info');
+    }
+  });
+});
 
 const fieldForm = document.getElementById('fieldForm');
 if (fieldForm) {
@@ -741,18 +829,23 @@ if (fieldForm) {
     // Multilist config & source string builder
     if (payload.type === 'Multilist') {
       const dsId = document.getElementById('fieldModalMlDatasourceId')?.value.trim() || '';
+      const tpl = document.getElementById('fieldModalMlTemplate')?.value.trim() || '';
+      const minRaw = document.getElementById('fieldModalMlMin')?.value.trim() || '';
+      const maxRaw = document.getElementById('fieldModalMlMax')?.value.trim() || '';
       const incSub = document.getElementById('fieldModalMlIncludeSubfolders')?.checked !== false;
       const allowDup = Boolean(document.getElementById('fieldModalMlAllowDuplicates')?.checked);
 
       if (!dsId) {
-        alert('Vui lòng bấm "Chọn thư mục" để chọn thư mục Datasource cho trường Multilist.');
+        if (window.showAdminToast) window.showAdminToast('Vui lòng bấm "Chọn thư mục" để chọn thư mục Datasource cho trường Multilist.', 'warning');
         return;
       }
 
-      const parts = [`datasource=${dsId}`, `allowDuplicates=${allowDup}`, `includeSubfolders=${incSub}`];
-      payload.source = parts.join(';');
+      payload.source = buildMultilistSourceString();
       payload.config = {
         datasourceId: dsId,
+        template: tpl,
+        min: minRaw !== '' ? Number(minRaw) : null,
+        max: maxRaw !== '' ? Number(maxRaw) : null,
         allowDuplicates: allowDup,
         includeSubfolders: incSub,
       };
@@ -774,7 +867,7 @@ if (fieldForm) {
         const rawSubs = document.getElementById('fieldModalSubFields')?.value.trim();
         if (rawSubs) subFields = JSON.parse(rawSubs);
       } catch {
-        alert('Cấu trúc subFields JSON không hợp lệ. Vui lòng kiểm tra lại định dạng JSON.');
+        if (window.showAdminToast) window.showAdminToast('Cấu trúc subFields JSON không hợp lệ. Vui lòng kiểm tra lại định dạng JSON.', 'error');
         return;
       }
       payload.config = {

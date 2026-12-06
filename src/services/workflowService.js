@@ -8,6 +8,7 @@ const languageService = require('./languageService');
 const eventBus = require('../utils/eventBus');
 const { NotFoundError, ValidationError, ConflictError, ForbiddenError } = require('../utils/errors');
 const logger = require('../utils/logger');
+const mailService = require('./mailService');
 
 /**
  * Helper to safely get version object from either Mongoose document or lean plain object
@@ -508,6 +509,17 @@ class WorkflowService {
       username: user.username || user.fullName || 'User',
       at: new Date(),
     });
+
+    // Notify via Email asynchronously if enabled in Mail Settings
+    mailService
+      .sendWorkboxNotificationEmail({
+        itemName: item.displayName || item.name,
+        itemPath: item.path,
+        command: cmd.displayName || cmd.name,
+        actor: user.fullName || user.username || 'User',
+        comment: (comment || '').trim(),
+      })
+      .catch(() => {});
 
     // 10. Execute post-transition actions (e.g. autoPublish, notify)
     if (Array.isArray(cmd.actions)) {

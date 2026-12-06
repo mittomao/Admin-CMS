@@ -10,13 +10,14 @@
       name="fields[<%= field.name %>]"
       value="<%= typeof value !== 'undefined' && value !== null ? value : (field.defaultValue || '') %>"
       <%= field.required ? 'required' : '' %>
-      placeholder="Select an image from Media Library or enter URL..."
+      <%= typeof isReadOnly !== 'undefined' && isReadOnly ? 'disabled' : '' %>
+      placeholder="Chọn ảnh từ Media Library hoặc nhập URL..."
     />
-    <button class="btn btn-sm btn-outline-primary js-image-browse-btn active:scale-95 transition-all duration-150" type="button" title="Browse Media Library">
-      <i class="ti ti-folder-search me-1"></i>Browse...
+    <button class="btn btn-sm btn-outline-primary js-image-browse-btn active:scale-95 transition-all duration-150" type="button" title="Chọn từ Media Library" <%= typeof isReadOnly !== 'undefined' && isReadOnly ? 'disabled' : '' %>>
+      <i class="ti ti-folder-search me-1"></i>Chọn ảnh...
     </button>
-    <button class="btn btn-sm btn-outline-secondary js-image-clear-btn active:scale-95 transition-all duration-150" type="button" title="Clear image">
-      <i class="ti ti-x me-1"></i>Clear
+    <button class="btn btn-sm btn-outline-secondary js-image-clear-btn active:scale-95 transition-all duration-150" type="button" title="Xóa ảnh" <%= typeof isReadOnly !== 'undefined' && isReadOnly ? 'disabled' : '' %>>
+      <i class="ti ti-x me-1"></i>Xóa
     </button>
   </div>
 

@@ -3,7 +3,7 @@ const crypto = require('crypto');
 module.exports = {
   type: 'Repeater',
   displayName: 'Repeater (Danh Sách Lặp Động)',
-  category: 'Complex',
+  category: 'Layout & Advanced',
   icon: 'ti ti-list-details',
   viewSlug: 'repeater',
   defaultConfig: {

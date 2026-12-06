@@ -1,7 +1,7 @@
 module.exports = {
   type: 'JSON Data',
   displayName: 'JSON Data (Dữ liệu có cấu trúc)',
-  category: 'Advanced',
+  category: 'Layout & Advanced',
   icon: 'ti ti-code',
   viewSlug: 'json-data',
   defaultConfig: {

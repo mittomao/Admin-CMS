@@ -1,6 +1,8 @@
 'use strict';
 
 const FormSubmission = require('../../models/FormSubmission');
+const mailService = require('../../services/mailService');
+const siteSettingsService = require('../../services/siteSettingsService');
 const branding = require('../../config/branding');
 const logger = require('../../utils/logger');
 
@@ -80,6 +82,21 @@ const formInboxController = {
         ip: String(ip).slice(0, 64),
         userAgent: String(req.headers['user-agent'] || '').slice(0, 250),
       });
+
+      // Notify internal email asynchronously (never blocks public form response)
+      const proto = req.protocol || 'http';
+      const host = req.get('host') || '';
+      const adminFormsUrl = host ? `${proto}://${host}/admin/forms` : '/admin/forms';
+      siteSettingsService
+        .getSettings()
+        .then((s) =>
+          mailService.sendLeadNotificationEmail({
+            lead: { fullName: name, email, phone, subject, message, sourcePath: pageUrl },
+            siteName: s?.siteName || branding.PROJECT_NAME,
+            adminUrl: adminFormsUrl,
+          })
+        )
+        .catch(() => {});
 
       return res.status(201).json({
         success: true,

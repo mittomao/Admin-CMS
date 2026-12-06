@@ -1,7 +1,7 @@
 module.exports = {
   type: 'Geo Location',
   displayName: 'Geo Location (Tọa độ bản đồ)',
-  category: 'Advanced',
+  category: 'Layout & Advanced',
   icon: 'ti ti-map-pin',
   viewSlug: 'geo-location',
   defaultConfig: {

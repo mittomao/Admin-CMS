@@ -1,0 +1,166 @@
+<div class="max-w-6xl mx-auto py-3 space-y-5">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-900/50 flex items-center justify-center text-lg shadow-2xs">
+        <i class="ti ti-menu-deep"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-slate-900 dark:text-white m-0">Quản lý Menu Đa cấp (Navigation Builder)</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Tự do sắp xếp thanh điều hướng Header, Footer và menu con cấp 2 mà không phụ thuộc cấu trúc cây Content</p>
+      </div>
+    </div>
+    <a href="/admin/launchpad" class="btn btn-sm btn-outline-secondary rounded-lg text-xs inline-flex items-center gap-1.5">
+      <i class="ti ti-arrow-left"></i> Về Launchpad
+    </a>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <!-- Left Column: Menu List + Create New Menu -->
+    <div class="lg:col-span-4 space-y-4">
+      <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+          Danh sách Menu (<%= menus.length %>)
+        </div>
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          <% menus.forEach(function(m) { %>
+            <% const isSelected = activeMenu && activeMenu.slug === m.slug; %>
+            <a href="/admin/menus?slug=<%= encodeURIComponent(m.slug) %>" class="block px-4 py-3 transition <%= isSelected ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-l-4 border-indigo-600' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50' %>">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold <%= isSelected ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-800 dark:text-slate-100' %>"><%= m.name %></span>
+                <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono text-[10px]"><%= (m.items || []).length %> mục</span>
+              </div>
+              <div class="text-[11px] font-mono text-slate-400 mt-0.5">site.menus.<%= m.slug %></div>
+            </a>
+          <% }); %>
+        </div>
+      </div>
+
+      <!-- Create New Menu -->
+      <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+          <i class="ti ti-plus me-1 text-sc-red"></i> Tạo vị trí Menu mới
+        </div>
+        <form action="/admin/menus" method="POST" class="p-4 space-y-3 text-xs">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div>
+            <label for="newMenuName" class="form-label font-semibold mb-1 required">Tên Menu</label>
+            <input type="text" id="newMenuName" name="name" class="form-control form-control-sm rounded-lg" placeholder="VD: Menu Dịch vụ (Sidebar)" required>
+          </div>
+          <div>
+            <label for="newMenuSlug" class="form-label font-semibold mb-1 required">Mã định danh (Slug)</label>
+            <input type="text" id="newMenuSlug" name="slug" class="form-control form-control-sm rounded-lg font-mono" placeholder="vd: sidebar-services" pattern="[a-z0-9_-]{2,60}" required>
+          </div>
+          <div>
+            <label for="newMenuDesc" class="form-label font-semibold mb-1">Mô tả ngắn</label>
+            <input type="text" id="newMenuDesc" name="description" class="form-control form-control-sm rounded-lg" placeholder="Vị trí hiển thị trên website">
+          </div>
+          <button type="submit" class="btn btn-sm btn-outline-primary w-full rounded-lg font-semibold">
+            <i class="ti ti-plus me-1"></i> Tạo Menu mới
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Column: Active Menu Visual Editor -->
+    <div class="lg:col-span-8 space-y-4">
+      <% if (!activeMenu) { %>
+        <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">
+          Hãy chọn hoặc tạo một Menu ở cột bên trái để bắt đầu thiết kế.
+        </div>
+      <% } else { %>
+        <form id="menuBuilderForm" action="/admin/menus/<%= encodeURIComponent(activeMenu.slug) %>/save" method="POST" class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="items" id="menuItemsJsonInput" value="[]">
+
+          <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-white">
+                <i class="ti ti-edit me-1 text-indigo-600"></i> <%= activeMenu.name %>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">
+                Truy cập trong EJS Submodule bằng: <code class="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 font-mono">site.menus['<%= activeMenu.slug %>']</code>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="form-check form-switch m-0 text-xs flex items-center gap-1.5 cursor-pointer">
+                <input class="form-check-input" type="checkbox" name="isActive" <%= activeMenu.isActive !== false ? 'checked' : '' %>>
+                <span class="font-medium text-slate-700 dark:text-slate-300">Đang bật</span>
+              </label>
+              <button type="submit" class="btn btn-sm btn-primary rounded-lg px-4 text-xs font-semibold inline-flex items-center gap-1.5">
+                <i class="ti ti-device-floppy"></i> Lưu Menu
+              </button>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="form-label font-semibold mb-1">Tên hiển thị Menu</label>
+                <input type="text" name="name" class="form-control form-control-sm rounded-lg" value="<%= activeMenu.name %>" required>
+              </div>
+              <div>
+                <label class="form-label font-semibold mb-1">Mô tả</label>
+                <input type="text" name="description" class="form-control form-control-sm rounded-lg" value="<%= activeMenu.description || '' %>">
+              </div>
+            </div>
+
+            <!-- Quick Add Bar -->
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div class="font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <i class="ti ti-link-plus me-1 text-indigo-600"></i> Thêm mục liên kết mới vào Menu
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+                <div class="md:col-span-4">
+                  <label class="form-label text-[11px] mb-1">Chọn nhanh trang đã xuất bản</label>
+                  <select id="quickPickPageSelect" class="form-select form-select-sm rounded-lg">
+                    <option value="">-- Nhập thủ công bên cạnh --</option>
+                    <% (pageOptions || []).forEach(function(p) { %>
+                      <option value="<%= p.url %>" data-label="<%= p.label %>"><%= p.label %> (<%= p.url %>)</option>
+                    <% }); %>
+                  </select>
+                </div>
+                <div class="md:col-span-3">
+                  <label class="form-label text-[11px] mb-1">Nhãn hiển thị</label>
+                  <input type="text" id="addItemLabel" class="form-control form-control-sm rounded-lg" placeholder="VD: Giới thiệu">
+                </div>
+                <div class="md:col-span-3">
+                  <label class="form-label text-[11px] mb-1">Đường dẫn (URL)</label>
+                  <input type="text" id="addItemUrl" class="form-control form-control-sm rounded-lg font-mono" placeholder="/gioi-thieu hoặc https://...">
+                </div>
+                <div class="md:col-span-2">
+                  <button type="button" id="btnAddRootMenuItem" class="btn btn-sm btn-primary w-full rounded-lg font-semibold">
+                    <i class="ti ti-plus"></i> Thêm
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Tree List -->
+            <div id="menuItemsContainer" class="space-y-2.5"></div>
+
+            <div id="menuItemsEmpty" class="hidden text-center py-8 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl text-slate-400">
+              Menu này đang trống. Khi trống, website sẽ tự động hiển thị danh sách trang theo cây Content Tree mặc định.
+            </div>
+          </div>
+        </form>
+
+        <% if (activeMenu.slug !== 'header' && activeMenu.slug !== 'footer') { %>
+          <div class="flex justify-end">
+            <form action="/admin/menus/<%= encodeURIComponent(activeMenu.slug) %>/delete" method="POST" data-confirm-delete="Bạn có chắc chắn muốn xóa toàn bộ menu '<%= activeMenu.name %>'?">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="btn btn-sm btn-outline-danger rounded-lg text-xs inline-flex items-center gap-1">
+                <i class="ti ti-trash"></i> Xóa Menu này
+              </button>
+            </form>
+          </div>
+        <% } %>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<% if (activeMenu) { %>
+<script type="application/json" id="menuItemsInitialData"><%- JSON.stringify(activeMenu.items || []).replace(/</g, '\\u003c') %></script>
+<script src="/js/admin/menu-builder.js" defer></script>
+<% } %>

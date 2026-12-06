@@ -79,6 +79,17 @@ async function migrateTemplatesToContentTree() {
     }
   }
 
+  // Đảm bảo Template Folder có insertOptions: [Template Folder, Template]
+  if (!isDryRun && templateFolderTpl && templateDefTpl) {
+    const desiredIds = [templateFolderTpl._id.toString(), templateDefTpl._id.toString()];
+    const currentIds = (templateFolderTpl.insertOptions || []).map((id) => id.toString());
+    const missingAny = desiredIds.some((id) => !currentIds.includes(id));
+    if (missingAny) {
+      templateFolderTpl.insertOptions = [templateFolderTpl._id, templateDefTpl._id];
+      await templateFolderTpl.save();
+    }
+  }
+
   // Helper đảm bảo folder item
   async function ensureFolderItem(folderData) {
     let item = await Item.findOne({ path: folderData.path });

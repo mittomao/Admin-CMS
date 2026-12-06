@@ -1,7 +1,7 @@
 module.exports = {
   type: 'Key-Value Map',
   displayName: 'Key-Value Map (Cặp Khóa - Giá trị)',
-  category: 'Advanced',
+  category: 'Layout & Advanced',
   icon: 'ti ti-table-alias',
   viewSlug: 'key-value-map',
   defaultConfig: {

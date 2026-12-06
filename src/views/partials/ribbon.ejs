@@ -8,7 +8,7 @@
     <% tabs.filter(t => !t.isDisabled).forEach(tab => { %>
       <li class="nav-item" role="presentation">
         <button
-          class="nav-link text-xs uppercase font-bold tracking-wider px-3.5 py-1.5 rounded-t-lg transition-all duration-150 <%= tab.isActive ? 'active border-b-2 border-sc-red text-sc-red dark:text-sc-red font-extrabold bg-slate-50/50 dark:bg-slate-800/50' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800' %> <%= tab.isDisabled ? 'disabled text-slate-300 dark:text-slate-600 opacity-50 cursor-not-allowed' : '' %>"
+          class="nav-link text-xs uppercase font-bold tracking-wider px-3.5 py-1.5 transition-all duration-150 <%= tab.isActive ? 'active' : '' %> <%= tab.isDisabled ? 'disabled opacity-50 cursor-not-allowed' : '' %>"
           id="ribbon-tab-<%= tab.id %>"
           data-bs-toggle="tab"
           data-bs-target="#ribbon-pane-<%= tab.id %>"

@@ -2,7 +2,8 @@ const mongoose = require('mongoose');
 
 module.exports = {
   type: 'Datasource',
-  displayName: 'Datasource (Thư mục nguồn dữ liệu)',
+  aliases: ['Content Reference'],
+  displayName: 'Datasource / Item Reference (Tham chiếu Item & Thư mục)',
   category: 'Relationship',
   icon: 'ti ti-database-search',
   viewSlug: 'datasource',

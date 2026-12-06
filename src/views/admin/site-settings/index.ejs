@@ -28,6 +28,17 @@
         <span class="badge bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 ms-1 text-[10px]"><%= redirects.length %></span>
       </a>
     </li>
+    <li class="nav-item" role="presentation">
+      <a class="nav-link text-xs font-bold px-4 py-2 rounded-t-lg <%= activeTab === '404' ? 'active text-sc-red border-b-2 border-sc-red' : 'text-slate-600 dark:text-slate-400' %>" href="/admin/site-settings?tab=404">
+        <i class="ti ti-error-404 me-1"></i> Theo dõi 404
+        <span class="badge <%= (notFoundLogs && notFoundLogs.length > 0) ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200' %> ms-1 text-[10px]"><%= (notFoundLogs || []).length %></span>
+      </a>
+    </li>
+    <li class="nav-item" role="presentation">
+      <a class="nav-link text-xs font-bold px-4 py-2 rounded-t-lg <%= activeTab === 'email' ? 'active text-sc-red border-b-2 border-sc-red' : 'text-slate-600 dark:text-slate-400' %>" href="/admin/site-settings?tab=email">
+        <i class="ti ti-mail-cog me-1"></i> Email &amp; Thông báo
+      </a>
+    </li>
   </ul>
 
   <% if (activeTab === 'general') { %>
@@ -116,7 +127,7 @@
         </button>
       </div>
     </form>
-  <% } else { %>
+  <% } else if (activeTab === 'redirects') { %>
     <!-- Tab 2: URL Redirect 301/302 Manager -->
     <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
@@ -126,7 +137,7 @@
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <div class="md:col-span-3">
           <label for="sourcePath" class="form-label font-semibold mb-1 required">Đường dẫn cũ (Nguồn)</label>
-          <input type="text" id="sourcePath" name="sourcePath" class="form-control form-control-sm rounded-lg font-mono" placeholder="/bai-viet-cu" required>
+          <input type="text" id="sourcePath" name="sourcePath" class="form-control form-control-sm rounded-lg font-mono" value="<%= typeof prefillSource !== 'undefined' ? prefillSource : '' %>" placeholder="/bai-viet-cu" required>
         </div>
         <div class="md:col-span-4">
           <label for="targetUrl" class="form-label font-semibold mb-1 required">Đường dẫn mới (Đích)</label>
@@ -201,6 +212,166 @@
             <% } %>
           </tbody>
         </table>
+      </div>
+    </div>
+  <% } else if (activeTab === '404') { %>
+    <!-- Tab 3: 404 Monitor -->
+    <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <i class="ti ti-error-404 me-1 text-amber-600"></i> Nhật ký đường dẫn lỗi 404 (Top 100)
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5">
+            Tự động ghi nhận các liên kết gãy trên Public Site để bạn bấm tạo chuyển hướng 301 nhanh, bảo toàn thứ hạng SEO.
+          </p>
+        </div>
+        <% if (notFoundLogs && notFoundLogs.length > 0) { %>
+          <form action="/admin/site-settings/404/clear" method="POST" class="m-0" data-confirm-delete="Bạn có chắc chắn muốn xóa toàn bộ nhật ký lỗi 404 hiện tại?">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-sm btn-outline-danger rounded-lg text-xs inline-flex items-center gap-1">
+              <i class="ti ti-trash"></i> Xóa tất cả
+            </button>
+          </form>
+        <% } %>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-vcenter table-hover text-xs mb-0">
+          <thead class="bg-slate-50/80 dark:bg-slate-800/60 text-slate-500 uppercase text-[11px]">
+            <tr>
+              <th class="py-2.5 ps-4">Đường dẫn lỗi (404 Path)</th>
+              <th class="py-2.5">Số lượt gặp</th>
+              <th class="py-2.5">Lần cuối</th>
+              <th class="py-2.5">Nguồn giới thiệu (Referrer)</th>
+              <th class="py-2.5 text-end pe-4">Hành động</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <% if (!notFoundLogs || notFoundLogs.length === 0) { %>
+              <tr>
+                <td colspan="5" class="text-center py-8 text-slate-400">
+                  Tuyệt vời! Chưa ghi nhận đường dẫn lỗi 404 nào trên website công khai.
+                </td>
+              </tr>
+            <% } else { %>
+              <% notFoundLogs.forEach(function(log) { %>
+                <tr>
+                  <td class="ps-4 font-mono font-semibold text-amber-700 dark:text-amber-300"><%= log.path %></td>
+                  <td>
+                    <span class="badge bg-amber-50 text-amber-800 border border-amber-200 font-mono"><%= log.hitCount || 1 %></span>
+                  </td>
+                  <td class="text-slate-500 dark:text-slate-400">
+                    <%= log.lastSeenAt ? new Date(log.lastSeenAt).toLocaleString('vi-VN') : '-' %>
+                  </td>
+                  <td class="text-slate-500 dark:text-slate-400 max-w-xs truncate" title="<%= log.lastReferrer || '' %>">
+                    <%= log.lastReferrer || 'Truy cập trực tiếp' %>
+                  </td>
+                  <td class="text-end pe-4">
+                    <div class="inline-flex items-center gap-1.5">
+                      <a href="/admin/site-settings?tab=redirects&source=<%= encodeURIComponent(log.path) %>" class="btn btn-sm btn-outline-primary rounded-lg text-[11px] px-2.5 py-0.5 inline-flex items-center gap-1">
+                        <i class="ti ti-arrow-forward-up"></i> Tạo Redirect 301
+                      </a>
+                      <form action="/admin/site-settings/404/<%= log._id %>/delete" method="POST" class="m-0">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-lg text-[11px] px-2 py-0.5">Xóa</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } else { %>
+    <!-- Tab 4: Free Email & Notifications (Resend / Brevo) -->
+    <% const mCfg = (typeof mailSettings !== 'undefined' && mailSettings) ? mailSettings : {}; %>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <form action="/admin/site-settings/email" method="POST" class="lg:col-span-2 card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+          <i class="ti ti-mail-bolt me-1 text-indigo-600"></i> Cấu hình Dịch vụ Email Miễn phí (HTTP API)
+        </div>
+        <div class="p-5 space-y-4 text-xs">
+          <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-indigo-900 dark:text-indigo-200 leading-relaxed">
+            <strong>Triển khai đơn giản &amp; miễn phí (0 thư viện ngoài):</strong> Chọn <strong>Resend</strong> (miễn phí 3.000 mail/tháng) hoặc <strong>Brevo</strong> (miễn phí 300 mail/ngày = 9.000 mail/tháng), dán API Key và lưu. Không cần cấu hình cổng SMTP phức tạp.
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="mailProvider" class="form-label font-semibold mb-1">Nhà cung cấp dịch vụ Email</label>
+              <select id="mailProvider" name="provider" class="form-select form-select-sm rounded-lg">
+                <option value="disabled" <%= (mCfg.provider || 'disabled') === 'disabled' ? 'selected' : '' %>>Tắt (Ghi log phát triển)</option>
+                <option value="resend" <%= mCfg.provider === 'resend' ? 'selected' : '' %>>Resend HTTP API (Free 3.000/tháng)</option>
+                <option value="brevo" <%= mCfg.provider === 'brevo' ? 'selected' : '' %>>Brevo HTTP API (Free 300/ngày)</option>
+              </select>
+            </div>
+            <div>
+              <label for="mailApiKey" class="form-label font-semibold mb-1">
+                API Key
+                <% if (mCfg.apiKey) { %>
+                  <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 ms-1 text-[10px]">Đã cấu hình</span>
+                <% } %>
+              </label>
+              <input type="password" id="mailApiKey" name="apiKey" class="form-control form-control-sm rounded-lg font-mono" placeholder="<%= mCfg.apiKey ? '•••••••••••••••• (để trống nếu giữ nguyên)' : 're_xxxx hoặc xkeysib-xxxx' %>" autocomplete="new-password">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="mailFromName" class="form-label font-semibold mb-1">Tên người gửi (From Name)</label>
+              <input type="text" id="mailFromName" name="fromName" class="form-control form-control-sm rounded-lg" value="<%= mCfg.fromName || '' %>" placeholder="Treecraft CMS">
+            </div>
+            <div>
+              <label for="mailFromEmail" class="form-label font-semibold mb-1">Email người gửi (From Email)</label>
+              <input type="email" id="mailFromEmail" name="fromEmail" class="form-control form-control-sm rounded-lg" value="<%= mCfg.fromEmail || '' %>" placeholder="no-reply@tenmien.com">
+            </div>
+          </div>
+
+          <div>
+            <label for="mailNotifyEmail" class="form-label font-semibold mb-1">Email nhận thông báo nội bộ (Lead mới &amp; Workbox)</label>
+            <input type="email" id="mailNotifyEmail" name="notifyEmail" class="form-control form-control-sm rounded-lg" value="<%= mCfg.notifyEmail || settings.contactEmail || '' %>" placeholder="sales@tenmien.com">
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <label class="form-check form-switch cursor-pointer flex items-center gap-2">
+              <input class="form-check-input" type="checkbox" name="notifyOnLead" <%= mCfg.notifyOnLead !== false ? 'checked' : '' %>>
+              <span class="form-check-label font-medium text-slate-700 dark:text-slate-300">Tự động gửi email khi có khách hàng gửi Form Liên hệ mới</span>
+            </label>
+            <label class="form-check form-switch cursor-pointer flex items-center gap-2">
+              <input class="form-check-input" type="checkbox" name="notifyOnWorkbox" <%= mCfg.notifyOnWorkbox !== false ? 'checked' : '' %>>
+              <span class="form-check-label font-medium text-slate-700 dark:text-slate-300">Tự động gửi email thông báo khi có bài viết gửi duyệt / phê duyệt trong Workbox</span>
+            </label>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="btn btn-sm btn-primary rounded-lg px-5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm">
+              <i class="ti ti-device-floppy"></i> Lưu Cấu hình Email
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Test Email Box -->
+      <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden h-fit">
+        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">
+          <i class="ti ti-send me-1 text-emerald-600"></i> Kiểm tra Gửi Email
+        </div>
+        <form action="/admin/site-settings/email/test" method="POST" class="p-5 space-y-3 text-xs">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <p class="text-slate-500 dark:text-slate-400 m-0 leading-relaxed">
+            Gửi ngay một email thử nghiệm để xác nhận API Key và địa chỉ From Email đã hoạt động chính xác.
+          </p>
+          <div>
+            <label for="testEmail" class="form-label font-semibold mb-1 required">Email nhận thử nghiệm</label>
+            <input type="email" id="testEmail" name="testEmail" class="form-control form-control-sm rounded-lg" value="<%= (typeof user !== 'undefined' && user && user.email) ? user.email : (mCfg.notifyEmail || '') %>" placeholder="ban@example.com" required>
+          </div>
+          <button type="submit" class="btn btn-sm btn-outline-success w-full rounded-lg font-semibold inline-flex items-center justify-center gap-1.5">
+            <i class="ti ti-send"></i> Gửi Email Test ngay
+          </button>
+        </form>
       </div>
     </div>
   <% } %>
