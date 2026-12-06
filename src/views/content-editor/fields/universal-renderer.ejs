@@ -1,8 +1,19 @@
 <%
-  const registry = (typeof fieldRegistry !== 'undefined' && fieldRegistry)
-    ? fieldRegistry
-    : require(process.cwd() + '/src/fields').fieldRegistry;
-  const handler = registry.get(field.type);
+  let registry = (typeof fieldRegistry !== 'undefined' && fieldRegistry) ? fieldRegistry : null;
+  if (!registry && typeof locals !== 'undefined' && locals.fieldRegistry) {
+    registry = locals.fieldRegistry;
+  }
+  if (!registry) {
+    try {
+      registry = require('../../../fields').fieldRegistry;
+    } catch {
+      try {
+        const path = require('path');
+        registry = require(path.resolve(process.cwd(), 'core/src/fields')).fieldRegistry;
+      } catch {}
+    }
+  }
+  const handler = registry ? registry.get(field.type) : null;
   const viewSlug = (handler && handler.viewSlug) ? handler.viewSlug : 'single-line-text';
 
   // 1. Kiểm tra quyền Field ACL
@@ -36,6 +47,8 @@
 <% if (!isHidden) { %>
   <div class="<%= colClass %> field-outer-wrapper"
        id="field-wrapper-<%= field._id %>"
+       data-field-id="<%= field._id %>"
+       data-field-name="<%= field.name %>"
        <% if (field.visibility && field.visibility.dependsOn) { %>
          data-condition-depends="<%= field.visibility.dependsOn %>"
          data-condition-op="<%= field.visibility.operator %>"

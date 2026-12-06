@@ -89,7 +89,7 @@
       <div class="d-flex flex-wrap gap-2 flex flex-wrap">
         <% u.inheritingTemplates.forEach(t => { %>
           <a href="/admin/template-manager/<%= t._id %>" class="badge bg-purple-50 text-purple-700 hover:bg-purple-100 p-2 d-flex align-items-center gap-2 border border-purple-200 rounded-lg text-decoration-none transition-all duration-150 active:scale-95 flex items-center gap-2">
-            <i class="<%= t.icon || 'ti ti-file-text' %> text-base"></i>
+            <i class="<%= (typeof toTablerIconClass === 'function' ? toTablerIconClass(t.icon, 'ti ti-file-text') : (t.icon || 'ti ti-file-text')) %> text-base"></i>
             <span class="fs-3 fw-semibold text-xs font-semibold"><%= t.displayName || t.name %></span>
           </a>
         <% }) %>

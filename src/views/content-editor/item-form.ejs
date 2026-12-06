@@ -1,12 +1,21 @@
 <% const itemFields=item.fields instanceof Map ? Object.fromEntries(item.fields) : (item.fields || {}); const
   sections=template && template.sections ? template.sections : []; const resolvedIcon=typeof
-  resolveItemIcon==='function' ? resolveItemIcon(item, template) : (item.icon || (template && template.icon) || 'page'
-  ); const tplIcon=resolvedIcon; const tplName=template && template.displayName ? template.displayName : (template ?
-  template.name : 'Unknown' ); const lang=typeof currentLang !=='undefined' ? currentLang : 'vi' ; const ver=typeof
-  currentVersion !=='undefined' ? currentVersion : 1; const langs=typeof languagesList !=='undefined' ? languagesList :
-  [{ code: 'vi' , name: 'Tiếng Việt' , hasContent: true }]; const vers=typeof versionsList !=='undefined' ? versionsList
-  : [{ version: 1 }]; %>
-  <form id="itemEditForm" class="d-flex flex-column h-100 overflow-hidden" data-item-id="<%= item._id %>" data-lang="<%= lang %>"
+  resolveItemIcon==='function' ? resolveItemIcon(item, template) : (item.icon || (template && template.icon) || 'page');
+  const getTablerIcon = typeof toTablerIconClass === 'function' ? toTablerIconClass : function(ic, fallback = 'ti ti-template') {
+    if (!ic) return fallback;
+    const s = String(ic).trim();
+    if (s.startsWith('ti ti-')) return s;
+    if (s.startsWith('ti-')) return 'ti ' + s;
+    const map = { folder: 'ti ti-folder', 'folder-open': 'ti ti-folder-open', page: 'ti ti-file-text', template: 'ti ti-template', layout: 'ti ti-layout', media: 'ti ti-photo', settings: 'ti ti-settings' };
+    return map[s] || (/^[a-z0-9-]+$/.test(s) ? 'ti ti-' + s : fallback);
+  };
+  const tplIcon = getTablerIcon(template && template.icon ? template.icon : 'template', 'ti ti-template');
+  const tplName=template && template.displayName ? template.displayName : (template ? template.name : 'Unknown');
+  const lang=typeof currentLang !=='undefined' ? currentLang : 'vi';
+  const ver=typeof currentVersion !=='undefined' ? currentVersion : 1;
+  const langs=typeof languagesList !=='undefined' ? languagesList : [{ code: 'vi', name: 'Tiếng Việt', hasContent: true }];
+  const vers=typeof versionsList !=='undefined' ? versionsList : [{ version: 1 }]; %>
+  <form id="itemEditForm" method="POST" action="javascript:void(0);" onsubmit="event.preventDefault(); if (typeof submitItemForm === 'function') submitItemForm(); return false;" class="d-flex flex-column h-100 overflow-hidden" data-item-id="<%= item._id %>" data-lang="<%= lang %>"
     data-version="<%= ver %>" data-db="<%= typeof currentDb !== 'undefined' ? currentDb : 'master' %>">
     <!-- Hidden Form Metadata -->
       <input type="hidden" name="id" id="formItemId" value="<%= item._id %>" />
@@ -69,20 +78,20 @@
                     <%= item.displayName || item.name %>
                   </h3>
                   <span
-                    class="badge bg-slate-100 dark:bg-slate-800 font-monospace text-slate-500 border border-slate-200 dark:border-slate-700 text-xs"
+                    class="badge bg-slate-100 dark:bg-slate-800 font-monospace text-slate-500 border border-slate-200 dark:border-slate-700 text-xs d-inline-flex align-items-center" style="max-height: 24px;"
                     id="headerTechnicalName">
                     <%= item.name %>
                   </span>
                   <span
-                    class="badge bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50 text-xs">
+                    class="badge bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50 text-xs d-inline-flex align-items-center flex-nowrap" style="max-height: 24px;">
                     <i class="<%= tplIcon %> me-1"></i>
-                    <%= tplName %>
+                    <span><%= tplName %></span>
                   </span>
                   <% if (typeof workflowStateInfo !=='undefined' && workflowStateInfo && workflowStateInfo.state) { %>
                     <% if (workflowStateInfo.isFinal) { %>
                       <span
                         id="btnWorkflowTriggerBadge"
-                        class="badge bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 border text-xs d-inline-flex align-items-center gap-1 select-none"
+                        class="badge bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 border text-xs d-inline-flex align-items-center gap-1 select-none" style="max-height: 24px;"
                         title="Quy trình: <%= workflowStateInfo.workflow.displayName || workflowStateInfo.workflow.name %> — Trạng thái: <%= workflowStateInfo.state.displayName || workflowStateInfo.state.name %> (Đã duyệt)">
                         <i class="<%= workflowStateInfo.state.icon || 'ti ti-circle-check' %> me-1"></i>
                         <span><%= workflowStateInfo.state.displayName || workflowStateInfo.state.name %></span>
@@ -92,7 +101,7 @@
                         id="btnWorkflowTriggerBadge"
                         data-action="workflow:execute-command"
                         data-item-id="<%= item._id %>"
-                        class="badge bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 hover:bg-amber-100 cursor-pointer border text-xs d-inline-flex align-items-center gap-1 transition"
+                        class="badge bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 hover:bg-amber-100 cursor-pointer border text-xs d-inline-flex align-items-center gap-1 transition" style="max-height: 24px;"
                         onclick="if(typeof window.openWorkflowExecuteModal === 'function') { window.openWorkflowExecuteModal('<%= item._id %>'); } else { document.getElementById('btn-workflow-execute')?.click(); }"
                         title="Quy trình: <%= workflowStateInfo.workflow.displayName || workflowStateInfo.workflow.name %> — Bấm để chuyển bước duyệt">
                         <i class="<%= workflowStateInfo.state.icon || 'ti ti-clock' %> me-1 pointer-events-none"></i>
@@ -106,14 +115,14 @@
                   <% } %>
                     <% if (typeof isPublishedOnWeb !=='undefined' ) { %>
                       <span
-                        class="badge <%= isPublishedOnWeb ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800' %> border text-xs"
+                        class="badge <%= isPublishedOnWeb ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800' %> border text-xs d-inline-flex align-items-center" style="max-height: 24px;"
                         title="<%= isPublishedOnWeb ? 'Đã xuất bản trên Web' : 'Chưa xuất bản trên Web' %>">
                         <i class="ti <%= isPublishedOnWeb ? 'ti-world' : 'ti-world-off' %> me-1"></i>
                         <%= isPublishedOnWeb ? 'Live on Web' : 'Unpublished' %>
                       </span>
                     <% } %>
                     <% if (typeof currentDb !=='undefined' && currentDb==='web' ) { %>
-                      <span class="badge bg-amber-500 text-white border-none text-xs"
+                      <span class="badge bg-amber-500 text-white border-none text-xs d-inline-flex align-items-center" style="max-height: 24px;"
                         title="Đang xem trên Web Database">
                         <i class="ti ti-world me-1"></i>Web Store (Chỉ đọc)
                       </span>
@@ -121,18 +130,18 @@
                       <!-- Publish Status Badge on Master -->
                       <% const pStatus=typeof publishStatus !=='undefined' ? publishStatus : 'UNPUBLISHED'; %>
                       <% if (pStatus==='PUBLISHED' ) { %>
-                        <span class="badge bg-emerald-600 text-white text-xs border-none"
+                        <span class="badge bg-emerald-600 text-white text-xs border-none d-inline-flex align-items-center" style="max-height: 24px;"
                           title="Đã xuất bản và khớp phiên bản">
                           <i class="ti ti-circle-check me-1"></i>Đã xuất bản
                         </span>
                       <% } else if (pStatus==='CHANGED' ) { %>
-                        <span class="badge bg-amber-500 text-white text-xs border-none"
+                        <span class="badge bg-amber-500 text-white text-xs border-none d-inline-flex align-items-center" style="max-height: 24px;"
                           title="Đã sửa trên Master nhưng chưa xuất bản lại">
                           <i class="ti ti-refresh-alert me-1"></i>Có thay đổi chưa xuất bản
                         </span>
                       <% } else { %>
                         <span
-                          class="badge bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs border border-slate-300 dark:border-slate-700"
+                          class="badge bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs border border-slate-300 dark:border-slate-700 d-inline-flex align-items-center" style="max-height: 24px;"
                           title="Chưa từng xuất bản sang Web">
                           <i class="ti ti-cloud-off me-1"></i>Chưa xuất bản
                         </span>
@@ -458,7 +467,7 @@
                                       <div class="row g-2">
                                         <% section.fields.forEach(field => { %>
                                           <% const val = field.effectiveValue !== undefined ? field.effectiveValue : (itemFields[field._id ? field._id.toString() : ''] !== undefined ? itemFields[field._id.toString()] : itemFields[field.name]); %>
-                                          <%- include('./fields/universal-renderer', { field, value: val, componentTemplates: typeof componentTemplates !== 'undefined' ? componentTemplates : [], user: typeof user !== 'undefined' ? user : null, currentDb: typeof currentDb !== 'undefined' ? currentDb : 'master' }) %>
+                                          <%- include('./fields/universal-renderer', { field, value: val, fieldRegistry: typeof fieldRegistry !== 'undefined' ? fieldRegistry : (typeof locals !== 'undefined' ? locals.fieldRegistry : null), componentTemplates: typeof componentTemplates !== 'undefined' ? componentTemplates : [], user: typeof user !== 'undefined' ? user : null, currentDb: typeof currentDb !== 'undefined' ? currentDb : 'master' }) %>
                                         <% }) %>
                                       </div>
                                     </div>
@@ -500,7 +509,7 @@
                   id="btnDiscardChanges">
                   Discard
                 </button>
-                <button type="submit"
+                <button type="button"
                   class="btn btn-primary btn-sm bg-sc-red hover:bg-sc-red-hover active:bg-red-800 border-none font-bold text-white rounded-lg shadow-sm hover:shadow active:scale-95 transition-all duration-150 d-flex align-items-center gap-1.5 px-3.5 py-1 cursor-pointer"
                   id="btnFooterSave">
                   <i class="ti ti-device-floppy"></i>

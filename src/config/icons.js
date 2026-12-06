@@ -268,6 +268,40 @@ function renderIconHtml(iconKey, size = 16, extraClass = '', alt = '') {
   return `<img src="${pageEntry.file}" class="sc-icon-img ${safeClass}" width="${safeSize}" height="${safeSize}" alt="${safeAlt || 'Item'}" />`;
 }
 
+/**
+ * Convert any icon key or legacy string to a safe Tabler icon class
+ * Guarantees to NEVER return a bare class like 'page' or 'placeholder' that collides with framework CSS
+ * @param {string} iconStr
+ * @param {string} [defaultCls='ti ti-file-text']
+ * @returns {string}
+ */
+function toTablerIconClass(iconStr, defaultCls = 'ti ti-file-text') {
+  if (!iconStr || typeof iconStr !== 'string') return defaultCls;
+  const s = iconStr.trim();
+  if (s.startsWith('ti ti-')) return s;
+  if (s.startsWith('ti-')) return 'ti ' + s;
+
+  const MAP = {
+    'folder': 'ti ti-folder',
+    'folder-open': 'ti ti-folder-open',
+    'content-root': 'ti ti-database',
+    'page': 'ti ti-file-text',
+    'layout': 'ti ti-layout',
+    'placeholder': 'ti ti-layout-grid-add',
+    'rendering': 'ti ti-components',
+    'template': 'ti ti-template',
+    'media': 'ti ti-photo',
+    'settings': 'ti ti-settings',
+  };
+  if (Object.prototype.hasOwnProperty.call(MAP, s)) {
+    return MAP[s];
+  }
+  if (/^[a-z0-9-]+$/.test(s)) {
+    return 'ti ti-' + s;
+  }
+  return defaultCls;
+}
+
 module.exports = {
   ICON_REGISTRY,
   LEGACY_ICON_MAP,
@@ -277,4 +311,5 @@ module.exports = {
   resolveItemIcon,
   getIconUrl,
   renderIconHtml,
+  toTablerIconClass,
 };

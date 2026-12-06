@@ -554,6 +554,26 @@ function openFieldModal(sectionId, fieldData = null) {
     maxItemsInput.value = (fieldData && fieldData.config && fieldData.config.maxItems) || '';
   }
 
+  // Multilist & Datasource population
+  const mlSrcMap = {};
+  if (fieldData && fieldData.source) {
+    String(fieldData.source).split(';').map((s) => s.trim()).filter(Boolean).forEach((part) => {
+      const idx = part.indexOf('=');
+      if (idx !== -1) mlSrcMap[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
+    });
+  }
+  const mlDsId = mlSrcMap.datasource || fieldData?.config?.datasourceId || '';
+  const mlIncSubEl = document.getElementById('fieldModalMlIncludeSubfolders');
+  const mlDupEl = document.getElementById('fieldModalMlAllowDuplicates');
+  if (typeof setModalMlDatasource === 'function') setModalMlDatasource(mlDsId);
+  if (mlIncSubEl) mlIncSubEl.checked = mlSrcMap.includeSubfolders !== 'false' && fieldData?.config?.includeSubfolders !== false;
+  if (mlDupEl) mlDupEl.checked = mlSrcMap.allowDuplicates === 'true' || Boolean(fieldData?.config?.allowDuplicates);
+
+  const dsRootEl = document.getElementById('fieldModalDsRootPath');
+  const dsTplEl = document.getElementById('fieldModalDsTemplateFilter');
+  if (dsRootEl) dsRootEl.value = fieldData?.config?.rootPath || '/root/content';
+  if (dsTplEl) dsTplEl.value = fieldData?.config?.templateFilter || 'Folder';
+
   // Conditional visibility
   const dependsInput = document.getElementById('fieldModalDependsOn');
   const operatorSelect = document.getElementById('fieldModalOperator');
@@ -604,10 +624,76 @@ function openFieldModal(sectionId, fieldData = null) {
   modal.show();
 }
 
+async function setModalMlDatasource(id) {
+  const input = document.getElementById('fieldModalMlDatasourceId');
+  const labelEl = document.getElementById('fieldModalMlDsLabel');
+  const pathEl = document.getElementById('fieldModalMlDsPath');
+  const badgeEl = document.getElementById('fieldModalMlDsBadge');
+  const clearBtn = document.getElementById('btnClearMlDatasource');
+  const cleaned = (id || '').trim();
+  if (input) input.value = cleaned;
+  if (clearBtn) clearBtn.classList.toggle('d-none', !cleaned);
+
+  if (!cleaned) {
+    if (labelEl) labelEl.textContent = 'Chưa chọn thư mục datasource';
+    if (pathEl) pathEl.textContent = 'Chọn thư mục trong cây Content (ví dụ /root/content/settings/...)';
+    if (badgeEl) badgeEl.innerHTML = '';
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/items/resolve-multilist-items', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+      },
+      body: JSON.stringify({ ids: [], datasourceId: cleaned }),
+    });
+    const data = await res.json();
+    if (data.validDatasource && data.datasourceItem) {
+      if (labelEl) labelEl.textContent = data.datasourceItem.displayName || data.datasourceItem.name;
+      if (pathEl) pathEl.textContent = data.datasourceItem.path;
+      if (badgeEl) badgeEl.innerHTML = '<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]"><i class="ti ti-check me-0.5"></i>Hợp lệ</span>';
+    } else {
+      if (labelEl) labelEl.textContent = data.datasourceItem ? (data.datasourceItem.displayName || data.datasourceItem.name) : `ID: ${cleaned}`;
+      if (pathEl) pathEl.textContent = data.reason || 'Datasource không hợp lệ';
+      if (badgeEl) badgeEl.innerHTML = `<span class="badge bg-amber-50 text-amber-700 border border-amber-200 text-[10px]">${data.reason || 'Không hợp lệ'}</span>`;
+    }
+  } catch {
+    if (labelEl) labelEl.textContent = `ID: ${cleaned}`;
+    if (pathEl) pathEl.textContent = 'Không thể xác minh datasource';
+  }
+}
+
+document.getElementById('btnPickMlDatasource')?.addEventListener('click', () => {
+  if (!window.ItemPicker || typeof window.ItemPicker.open !== 'function') {
+    alert('ItemPicker chưa sẵn sàng.');
+    return;
+  }
+  const currentId = document.getElementById('fieldModalMlDatasourceId')?.value.trim() || '';
+  window.ItemPicker.open({
+    title: 'Chọn thư mục Datasource cho Multilist',
+    rootPath: '/root/content',
+    foldersOnly: true,
+    allowedTemplate: 'Folder',
+    selectedId: currentId,
+    onSelect: (picked) => {
+      setModalMlDatasource(picked ? picked._id || picked.id : '');
+    },
+  });
+});
+
+document.getElementById('btnClearMlDatasource')?.addEventListener('click', () => {
+  setModalMlDatasource('');
+});
+
 function toggleSourceField() {
   const typeSelect = document.getElementById('fieldModalType');
   const sourceContainer = document.getElementById('fieldSourceContainer');
   const repeaterContainer = document.getElementById('fieldRepeaterContainer');
+  const multilistContainer = document.getElementById('fieldMultilistContainer');
+  const datasourceContainer = document.getElementById('fieldDatasourceContainer');
 
   if (typeSelect) {
     if (sourceContainer) {
@@ -615,6 +701,16 @@ function toggleSourceField() {
     }
     if (repeaterContainer) {
       repeaterContainer.style.display = typeSelect.value === 'Repeater' ? 'block' : 'none';
+    }
+    if (multilistContainer) {
+      multilistContainer.style.display = typeSelect.value === 'Multilist' ? 'block' : 'none';
+    }
+    if (datasourceContainer) {
+      datasourceContainer.style.display = typeSelect.value === 'Datasource' ? 'block' : 'none';
+      if (typeSelect.value === 'Datasource' && !document.getElementById('fieldModalId')?.value) {
+        const sharedChk = document.getElementById('fieldModalShared');
+        if (sharedChk) sharedChk.checked = true;
+      }
     }
   }
 }
@@ -641,6 +737,35 @@ if (fieldForm) {
         colSpan: Number(document.getElementById('fieldModalColSpan')?.value || 12),
       },
     };
+
+    // Multilist config & source string builder
+    if (payload.type === 'Multilist') {
+      const dsId = document.getElementById('fieldModalMlDatasourceId')?.value.trim() || '';
+      const incSub = document.getElementById('fieldModalMlIncludeSubfolders')?.checked !== false;
+      const allowDup = Boolean(document.getElementById('fieldModalMlAllowDuplicates')?.checked);
+
+      if (!dsId) {
+        alert('Vui lòng bấm "Chọn thư mục" để chọn thư mục Datasource cho trường Multilist.');
+        return;
+      }
+
+      const parts = [`datasource=${dsId}`, `allowDuplicates=${allowDup}`, `includeSubfolders=${incSub}`];
+      payload.source = parts.join(';');
+      payload.config = {
+        datasourceId: dsId,
+        allowDuplicates: allowDup,
+        includeSubfolders: incSub,
+      };
+    }
+
+    // Datasource config
+    if (payload.type === 'Datasource') {
+      payload.config = {
+        rootPath: document.getElementById('fieldModalDsRootPath')?.value.trim() || '/root/content',
+        templateFilter: document.getElementById('fieldModalDsTemplateFilter')?.value.trim() || 'Folder',
+        foldersOnly: true,
+      };
+    }
 
     // Repeater config
     if (payload.type === 'Repeater') {

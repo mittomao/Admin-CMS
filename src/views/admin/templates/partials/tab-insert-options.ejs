@@ -43,7 +43,7 @@
                   class="form-check-input m-0 insert-option-checkbox rounded text-primary focus:ring-primary cursor-pointer"
                   <%= isChecked ? 'checked' : '' %>
                 />
-                <i class="<%= t.icon || 'ti ti-file-text' %> fs-2 text-base <%= isChecked ? 'text-primary' : 'text-slate-500' %>"></i>
+                <i class="<%= (typeof toTablerIconClass === 'function' ? toTablerIconClass(t.icon, 'ti ti-file-text') : (t.icon || 'ti ti-file-text')) %> fs-2 text-base <%= isChecked ? 'text-primary' : 'text-slate-500' %>"></i>
                 <div class="overflow-hidden min-w-0 flex-fill">
                   <div class="fw-semibold text-truncate small text-slate-800 text-xs font-medium truncate"><%= t.displayName || t.name %></div>
                   <div class="text-muted font-monospace font-mono text-[10px] text-slate-400 truncate"><%= t.name %></div>

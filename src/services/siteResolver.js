@@ -1,9 +1,21 @@
 const mongoose = require('mongoose');
 const PublishedItem = require('../models/PublishedItem');
+const Template = require('../models/Template');
+const { isFolderItem } = require('../config/icons');
 const { NotFoundError, AppError } = require('../utils/errors');
 const logger = require('../utils/logger');
 const branding = require('../config/branding');
 const languageService = require('./languageService');
+
+function isNonPageTemplate(tpl) {
+  if (!tpl) return false;
+  const tplPath = (tpl.path || '').toLowerCase();
+  const templatesRoot = (branding.PATHS.TEMPLATES || '/root/templates').toLowerCase();
+  return (
+    tplPath.startsWith(`${templatesRoot}/project/data`) ||
+    tplPath.startsWith(`${templatesRoot}/feature/settings`)
+  );
+}
 
 class SiteResolver {
   constructor() {
@@ -138,6 +150,12 @@ class SiteResolver {
       lowerPath.startsWith('/root/system') ||
       lowerPath.startsWith('/root/layout')
     ) {
+      throw new NotFoundError(`Path is not a public page: ${rawUrl}`);
+    }
+
+    // 6.1b. Exclude Folder items and Data items (non-page templates) from public URL resolution
+    const itemTpl = item.templateId ? await Template.findById(item.templateId).select('_id name displayName path').lean() : null;
+    if (isFolderItem(item, itemTpl) || isNonPageTemplate(itemTpl)) {
       throw new NotFoundError(`Path is not a public page: ${rawUrl}`);
     }
 

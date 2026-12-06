@@ -374,6 +374,41 @@ class ReferenceService {
       });
     });
 
+    // 9b. Template Standard Values & Field Default Datasource/Multilist References
+    try {
+      const idStringsForTpl = targetIdList.map((tId) => tId.toString());
+      const allTemplates = await Template.find({ _id: { $nin: targetIdList } })
+        .select('_id name displayName path standardValues sections')
+        .lean();
+
+      for (const tpl of allTemplates) {
+        const rawTplJson = JSON.stringify({
+          standardValues: tpl.standardValues || {},
+          sections: (tpl.sections || []).map((s) =>
+            (s.fields || []).map((f) => ({ defaultValue: f.defaultValue, source: f.source, config: f.config }))
+          ),
+        });
+        const matchedId = idStringsForTpl.find((idStr) => rawTplJson.includes(idStr));
+        if (matchedId) {
+          const target = targetIdMap.get(matchedId) || item;
+          references.push({
+            targetId: matchedId,
+            targetName: target.displayName || target.name,
+            targetPath: target.path,
+            sourceId: tpl._id.toString(),
+            sourceName: tpl.displayName || tpl.name,
+            sourcePath: tpl.path || `/root/templates/${tpl.name}`,
+            sourceType: 'Template',
+            referenceType: 'DATASOURCE',
+            severity: 'BLOCK',
+            description: `Thư mục/Item đang được cấu hình làm Datasource mặc định (Standard Values) trong Template '${tpl.displayName || tpl.name}'.`,
+          });
+        }
+      }
+    } catch (tplRefErr) {
+      logger.debug(`Template datasource reference check fallback: ${tplRefErr.message}`);
+    }
+
     // 10. Media & Rich Text References (Images, data-media-id, data-item-id)
     const publicIds = [];
     allTargets.forEach((t) => {

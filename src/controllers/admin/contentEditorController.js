@@ -14,6 +14,8 @@ const logger = require('../../utils/logger');
 const branding = require('../../config/branding');
 const { ForbiddenError, NotFoundError } = require('../../utils/errors');
 const eventBus = require('../../utils/eventBus');
+const { fieldRegistry } = require('../../fields');
+const { isFolderItem, toTablerIconClass } = require('../../config/icons');
 
 const isLayoutItem = (p) => p && (p.toLowerCase().startsWith(branding.PATHS.LAYOUT.toLowerCase()) || p.toLowerCase().startsWith('/root/layout'));
 
@@ -200,6 +202,8 @@ const contentEditorController = {
           availableCommands: [],
           isPublishedOnWeb: true,
           publishStatus: 'PUBLISHED',
+          fieldRegistry,
+          toTablerIconClass,
           currentDb: 'web',
           isOrphan,
         });
@@ -274,6 +278,8 @@ const contentEditorController = {
         availableCommands,
         isPublishedOnWeb,
         publishStatus,
+        fieldRegistry,
+        toTablerIconClass,
         currentDb: 'master',
         isOrphan: false,
       });
@@ -1300,6 +1306,350 @@ const contentEditorController = {
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       return res.send(html);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * GET /api/items/multilist-options
+   * Fetch available candidate items under a datasource folder for Multilist UI
+   */
+  async getMultilistOptions(req, res, next) {
+    try {
+      const datasourceId = (req.query.datasourceId || '').trim();
+      const templateFilter = (req.query.template || '').trim();
+      const includeSubfolders = req.query.includeSubfolders !== 'false';
+      const displayField = (req.query.displayField || '').trim();
+      const q = (req.query.q || '').trim();
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+      const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+      const user = req.session?.user || req.user || null;
+
+      if (!datasourceId) {
+        return res.json({
+          success: true,
+          validDatasource: false,
+          reason: 'Chưa chọn datasource',
+          datasourceItem: null,
+          total: 0,
+          items: [],
+        });
+      }
+
+      if (!mongoose.Types.ObjectId.isValid(datasourceId)) {
+        return res.json({
+          success: true,
+          validDatasource: false,
+          reason: 'Datasource không hợp lệ',
+          datasourceItem: null,
+          total: 0,
+          items: [],
+        });
+      }
+
+      const dsItem = await Item.findOne({
+        _id: datasourceId,
+        deleted: { $ne: true },
+        isDeleted: { $ne: true },
+      })
+        .populate('templateId', '_id name displayName icon')
+        .lean();
+
+      if (!dsItem) {
+        return res.json({
+          success: true,
+          validDatasource: false,
+          reason: 'Datasource không tồn tại hoặc đã bị xoá',
+          datasourceItem: null,
+          total: 0,
+          items: [],
+        });
+      }
+
+      const dsTpl = dsItem.templateId && typeof dsItem.templateId === 'object' ? dsItem.templateId : null;
+      if (!isFolderItem(dsItem, dsTpl)) {
+        return res.json({
+          success: true,
+          validDatasource: false,
+          reason: 'Datasource không phải thư mục hợp lệ',
+          datasourceItem: {
+            _id: dsItem._id.toString(),
+            name: dsItem.name,
+            displayName: dsItem.displayName || dsItem.name,
+            path: dsItem.path,
+          },
+          total: 0,
+          items: [],
+        });
+      }
+
+      // Resolve template filter if provided (by ID or name, case-insensitive)
+      let matchedTemplateIds = [];
+      let matchedTemplate = null;
+      if (templateFilter) {
+        if (mongoose.Types.ObjectId.isValid(templateFilter)) {
+          matchedTemplate = await Template.findById(templateFilter).select('_id name displayName sections').lean();
+        } else {
+          const escaped = templateFilter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          matchedTemplate = await Template.findOne({
+            name: { $regex: new RegExp(`^${escaped}$`, 'i') },
+          })
+            .select('_id name displayName sections')
+            .lean();
+        }
+        if (matchedTemplate) {
+          matchedTemplateIds = [matchedTemplate._id];
+        } else {
+          return res.json({
+            success: true,
+            validDatasource: true,
+            reason: '',
+            datasourceItem: {
+              _id: dsItem._id.toString(),
+              name: dsItem.name,
+              displayName: dsItem.displayName || dsItem.name,
+              path: dsItem.path,
+            },
+            total: 0,
+            items: [],
+          });
+        }
+      }
+
+      const query = {
+        deleted: { $ne: true },
+        isDeleted: { $ne: true },
+        ...(includeSubfolders ? { ancestors: dsItem._id } : { parentId: dsItem._id }),
+      };
+
+      if (matchedTemplateIds.length > 0) {
+        query.templateId = { $in: matchedTemplateIds };
+      }
+
+      if (q) {
+        const qEscaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const qRegex = new RegExp(qEscaped, 'i');
+        query.$or = [{ name: qRegex }, { displayName: qRegex }, { path: qRegex }];
+      }
+
+      let docs = await Item.find(query)
+        .select('_id name displayName path templateId sortOrder fields sharedFields languages')
+        .populate('templateId', '_id name displayName sections')
+        .sort({ sortOrder: 1, name: 1 })
+        .lean();
+
+      if (user) {
+        docs = await aclService.filterReadable(user, docs);
+      }
+
+      const total = docs.length;
+      const sliced = docs.slice(offset, offset + limit);
+
+      const extractDisplayVal = (doc) => {
+        if (!displayField) return '';
+        const tpl = doc.templateId && typeof doc.templateId === 'object' ? doc.templateId : matchedTemplate;
+        let fieldId = null;
+        if (tpl && Array.isArray(tpl.sections)) {
+          for (const sec of tpl.sections) {
+            const f = (sec.fields || []).find((fd) => fd.name && fd.name.toLowerCase() === displayField.toLowerCase());
+            if (f) {
+              fieldId = (f._id || f.id).toString();
+              break;
+            }
+          }
+        }
+        const readFromMap = (m) => {
+          if (!m) return undefined;
+          if (fieldId && m[fieldId] !== undefined) return m[fieldId];
+          if (m[displayField] !== undefined) return m[displayField];
+          return undefined;
+        };
+        let val = readFromMap(doc.sharedFields);
+        if (val === undefined && Array.isArray(doc.languages) && doc.languages.length > 0) {
+          const langObj = doc.languages.find((l) => l.code === 'vi') || doc.languages[0];
+          val = readFromMap(langObj?.unversionedFields);
+          if (val === undefined && Array.isArray(langObj?.versions) && langObj.versions.length > 0) {
+            const latestVer = langObj.versions[langObj.versions.length - 1];
+            val = readFromMap(latestVer?.fields);
+          }
+        }
+        if (val === undefined) val = readFromMap(doc.fields);
+        return val !== undefined && val !== null ? String(val) : '';
+      };
+
+      const items = sliced.map((doc) => ({
+        _id: doc._id.toString(),
+        name: doc.name,
+        displayName: doc.displayName || doc.name,
+        path: doc.path,
+        templateName: doc.templateId?.displayName || doc.templateId?.name || '',
+        displayValue: extractDisplayVal(doc),
+      }));
+
+      return res.json({
+        success: true,
+        validDatasource: true,
+        reason: '',
+        datasourceItem: {
+          _id: dsItem._id.toString(),
+          name: dsItem.name,
+          displayName: dsItem.displayName || dsItem.name,
+          path: dsItem.path,
+        },
+        total,
+        items,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * POST /api/items/resolve-multilist-items
+   * Batch resolve selected item IDs & datasource metadata (no N+1)
+   */
+  async resolveMultilistItems(req, res, next) {
+    try {
+      const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : [];
+      const datasourceId = (req.body?.datasourceId || '').trim();
+      const templateFilter = (req.body?.template || '').trim();
+      const includeSubfolders = req.body?.includeSubfolders !== false;
+      const displayField = (req.body?.displayField || '').trim();
+      const user = req.session?.user || req.user || null;
+
+      let dsItem = null;
+      let validDatasource = false;
+      let datasourceReason = 'Chưa chọn datasource';
+      if (datasourceId) {
+        if (!mongoose.Types.ObjectId.isValid(datasourceId)) {
+          datasourceReason = 'Datasource không hợp lệ';
+        } else {
+          dsItem = await Item.findOne({
+            _id: datasourceId,
+            deleted: { $ne: true },
+            isDeleted: { $ne: true },
+          })
+            .populate('templateId', '_id name displayName')
+            .lean();
+          if (!dsItem) {
+            datasourceReason = 'Datasource không tồn tại hoặc đã bị xoá';
+          } else {
+            const dsTpl = dsItem.templateId && typeof dsItem.templateId === 'object' ? dsItem.templateId : null;
+            if (!isFolderItem(dsItem, dsTpl)) {
+              datasourceReason = 'Datasource không phải thư mục hợp lệ';
+            } else {
+              validDatasource = true;
+              datasourceReason = '';
+            }
+          }
+        }
+      }
+
+      const validObjectIds = rawIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+      let docs = [];
+      if (validObjectIds.length > 0) {
+        docs = await Item.find({
+          _id: { $in: validObjectIds },
+          deleted: { $ne: true },
+          isDeleted: { $ne: true },
+        })
+          .select('_id name displayName path parentId ancestors templateId fields sharedFields languages')
+          .populate('templateId', '_id name displayName sections')
+          .lean();
+        if (user) {
+          docs = await aclService.filterReadable(user, docs);
+        }
+      }
+
+      const docMap = new Map(docs.map((d) => [d._id.toString(), d]));
+      const items = rawIds.map((id) => {
+        const doc = docMap.get(String(id));
+        if (!doc) {
+          return {
+            _id: String(id),
+            name: String(id),
+            displayName: `(Không tồn tại / Đã xoá: ${id})`,
+            path: '',
+            missing: true,
+            outOfDatasource: true,
+            wrongTemplate: false,
+            displayValue: '',
+          };
+        }
+
+        let outOfDatasource = false;
+        if (validDatasource && dsItem) {
+          const dsIdStr = dsItem._id.toString();
+          if (includeSubfolders) {
+            const ancestorStrs = Array.isArray(doc.ancestors) ? doc.ancestors.map((a) => a.toString()) : [];
+            outOfDatasource = !ancestorStrs.includes(dsIdStr);
+          } else {
+            outOfDatasource = !doc.parentId || doc.parentId.toString() !== dsIdStr;
+          }
+        }
+
+        let wrongTemplate = false;
+        if (templateFilter && doc.templateId) {
+          const tplName = (doc.templateId.name || '').toLowerCase();
+          const tplIdStr = (doc.templateId._id || '').toString();
+          wrongTemplate =
+            tplName !== templateFilter.toLowerCase() && tplIdStr !== templateFilter;
+        }
+
+        let displayValue = '';
+        if (displayField) {
+          const tpl = doc.templateId && typeof doc.templateId === 'object' ? doc.templateId : null;
+          let fieldId = null;
+          if (tpl && Array.isArray(tpl.sections)) {
+            for (const sec of tpl.sections) {
+              const f = (sec.fields || []).find((fd) => fd.name && fd.name.toLowerCase() === displayField.toLowerCase());
+              if (f) {
+                fieldId = (f._id || f.id).toString();
+                break;
+              }
+            }
+          }
+          const readMap = (m) => (m ? (fieldId && m[fieldId] !== undefined ? m[fieldId] : m[displayField]) : undefined);
+          let val = readMap(doc.sharedFields);
+          if (val === undefined && Array.isArray(doc.languages) && doc.languages.length > 0) {
+            const l = doc.languages.find((x) => x.code === 'vi') || doc.languages[0];
+            val = readMap(l?.unversionedFields);
+            if (val === undefined && Array.isArray(l?.versions) && l.versions.length > 0) {
+              val = readMap(l.versions[l.versions.length - 1]?.fields);
+            }
+          }
+          if (val === undefined) val = readMap(doc.fields);
+          if (val !== undefined && val !== null) displayValue = String(val);
+        }
+
+        return {
+          _id: doc._id.toString(),
+          name: doc.name,
+          displayName: doc.displayName || doc.name,
+          path: doc.path,
+          templateName: doc.templateId?.displayName || doc.templateId?.name || '',
+          missing: false,
+          outOfDatasource,
+          wrongTemplate,
+          displayValue,
+        };
+      });
+
+      return res.json({
+        success: true,
+        validDatasource,
+        reason: datasourceReason,
+        datasourceItem: dsItem
+          ? {
+              _id: dsItem._id.toString(),
+              name: dsItem.name,
+              displayName: dsItem.displayName || dsItem.name,
+              path: dsItem.path,
+            }
+          : null,
+        items,
+      });
     } catch (err) {
       next(err);
     }

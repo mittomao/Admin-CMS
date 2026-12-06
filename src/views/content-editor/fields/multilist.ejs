@@ -1,0 +1,169 @@
+<%
+  const readOnly = typeof isReadOnly !== 'undefined' && Boolean(isReadOnly);
+
+  // Parse source string: datasource=<folderId>;template=<Tpl>;max=N;min=N;allowDuplicates=false;includeSubfolders=true;displayField=<Field>
+  const srcCfg = {
+    datasource: (field.config && (field.config.datasourceId || field.config.datasourceField)) || '',
+    template: (field.config && field.config.template) || '',
+    max: (field.config && field.config.maxItems) || null,
+    min: (field.config && field.config.minItems) || null,
+    allowDuplicates: Boolean(field.config && field.config.allowDuplicates),
+    includeSubfolders: field.config && field.config.includeSubfolders !== undefined ? Boolean(field.config.includeSubfolders) : true,
+    displayField: (field.config && field.config.displayField) || '',
+  };
+
+  if (field.source && typeof field.source === 'string') {
+    field.source.split(';').map(s => s.trim()).filter(Boolean).forEach(part => {
+      const idx = part.indexOf('=');
+      if (idx === -1) return;
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      if (k === 'datasource') srcCfg.datasource = v;
+      else if (k === 'template') srcCfg.template = v;
+      else if (k === 'max' && !Number.isNaN(parseInt(v, 10))) srcCfg.max = parseInt(v, 10);
+      else if (k === 'min' && !Number.isNaN(parseInt(v, 10))) srcCfg.min = parseInt(v, 10);
+      else if (k === 'allowDuplicates') srcCfg.allowDuplicates = v === 'true' || v === '1';
+      else if (k === 'includeSubfolders') srcCfg.includeSubfolders = v !== 'false' && v !== '0';
+      else if (k === 'displayField') srcCfg.displayField = v;
+    });
+  }
+
+  let selectedIds = [];
+  if (Array.isArray(value)) {
+    selectedIds = value.map(v => String(v && typeof v === 'object' ? (v._id || v.id || '') : v).trim()).filter(Boolean);
+  } else if (typeof value === 'string' && value.trim()) {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) selectedIds = parsed.map(v => String(v).trim()).filter(Boolean);
+      } catch {
+        selectedIds = trimmed.split(',').map(s => s.trim()).filter(Boolean);
+      }
+    } else {
+      selectedIds = trimmed.split(',').map(s => s.trim()).filter(Boolean);
+    }
+  }
+%>
+<div
+  class="mb-3 field-container multilist-field-container"
+  data-field-name="<%= field.name %>"
+  data-field-id="<%= field._id %>"
+  data-datasource-id="<%= srcCfg.datasource %>"
+  data-template="<%= srcCfg.template %>"
+  data-min="<%= srcCfg.min !== null ? srcCfg.min : '' %>"
+  data-max="<%= srcCfg.max !== null ? srcCfg.max : '' %>"
+  data-allow-duplicates="<%= srcCfg.allowDuplicates ? 'true' : 'false' %>"
+  data-include-subfolders="<%= srcCfg.includeSubfolders ? 'true' : 'false' %>"
+  data-display-field="<%= srcCfg.displayField %>"
+  data-readonly="<%= readOnly ? 'true' : 'false' %>"
+>
+  <%- include('./field-header', { field, isReadOnly: readOnly }) %>
+
+  <input
+    type="hidden"
+    class="item-field-input multilist-value-input"
+    name="fields[<%= field.name %>]"
+    value="<%= JSON.stringify(selectedIds) %>"
+    <%= field.required ? 'required' : '' %>
+  />
+
+  <!-- Metadata & Validation Notice Bar -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px]">
+    <div class="d-flex flex-wrap align-items-center gap-2 text-slate-600 dark:text-slate-300">
+      <span>
+        <i class="ti ti-database text-primary me-1"></i>Nguồn (Template):
+        <strong class="font-mono multilist-ds-label"><%= srcCfg.datasource ? 'Đang tải...' : 'Chưa cấu hình datasource trên Template' %></strong>
+      </span>
+      <% if (srcCfg.template) { %>
+        <span class="badge bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50 font-mono" style="font-size: 0.65rem;">
+          template: <%= srcCfg.template %>
+        </span>
+      <% } %>
+      <% if (srcCfg.min || srcCfg.max) { %>
+        <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700" style="font-size: 0.65rem;">
+          <%= srcCfg.min ? `Min: ${srcCfg.min}` : '' %><%= srcCfg.min && srcCfg.max ? ' · ' : '' %><%= srcCfg.max ? `Max: ${srcCfg.max}` : '' %>
+        </span>
+      <% } %>
+    </div>
+    <span class="multilist-selected-count badge bg-primary text-white" style="font-size: 0.65rem;">
+      Đã chọn: <%= selectedIds.length %><%= srcCfg.max ? `/${srcCfg.max}` : '' %>
+    </span>
+  </div>
+
+  <!-- Out-of-datasource Warning Banner -->
+  <div class="multilist-warning-banner alert alert-warning py-1.5 px-2.5 mb-2 text-xs d-none align-items-center gap-2 rounded-lg">
+    <i class="ti ti-alert-triangle flex-shrink-0"></i>
+    <span class="multilist-warning-text"></span>
+  </div>
+
+  <!-- Dual-List Selector -->
+  <div class="row g-2 align-items-stretch">
+    <!-- Left Column: All Candidates -->
+    <div class="col-12 col-md-5">
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 overflow-hidden d-flex flex-column" style="height: 280px;">
+        <div class="px-2.5 py-2 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
+          <div class="d-flex align-items-center justify-content-between mb-1.5">
+            <span class="text-xs fw-bold text-slate-700 dark:text-slate-200">
+              <i class="ti ti-folders me-1 text-slate-400"></i>Tất cả (All)
+            </span>
+            <span class="multilist-all-count text-[11px] text-slate-400 font-mono">0</span>
+          </div>
+          <div class="input-icon">
+            <span class="input-icon-addon"><i class="ti ti-search text-xs"></i></span>
+            <input
+              type="text"
+              class="form-control form-control-sm multilist-search-input text-xs rounded-md"
+              placeholder="Tìm trong datasource..."
+              autocomplete="off"
+            />
+          </div>
+        </div>
+        <div class="multilist-all-list flex-fill overflow-auto p-1.5 space-y-1 text-xs">
+          <div class="text-center py-4 text-slate-400">Đang tải danh sách...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle Controls -->
+    <div class="col-12 col-md-2 d-flex flex-md-column align-items-center justify-content-center gap-1.5 py-1">
+      <% if (!readOnly) { %>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-lg w-full btn-multilist-add" title="Thêm mục đã đánh dấu">
+          <i class="ti ti-chevron-right"></i>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-lg w-full btn-multilist-remove" title="Bỏ mục đã đánh dấu">
+          <i class="ti ti-chevron-left"></i>
+        </button>
+        <div class="d-none d-md-block border-top w-50 my-1"></div>
+        <button type="button" class="btn btn-sm btn-ghost-secondary border rounded-lg w-full btn-multilist-up" title="Di chuyển lên">
+          <i class="ti ti-arrow-up"></i>
+        </button>
+        <button type="button" class="btn btn-sm btn-ghost-secondary border rounded-lg w-full btn-multilist-down" title="Di chuyển xuống">
+          <i class="ti ti-arrow-down"></i>
+        </button>
+      <% } else { %>
+        <span class="text-slate-400 text-[11px]"><i class="ti ti-lock"></i></span>
+      <% } %>
+    </div>
+
+    <!-- Right Column: Selected Items -->
+    <div class="col-12 col-md-5">
+      <div class="border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 overflow-hidden d-flex flex-column" style="height: 280px;">
+        <div class="px-2.5 py-2 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 d-flex align-items-center justify-content-between">
+          <span class="text-xs fw-bold text-slate-700 dark:text-slate-200">
+            <i class="ti ti-list-check me-1 text-primary"></i>Đã chọn (Selected)
+          </span>
+          <span class="text-[11px] text-slate-400">Giữ đúng thứ tự</span>
+        </div>
+        <div class="multilist-selected-list flex-fill overflow-auto p-1.5 space-y-1 text-xs">
+          <div class="text-center py-4 text-slate-400">Chưa có mục nào được chọn</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% if (field.helpText) { %>
+    <div class="form-text text-slate-500 text-xs mt-1"><%= field.helpText %></div>
+  <% } %>
+  <div class="invalid-feedback text-xs mt-1"></div>
+</div>

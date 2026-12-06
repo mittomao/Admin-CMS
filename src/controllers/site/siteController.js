@@ -3,6 +3,8 @@ const ejs = require('ejs');
 const siteResolver = require('../../services/siteResolver');
 const siteRenderer = require('../../services/siteRenderer');
 const PublishedItem = require('../../models/PublishedItem');
+const Template = require('../../models/Template');
+const { isFolderItem } = require('../../config/icons');
 const { NotFoundError } = require('../../utils/errors');
 const logger = require('../../utils/logger');
 const env = require('../../config/env');
@@ -159,12 +161,28 @@ class SiteController {
         `  <url>\n    <loc>${baseUrl}/</loc>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>`,
       ];
 
+      const tplIds = Array.from(new Set(publishedPages.map((p) => p.templateId?.toString()).filter(Boolean)));
+      const tpls = tplIds.length > 0 ? await Template.find({ _id: { $in: tplIds } }).select('_id name displayName path').lean() : [];
+      const tplMap = new Map(tpls.map((t) => [t._id.toString(), t]));
+
       for (const item of publishedPages) {
         const pLower = (item.path || '').toLowerCase();
         if (pLower === branding.PATHS.HOME.toLowerCase() ||
             pLower === branding.PATHS.CONTENT.toLowerCase() ||
             pLower === '/root/content/home' ||
             pLower === '/root/content') continue;
+
+        const tpl = item.templateId ? tplMap.get(item.templateId.toString()) : null;
+        const tplPath = (tpl?.path || '').toLowerCase();
+        const templatesRoot = (branding.PATHS.TEMPLATES || '/root/templates').toLowerCase();
+        if (
+          isFolderItem(item, tpl) ||
+          tplPath.startsWith(`${templatesRoot}/project/data`) ||
+          tplPath.startsWith(`${templatesRoot}/feature/settings`)
+        ) {
+          continue;
+        }
+
         const slug = item.name.toLowerCase().replace(/\s+/g, '-');
         const lastMod = item.publishedAt ? new Date(item.publishedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
 

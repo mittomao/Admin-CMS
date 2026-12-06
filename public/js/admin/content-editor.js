@@ -34,6 +34,19 @@ let navContext = null;
 let isInternalHistoryNavigation = false;
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Strip any accidental content query params from URL
+  if (window.location.search && (window.location.search.includes('fields%5B') || window.location.search.includes('fields['))) {
+    const cleanParams = new URLSearchParams(window.location.search);
+    for (const key of Array.from(cleanParams.keys())) {
+      if (key.startsWith('fields[') || key.startsWith('fields%5B')) {
+        cleanParams.delete(key);
+      }
+    }
+    const cleanSearch = cleanParams.toString();
+    const cleanUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '');
+    window.history.replaceState(null, '', cleanUrl);
+  }
+
   window.__markFormDirty = () => {
     isFormDirty = true;
     updateDirtyState(true);
@@ -51,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateRibbonStateForDb();
   initTreeResizerAndTooltips();
   initNavigateModule();
+  attachItemFormEvents();
 });
 
 // ==========================================
@@ -842,6 +856,9 @@ function attachItemFormEvents() {
   const form = document.getElementById('itemEditForm');
   if (!form) return;
 
+  if (typeof window.initDatasourceFields === 'function') window.initDatasourceFields(form);
+  if (typeof window.initMultilistFields === 'function') window.initMultilistFields(form);
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     submitItemForm();
@@ -849,7 +866,18 @@ function attachItemFormEvents() {
 
   const quickSaveBtn = document.getElementById('quickSaveBtn');
   if (quickSaveBtn) {
-    quickSaveBtn.addEventListener('click', () => submitItemForm());
+    quickSaveBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      submitItemForm();
+    });
+  }
+
+  const btnFooterSave = document.getElementById('btnFooterSave');
+  if (btnFooterSave) {
+    btnFooterSave.addEventListener('click', (e) => {
+      e.preventDefault();
+      submitItemForm();
+    });
   }
 
   const btnDiscard = document.getElementById('btnDiscardChanges');
@@ -1214,23 +1242,59 @@ async function submitItemForm() {
     tinymce.triggerSave();
   }
 
-  const formData = new FormData(form);
   const fields = {};
   const expectedUpdatedAt = document.getElementById('formExpectedUpdatedAt')?.value;
 
+  // Thu thập dữ liệu theo từng field-outer-wrapper để tránh xung đột trùng tên giữa các Component (như Title, Subtitle)
+  const wrappers = form.querySelectorAll('.field-outer-wrapper[data-field-id]');
+  if (wrappers.length > 0) {
+    wrappers.forEach((wrapper) => {
+      const fieldId = wrapper.getAttribute('data-field-id');
+      if (!fieldId) return;
+
+      const radioChecked = wrapper.querySelector('input[type="radio"].item-field-input:checked');
+      if (radioChecked) {
+        fields[fieldId] = radioChecked.value;
+        return;
+      }
+      const radioAny = wrapper.querySelector('input[type="radio"].item-field-input');
+      if (radioAny && !radioChecked) {
+        return;
+      }
+
+      const checkbox = wrapper.querySelector('input[type="checkbox"].item-field-input');
+      if (checkbox) {
+        fields[fieldId] = checkbox.checked;
+        return;
+      }
+
+      const input = wrapper.querySelector('.item-field-input');
+      if (input) {
+        fields[fieldId] = input.value;
+      }
+    });
+  }
+
+  // Bổ sung các input nếu có name="fields[...]" nằm ngoài wrapper
+  const formData = new FormData(form);
   for (const [key, val] of formData.entries()) {
     if (key.startsWith('fields[')) {
       const fieldName = key.slice(7, -1);
-      fields[fieldName] = val;
+      if (fields[fieldName] === undefined) {
+        fields[fieldName] = val;
+      }
     }
   }
 
   // Handle checkboxes not checked in FormData
   const checkboxes = form.querySelectorAll('input[type="checkbox"].item-field-input');
   checkboxes.forEach((cb) => {
+    const wrapper = cb.closest('[data-field-id]');
+    const fieldId = wrapper ? wrapper.getAttribute('data-field-id') : null;
     const nameMatch = cb.name.match(/fields\[(.*?)\]/);
-    if (nameMatch) {
-      fields[nameMatch[1]] = cb.checked;
+    const key = fieldId || (nameMatch ? nameMatch[1] : null);
+    if (key && fields[key] === undefined) {
+      fields[key] = cb.checked;
     }
   });
 
@@ -2854,6 +2918,14 @@ async function executePublishModalAction() {
   }
 
   try {
+    // Tự động lưu form nếu người dùng có thay đổi chưa lưu trước khi Publish
+    if (isFormDirty) {
+      if (progressMsg) {
+        progressMsg.textContent = 'Đang tự động lưu các thay đổi mới nhất vào Master...';
+      }
+      await submitItemForm();
+    }
+
     const csrfToken = getCsrfToken();
     const resp = await fetch('/api/publish', {
       method: 'POST',
@@ -2882,6 +2954,8 @@ async function executePublishModalAction() {
     }
 
     showToast(`Đã đưa tác vụ ${mode} Publish vào hàng đợi xử lý!`, 'success');
+    // Chờ 450ms để worker xuất bản hoàn tất cập nhật vào Web DB
+    await new Promise((r) => setTimeout(r, 450));
     await loadItemWorkspace(targetItemId, currentViewMode, currentLang, currentVersion);
   } catch (err) {
     showError(err.message || 'Đã xảy ra lỗi khi thực hiện xuất bản.');

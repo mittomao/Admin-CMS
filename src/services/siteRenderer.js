@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const fs = require('fs');
 const path = require('path');
 const ejs = require('ejs');
@@ -5,6 +6,11 @@ const webItemService = require('./webItemService');
 const presentationService = require('./presentationService');
 const versionService = require('./versionService');
 const itemService = require('./itemService');
+const Item = require('../models/Item');
+const PublishedItem = require('../models/PublishedItem');
+const Template = require('../models/Template');
+const { isFolderItem } = require('../config/icons');
+const { parseSource: parseMultilistSource, parseValue: parseMultilistValue } = require('../fields/definitions/multilist');
 const renderCache = require('../utils/renderCache');
 const { resolveRichText } = require('../utils/richTextHelper');
 const { AppError, NotFoundError } = require('../utils/errors');
@@ -13,6 +19,16 @@ const env = require('../config/env');
 const branding = require('../config/branding');
 const sitePaths = require('../config/sitePaths');
 const languageService = require('./languageService');
+
+let siteCmsUtils = null;
+try {
+  const cmsUtilsPath = path.join(sitePaths.SITE_DIR, 'utils/cmsUtils.js');
+  if (fs.existsSync(cmsUtilsPath)) {
+    siteCmsUtils = require(cmsUtilsPath);
+  }
+} catch {
+  siteCmsUtils = null;
+}
 
 class SiteRenderer {
   constructor() {
@@ -146,6 +162,17 @@ class SiteRenderer {
         return `/item/${targetId}`;
       },
       navItems: () => navItems,
+      items: (fieldName, opts = {}) =>
+        this.resolveMultilistFieldItems(fieldName, pageFields, item, code, isPreview, opts),
+    };
+    if (siteCmsUtils && typeof siteCmsUtils.createCmsHelpers === 'function') {
+      Object.assign(helpers, siteCmsUtils.createCmsHelpers({
+        field: helpers.field,
+        fields: pageFields,
+        items: helpers.items,
+      }));
+    }
+    Object.assign(helpers, {
       site: {
         name: branding.PROJECT_NAME,
         startItem: branding.PATHS.START_ITEM,
@@ -158,7 +185,7 @@ class SiteRenderer {
       item,
       fields: pageFields,
       isPreview,
-    };
+    });
 
     // 5. Placeholder Rendering Function
     const renderPlaceholder = async (placeholderKey) => {
@@ -182,11 +209,23 @@ class SiteRenderer {
           const componentFields = datasourceFields ? { ...pageFields, ...datasourceFields } : pageFields;
 
           // Component Execution Context
+          const compFieldFn = (fieldName, fallback = '') => {
+            const val = componentFields[fieldName];
+            return val !== undefined && val !== null && val !== '' ? val : fallback;
+          };
+          const compItemsFn = (fieldName, opts = {}) =>
+            this.resolveMultilistFieldItems(fieldName, componentFields, item, code, isPreview, { ...opts, rendering });
+          const compCmsHelpers = siteCmsUtils && typeof siteCmsUtils.createCmsHelpers === 'function'
+            ? siteCmsUtils.createCmsHelpers({ field: compFieldFn, fields: componentFields, items: compItemsFn })
+            : {};
           const componentContext = {
             ...helpers,
+            ...compCmsHelpers,
             item,
             fields: componentFields,
             datasource: datasourceFields,
+            field: compFieldFn,
+            items: compItemsFn,
             params: rendering.parameters || {},
             rendering,
             placeholder: renderPlaceholder,
@@ -319,14 +358,159 @@ class SiteRenderer {
         children = await webItemService.getChildren(homeNode._id);
       }
 
-      return children.map((c) => ({
-        id: c._id.toString(),
-        name: c.name,
-        displayName: c.displayName || c.name,
-        path: c.path,
-        url: '/' + c.name.toLowerCase().replace(/\s+/g, '-'),
-      }));
+      return children
+        .filter((c) => !isFolderItem(c, c.templateId))
+        .map((c) => ({
+          id: c._id.toString(),
+          name: c.name,
+          displayName: c.displayName || c.name,
+          path: c.path,
+          url: '/' + c.name.toLowerCase().replace(/\s+/g, '-'),
+        }));
     } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Resolve Multilist field items strictly scoped to the companion `datasource` field ID.
+   * Out-of-datasource items are skipped and logged; returns clean DTOs without internal IDs or Settings paths.
+   * @param {string} fieldName
+   * @param {object} contextFields
+   * @param {object} ownerItem
+   * @param {string} lang
+   * @param {boolean} isPreview
+   * @param {object} [options]
+   * @returns {Promise<Array<object>>}
+   */
+  async resolveMultilistFieldItems(fieldName, contextFields = {}, ownerItem = null, lang = 'vi', isPreview = false, options = {}) {
+    try {
+      if (!fieldName) return [];
+
+      // Determine datasourceId & fieldDef from options or template field definition
+      let dsId = options.datasourceId ? String(options.datasourceId).trim() : '';
+      let includeSubfolders = options.includeSubfolders !== false;
+      let templateFilter = options.template || '';
+
+      const findFieldDefInTemplate = (tplObj) => {
+        if (!tplObj || !Array.isArray(tplObj.sections)) return null;
+        for (const sec of tplObj.sections) {
+          const fDef = (sec.fields || []).find((f) => f.name === fieldName);
+          if (fDef) return fDef;
+        }
+        return null;
+      };
+
+      let fDef = null;
+      if (ownerItem && ownerItem.templateId) {
+        const tplId = ownerItem.templateId._id || ownerItem.templateId;
+        const tpl = await Template.findById(tplId).select('sections').lean();
+        fDef = findFieldDefInTemplate(tpl);
+      }
+      if (!fDef && options.rendering) {
+        const compTplId = options.rendering.componentTemplate?._id || options.rendering.componentTemplate;
+        if (compTplId) {
+          const compTpl = await Template.findById(compTplId).select('sections').lean();
+          fDef = findFieldDefInTemplate(compTpl);
+        } else if (options.rendering.name) {
+          const compTpl = await Template.findOne({ name: options.rendering.name }).select('sections').lean();
+          fDef = findFieldDefInTemplate(compTpl);
+        }
+      }
+      if (!fDef) {
+        const fallbackTpl = await Template.findOne({ 'sections.fields': { $elemMatch: { name: fieldName, type: 'Multilist' } } })
+          .select('sections')
+          .lean();
+        fDef = findFieldDefInTemplate(fallbackTpl);
+      }
+
+      const rawVal = contextFields[fieldName] !== undefined && contextFields[fieldName] !== ''
+        ? contextFields[fieldName]
+        : (fDef ? fDef.defaultValue : undefined);
+      const selectedIds = parseMultilistValue(rawVal);
+      if (selectedIds.length === 0) return [];
+
+      if (!dsId && fDef) {
+        const parsed = parseMultilistSource(fDef.source || '');
+        const dsVal = parsed.datasource || fDef.config?.datasourceId || '';
+        if (mongoose.Types.ObjectId.isValid(dsVal)) {
+          dsId = dsVal;
+        } else if (dsVal && contextFields[dsVal]) {
+          dsId = String(contextFields[dsVal]).trim();
+        }
+        if (options.includeSubfolders === undefined) includeSubfolders = parsed.includeSubfolders;
+        if (!templateFilter) templateFilter = parsed.template || fDef.config?.template || '';
+      }
+
+      if (!dsId || !mongoose.Types.ObjectId.isValid(dsId)) {
+        logger.warn(`[SiteRenderer] items('${fieldName}') skipped: missing or invalid datasource on template`);
+        return [];
+      }
+
+      const Model = isPreview ? Item : PublishedItem;
+      const dsQuery = isPreview
+        ? { _id: dsId, deleted: { $ne: true }, isDeleted: { $ne: true } }
+        : { _id: dsId, isDeleted: { $ne: true } };
+      const dsItem = await Model.findOne(dsQuery).select('_id').lean();
+      if (!dsItem) {
+        logger.warn(`[SiteRenderer] items('${fieldName}') skipped: datasource '${dsId}' not found in ${isPreview ? 'master' : 'web'}`);
+        return [];
+      }
+
+      const validObjectIds = selectedIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+      if (validObjectIds.length === 0) return [];
+
+      const itemsQuery = isPreview
+        ? { _id: { $in: validObjectIds }, deleted: { $ne: true }, isDeleted: { $ne: true } }
+        : { _id: { $in: validObjectIds }, isDeleted: { $ne: true } };
+
+      const docs = await Model.find(itemsQuery).lean();
+      const docMap = new Map(docs.map((d) => [d._id.toString(), d]));
+
+      let expectedTemplateId = null;
+      if (templateFilter) {
+        if (mongoose.Types.ObjectId.isValid(templateFilter)) {
+          expectedTemplateId = templateFilter;
+        } else {
+          const escaped = templateFilter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const tplDoc = await Template.findOne({ name: { $regex: new RegExp(`^${escaped}$`, 'i') } }).select('_id').lean();
+          if (tplDoc) expectedTemplateId = tplDoc._id.toString();
+        }
+      }
+
+      const result = [];
+      for (const id of validObjectIds) {
+        const doc = docMap.get(id);
+        if (!doc) {
+          logger.warn(`[SiteRenderer] items('${fieldName}') skipped missing/unpublished item '${id}'`);
+          continue;
+        }
+
+        const inScope = includeSubfolders
+          ? Array.isArray(doc.ancestors) && doc.ancestors.some((a) => a.toString() === dsId)
+          : doc.parentId && doc.parentId.toString() === dsId;
+
+        if (!inScope) {
+          logger.warn(`[SiteRenderer] items('${fieldName}') skipped item '${id}' outside datasource '${dsId}'`);
+          continue;
+        }
+
+        if (expectedTemplateId && doc.templateId && doc.templateId.toString() !== expectedTemplateId) {
+          logger.warn(`[SiteRenderer] items('${fieldName}') skipped item '${id}' with non-matching template`);
+          continue;
+        }
+
+        const resolved = isPreview
+          ? await versionService.resolveFields(doc, lang, doc.version || 1)
+          : await webItemService.resolveFields(doc, lang);
+
+        // Return clean DTO only (never expose internal _id, path, or Settings metadata)
+        result.push({ ...(resolved.fields || {}) });
+      }
+
+      return result;
+    } catch (err) {
+      logger.warn(`[SiteRenderer] items('${fieldName}') error: ${err.message}`);
       return [];
     }
   }

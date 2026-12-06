@@ -1,0 +1,68 @@
+<%
+  const readOnly = typeof isReadOnly !== 'undefined' && Boolean(isReadOnly);
+  const currentVal = typeof value !== 'undefined' && value !== null ? String(value).trim() : (field.defaultValue ? String(field.defaultValue).trim() : '');
+  const rootPath = (field.config && field.config.rootPath) ? field.config.rootPath : '/root/content';
+  const templateFilter = (field.config && field.config.templateFilter) ? field.config.templateFilter : 'Folder';
+  const foldersOnly = (field.config && field.config.foldersOnly !== undefined) ? Boolean(field.config.foldersOnly) : true;
+%>
+<div
+  class="mb-3 field-container datasource-field-container"
+  data-field-name="<%= field.name %>"
+  data-field-id="<%= field._id %>"
+  data-root-path="<%= rootPath %>"
+  data-template-filter="<%= templateFilter %>"
+  data-folders-only="<%= foldersOnly ? 'true' : 'false' %>"
+  data-readonly="<%= readOnly ? 'true' : 'false' %>"
+>
+  <%- include('./field-header', { field, isReadOnly: readOnly }) %>
+
+  <input
+    type="hidden"
+    class="item-field-input datasource-value-input"
+    name="fields[<%= field.name %>]"
+    value="<%= currentVal %>"
+    <%= field.required ? 'required' : '' %>
+  />
+
+  <div class="d-flex align-items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50">
+    <span class="w-7 h-7 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 d-flex align-items-center justify-content-center flex-shrink-0">
+      <i class="ti ti-folder-search text-sm"></i>
+    </span>
+
+    <div class="flex-fill min-w-0">
+      <div class="datasource-display-label text-xs fw-semibold text-slate-800 dark:text-slate-200 text-truncate">
+        <%= currentVal ? 'Đang kiểm tra datasource...' : 'Chưa chọn thư mục datasource' %>
+      </div>
+      <div class="datasource-display-path font-monospace text-[11px] text-slate-500 dark:text-slate-400 text-truncate">
+        <%= currentVal ? `ID: ${currentVal}` : 'Chọn một thư mục nguồn dữ liệu trong cây Content' %>
+      </div>
+    </div>
+
+    <div class="datasource-status-badge flex-shrink-0"></div>
+
+    <% if (!readOnly) { %>
+      <div class="d-flex align-items-center gap-1 flex-shrink-0">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary rounded-lg px-2.5 py-1 text-xs d-inline-flex align-items-center gap-1 btn-pick-datasource"
+          title="Chọn thư mục Datasource"
+        >
+          <i class="ti ti-sitemap"></i>
+          <span>Chọn thư mục</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost-secondary rounded-lg px-2 py-1 text-xs text-slate-500 hover:text-danger btn-clear-datasource <%= currentVal ? '' : 'd-none' %>"
+          title="Xoá datasource"
+        >
+          <i class="ti ti-x"></i>
+        </button>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (field.helpText) { %>
+    <div class="form-text text-slate-500 text-xs mt-1"><%= field.helpText %></div>
+  <% } %>
+  <div class="invalid-feedback text-xs mt-1"></div>
+</div>

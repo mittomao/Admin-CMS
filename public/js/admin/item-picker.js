@@ -118,7 +118,9 @@ window.ItemPicker = (function () {
     const hasChildren = item.lazy !== false && item.hasChildren !== false && !item.isLeaf;
 
     // Check if this item is allowed to be picked as the final value
-    const isAllowedType = !options.allowedTemplate || templateName === options.allowedTemplate;
+    const isFolder = templateName === 'Folder' || templateName.toLowerCase().includes('folder') || item.data?.iconKey === 'folder';
+    const matchesTemplate = !options.allowedTemplate || templateName.toLowerCase() === options.allowedTemplate.toLowerCase();
+    const isAllowedType = options.foldersOnly ? (isFolder && matchesTemplate) : matchesTemplate;
 
     const row = document.createElement('div');
     row.className = `d-flex align-items-center gap-1 px-2 py-1 rounded tree-row ${

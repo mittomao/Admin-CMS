@@ -102,7 +102,7 @@
                   class="form-check-input m-0 base-tpl-checkbox rounded text-primary focus:ring-primary cursor-pointer"
                   <%= isBase ? 'checked' : '' %>
                 />
-                <i class="<%= t.icon || 'ti ti-file-text' %> fs-2 text-base <%= isBase ? 'text-purple-600' : 'text-slate-500' %>"></i>
+                <i class="<%= (typeof toTablerIconClass === 'function' ? toTablerIconClass(t.icon, 'ti ti-file-text') : (t.icon || 'ti ti-file-text')) %> fs-2 text-base <%= isBase ? 'text-purple-600' : 'text-slate-500' %>"></i>
                 <div class="overflow-hidden min-w-0 flex-fill">
                   <div class="d-flex align-items-center gap-1.5 flex items-center gap-1.5">
                     <span class="fw-semibold text-truncate small text-slate-800 text-xs font-medium truncate"><%= t.displayName || t.name %></span>

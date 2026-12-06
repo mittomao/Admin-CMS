@@ -161,7 +161,7 @@
           >
             <div class="d-flex align-items-center justify-content-between flex items-center justify-between gap-2">
               <div class="d-flex align-items-center gap-2 text-truncate flex items-center gap-2 truncate">
-                <i class="<%= t.icon || 'ti ti-file-text' %> fs-2 text-base <%= isSelected ? 'text-primary' : 'text-slate-500' %>"></i>
+                <i class="<%= (typeof toTablerIconClass === 'function' ? toTablerIconClass(t.icon, 'ti ti-file-text') : (t.icon || 'ti ti-file-text')) %> fs-2 text-base <%= isSelected ? 'text-primary' : 'text-slate-500' %>"></i>
                 <div class="text-truncate truncate">
                   <div class="fw-semibold text-truncate text-xs truncate leading-snug"><%= t.displayName || t.name %></div>
                   <div class="small font-monospace opacity-75 font-mono text-[10px] text-slate-400 truncate"><%= t.name %></div>
@@ -184,7 +184,7 @@
           <div class="d-flex align-items-center justify-content-between mb-3 flex items-center justify-between">
             <div class="d-flex align-items-center gap-3 flex items-center gap-3">
               <span class="avatar avatar-md rounded-xl bg-indigo-50 border border-indigo-100 text-primary w-11 h-11 flex items-center justify-center">
-                <i class="<%= activeTemplate.icon || 'ti ti-file-text' %> text-xl"></i>
+                <i class="<%= (typeof toTablerIconClass === 'function' ? toTablerIconClass(activeTemplate.icon, 'ti ti-file-text') : (activeTemplate.icon || 'ti ti-file-text')) %> text-xl"></i>
               </span>
               <div>
                 <div class="d-flex align-items-center gap-2 flex items-center gap-2">
@@ -253,6 +253,7 @@
 <%- include('./modals/section-modal') %>
 <%- include('./modals/field-modal') %>
 <%- include('./modals/preview-modal') %>
+<%- include('../content-editor/modals/item-picker-modal') %>
 
 <script>
   window.__ACTIVE_TEMPLATE_ID__ = "<%= activeTemplate ? activeTemplate._id : '' %>";
@@ -261,6 +262,7 @@
 
 <!-- SortableJS via CDN for Drag & Drop -->
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script src="/js/admin/item-picker.js"></script>
 <!-- Template Manager Client Controller -->
 <script type="module" src="/js/admin/template-manager.js"></script>
 

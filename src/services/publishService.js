@@ -200,30 +200,92 @@ class PublishService {
       }
     }
 
-    // 2. Referenced Media IDs from fields
-    const scanForMediaIds = (fieldsMap) => {
+    // 2. Referenced Media, Datasource & Multilist IDs from fields
+    const scanForIds = (fieldsMap) => {
       if (!fieldsMap) return;
       const entries = fieldsMap instanceof Map ? Array.from(fieldsMap.entries()) : Object.entries(fieldsMap);
       for (const [, val] of entries) {
-        if (typeof val === 'string' && mongoose.Types.ObjectId.isValid(val)) {
-          relatedIds.add(val.toString());
+        if (typeof val === 'string') {
+          const trimmed = val.trim();
+          if (mongoose.Types.ObjectId.isValid(trimmed)) {
+            relatedIds.add(trimmed);
+          } else if (trimmed.startsWith('[')) {
+            try {
+              const parsed = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) {
+                parsed.forEach((el) => {
+                  if (typeof el === 'string' && mongoose.Types.ObjectId.isValid(el.trim())) {
+                    relatedIds.add(el.trim());
+                  }
+                });
+              }
+            } catch {
+              // ignore non-JSON
+            }
+          }
+        } else if (Array.isArray(val)) {
+          for (const el of val) {
+            if (typeof el === 'string' && mongoose.Types.ObjectId.isValid(el.trim())) {
+              relatedIds.add(el.trim());
+            } else if (el && typeof el === 'object' && el._id && mongoose.Types.ObjectId.isValid(String(el._id))) {
+              relatedIds.add(String(el._id));
+            }
+          }
         } else if (val && typeof val === 'object' && val.mediaId) {
           relatedIds.add(val.mediaId.toString());
         }
       }
     };
 
-    scanForMediaIds(item.fields);
-    scanForMediaIds(item.sharedFields);
+    scanForIds(item.fields);
+    scanForIds(item.sharedFields);
     if (Array.isArray(item.languages)) {
       for (const l of item.languages) {
-        scanForMediaIds(l.unversionedFields);
+        scanForIds(l.unversionedFields);
         if (Array.isArray(l.versions)) {
           for (const v of l.versions) {
-            scanForMediaIds(v.fields);
+            scanForIds(v.fields);
           }
         }
       }
+    }
+
+    // Also include referenced IDs from Template Standard Values & Multilist template datasource config
+    try {
+      if (item.templateId) {
+        const templateService = require('./templateService');
+        const { parseSource } = require('../fields/definitions/multilist');
+        const effTpl = await templateService.resolveEffectiveTemplate(item, 'vi', item.sourceVersion || 1);
+        const sections = effTpl?.sections || [];
+        for (const sec of sections) {
+          for (const f of sec.fields || []) {
+            if (f.type === 'Multilist') {
+              const dsVal = parseSource(f.source || '').datasource || f.config?.datasourceId;
+              if (dsVal && mongoose.Types.ObjectId.isValid(String(dsVal).trim())) {
+                relatedIds.add(String(dsVal).trim());
+              }
+            }
+          }
+        }
+        const stdVals = effTpl?.standardValues || (await templateService.resolveStandardValues(item.templateId));
+        if (stdVals) {
+          scanForIds(stdVals.sharedFields);
+          if (stdVals.languages) {
+            const langEntries = stdVals.languages instanceof Map ? Array.from(stdVals.languages.values()) : Object.values(stdVals.languages);
+            for (const lObj of langEntries) {
+              if (lObj?.unversionedFields) scanForIds(lObj.unversionedFields);
+              if (lObj?.value) {
+                const verEntries = lObj.value instanceof Map ? Array.from(lObj.value.values()) : Object.values(lObj.value);
+                for (const vObj of verEntries) {
+                  if (vObj?.fields) scanForIds(vObj.fields);
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (_stdErr) {
+      // Ignore standardValues lookup errors
     }
 
     // 3. Language items under /root/system/Languages (DEC-048)

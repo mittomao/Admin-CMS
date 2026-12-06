@@ -149,7 +149,7 @@ app.set('layout', 'layouts/shell');
 app.set('layout extractScripts', true);
 app.set('layout extractStyles', true);
 
-const { resolveItemIcon, renderIconHtml, getIconUrl } = require('./config/icons');
+const { resolveItemIcon, renderIconHtml, getIconUrl, toTablerIconClass } = require('./config/icons');
 const { fieldRegistry } = require('./fields');
 
 // 7. Global Template Variables & CSRF Token
@@ -166,6 +166,7 @@ app.use((req, res, next) => {
   res.locals.resolveItemIcon = resolveItemIcon;
   res.locals.renderIconHtml = renderIconHtml;
   res.locals.getIconUrl = getIconUrl;
+  res.locals.toTablerIconClass = toTablerIconClass;
   res.locals.fieldRegistry = fieldRegistry;
   next();
 });

@@ -823,12 +823,14 @@ const templateService = {
     const section = template.sections.id(sectionId);
     if (!section) throw new ValidationError('Section not found.');
 
-    const name = this.cleanName(fieldData.name);
+const name = this.cleanName(fieldData.name);
     const title = fieldData.title ? fieldData.title.trim() : fieldData.name;
+    const fieldType = fieldData.type || 'Single-Line Text';
 
     // Check duplicate field name within resolved template
     const resolved = await this.resolveTemplate(templateId);
-    const existingField = resolved?.sections?.flatMap((s) => s.fields)?.find(
+    const allFields = resolved?.sections?.flatMap((s) => s.fields) || [];
+    const existingField = allFields.find(
       (f) => f.name.toLowerCase() === name.toLowerCase()
     );
     if (existingField && !existingField.origin.isInherited) {
@@ -838,6 +840,19 @@ const templateService = {
     const lastSortOrder = section.fields.length > 0
       ? Math.max(...section.fields.map((f) => f.sortOrder || 100))
       : 0;
+
+    // Validate Multilist -> Datasource folder ID configured in Template field
+    if (fieldType === 'Multilist') {
+      const { parseSource } = require('../fields/definitions/multilist');
+      const parsedSrc = parseSource(fieldData.source || '');
+      const dsVal = (parsedSrc.datasource || fieldData.config?.datasourceId || '').trim();
+      if (!dsVal) {
+        throw new ValidationError('Field Multilist bắt buộc phải chọn thư mục Datasource (datasource=<folderId>) trong cấu hình field của Template.');
+      }
+      if (!mongoose.Types.ObjectId.isValid(dsVal)) {
+        throw new ValidationError('Datasource của field Multilist phải là một ID thư mục hợp lệ.');
+      }
+    }
 
     section.fields.push({
       name,
@@ -907,6 +922,16 @@ const templateService = {
     if (fieldData.visibility !== undefined) field.visibility = fieldData.visibility;
     if (fieldData.permissions !== undefined) field.permissions = fieldData.permissions;
     if (fieldData.layout !== undefined) field.layout = fieldData.layout;
+
+    // Validate Multilist -> Datasource folder ID on update
+    if (field.type === 'Multilist') {
+      const { parseSource } = require('../fields/definitions/multilist');
+      const parsedSrc = parseSource(field.source || '');
+      const dsVal = (parsedSrc.datasource || field.config?.datasourceId || '').trim();
+      if (!dsVal || !mongoose.Types.ObjectId.isValid(dsVal)) {
+        throw new ValidationError('Field Multilist bắt buộc phải chọn thư mục Datasource hợp lệ trong cấu hình field của Template.');
+      }
+    }
 
     template.updatedBy = userId;
     await template.save();

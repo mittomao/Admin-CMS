@@ -16,6 +16,8 @@ class FieldRegistry {
     definition.name = type;
 
     this.fields.set(type, definition);
+    this.fields.set(type.toLowerCase(), definition);
+    this.fields.set(type.replace(/[\s-_]/g, '').toLowerCase(), definition);
     // Allow property-style access: fieldRegistry['Single-Line Text']
     this[type] = definition;
     return this;

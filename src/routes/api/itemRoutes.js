@@ -40,6 +40,8 @@ router.use((req, res, next) => {
 router.get('/resolve-path', contentEditorController.resolvePath);
 router.get('/', contentEditorController.resolvePath);
 router.get('/search', contentEditorController.searchItems);
+router.get('/multilist-options', contentEditorController.getMultilistOptions);
+router.post('/resolve-multilist-items', csrfMiddleware.verifyToken, contentEditorController.resolveMultilistItems);
 router.get('/publish-status-batch', async (req, res, next) => {
   try {
     const rawIds = req.query.ids || '';

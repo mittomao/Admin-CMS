@@ -49,8 +49,8 @@
                 <% 
                   const registry = (typeof fieldRegistry !== 'undefined' && fieldRegistry) 
                     ? fieldRegistry 
-                    : require(process.cwd() + '/src/fields').fieldRegistry;
-                  const categories = registry.getCategories();
+                    : (typeof locals !== 'undefined' && locals.fieldRegistry ? locals.fieldRegistry : (typeof require !== 'undefined' ? require(process.cwd() + '/src/fields').fieldRegistry : null));
+                  const categories = registry ? registry.getCategories() : new Map();
                   for (const [catName, fieldsList] of categories.entries()) {
                 %>
                   <optgroup label="<%= catName %>">
@@ -109,6 +109,68 @@
                   </div>
                   <div class="col-6">
                     <input type="number" class="form-control form-control-sm text-xs rounded-lg border-slate-300" id="fieldModalMaxItems" placeholder="Tối đa (maxItems e.g. 10)" min="1" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Multilist Config (only for Multilist) -->
+            <div class="col-12" id="fieldMultilistContainer" style="display: none;">
+              <div class="card p-3 bg-indigo-50/50 dark:bg-slate-800/60 border border-indigo-200 dark:border-slate-700 rounded-xl">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <label class="form-label font-semibold text-indigo-900 dark:text-indigo-300 text-xs m-0 d-flex align-items-center gap-1.5">
+                    <i class="ti ti-list-check"></i>
+                    <span>Cấu hình Multilist &amp; Datasource</span>
+                  </label>
+                  <span class="text-[10px] text-slate-500">Không dùng root= cứng</span>
+                </div>
+                <div class="row g-2">
+                  <div class="col-12">
+                    <label class="form-label text-[11px] font-semibold mb-1">Thư mục nguồn dữ liệu (Datasource) (*)</label>
+                    <input type="hidden" id="fieldModalMlDatasourceId" />
+                    <div class="d-flex align-items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      <span class="w-7 h-7 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 d-flex align-items-center justify-content-center flex-shrink-0">
+                        <i class="ti ti-folder-search text-sm"></i>
+                      </span>
+                      <div class="flex-fill min-w-0">
+                        <div id="fieldModalMlDsLabel" class="text-xs fw-semibold text-slate-800 dark:text-slate-200 text-truncate">Chưa chọn thư mục datasource</div>
+                        <div id="fieldModalMlDsPath" class="font-monospace text-[11px] text-slate-500 text-truncate">Chọn thư mục trong cây Content (ví dụ /root/content/settings/...)</div>
+                      </div>
+                      <span id="fieldModalMlDsBadge" class="flex-shrink-0"></span>
+                      <button type="button" class="btn btn-sm btn-outline-primary rounded-lg px-2.5 py-1 text-xs d-inline-flex align-items-center gap-1 flex-shrink-0" id="btnPickMlDatasource">
+                        <i class="ti ti-sitemap"></i>
+                        <span>Chọn thư mục</span>
+                      </button>
+                      <button type="button" class="btn btn-sm btn-ghost-secondary rounded-lg px-2 py-1 text-xs text-slate-500 hover:text-danger d-none flex-shrink-0" id="btnClearMlDatasource" title="Xoá datasource">
+                        <i class="ti ti-x"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="col-12 d-flex flex-wrap gap-3 mt-2">
+                    <label class="form-check form-check-inline m-0">
+                      <input class="form-check-input" type="checkbox" id="fieldModalMlIncludeSubfolders" checked />
+                      <span class="form-check-label text-xs">Quét thư mục con (includeSubfolders)</span>
+                    </label>
+                    <label class="form-check form-check-inline m-0">
+                      <input class="form-check-input" type="checkbox" id="fieldModalMlAllowDuplicates" />
+                      <span class="form-check-label text-xs">Cho phép chọn trùng (allowDuplicates)</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Datasource Config (only for Datasource) -->
+            <div class="col-12" id="fieldDatasourceContainer" style="display: none;">
+              <div class="card p-3 bg-emerald-50/50 dark:bg-slate-800/60 border border-emerald-200 dark:border-slate-700 rounded-xl">
+                <div class="row g-2">
+                  <div class="col-md-6">
+                    <label class="form-label text-[11px] font-semibold mb-1" for="fieldModalDsRootPath">Đường dẫn gốc trên ItemPicker</label>
+                    <input type="text" class="form-control form-control-sm font-mono text-xs rounded-lg border-slate-300" id="fieldModalDsRootPath" value="/root/content" placeholder="/root/content" />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label text-[11px] font-semibold mb-1" for="fieldModalDsTemplateFilter">Lọc Template (mặc định Folder)</label>
+                    <input type="text" class="form-control form-control-sm font-mono text-xs rounded-lg border-slate-300" id="fieldModalDsTemplateFilter" value="Folder" placeholder="Folder" />
                   </div>
                 </div>
               </div>
