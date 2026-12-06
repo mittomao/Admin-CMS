@@ -1,0 +1,192 @@
+<%
+  const categories = (guideData && guideData.categories) || [];
+  const playbooks = (guideData && guideData.playbooks) || [];
+  const counts = (guideData && guideData.counts) || { total: 0, safe: 0, caution: 0, danger: 0 };
+%>
+<div class="max-w-6xl mx-auto py-3 space-y-5" id="scriptsGuideRoot">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-800 text-emerald-400 border border-slate-700 flex items-center justify-center text-lg shadow-2xs">
+        <i class="ti ti-terminal-2"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-slate-900 dark:text-white m-0">
+          Sổ tay CLI &amp; NPM Scripts (<%= counts.total %> lệnh)
+        </h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 m-0">
+          Tra cứu chức năng, cách dùng và mức độ an toàn của toàn bộ script trong <code class="font-mono">package.json</code> (đọc trực tiếp từ repo)
+        </p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="/admin/guide" class="btn btn-sm btn-outline-secondary rounded-lg text-xs inline-flex items-center gap-1.5">
+        <i class="ti ti-book"></i> Hướng dẫn CMS
+      </a>
+      <a href="/admin/launchpad" class="btn btn-sm btn-outline-secondary rounded-lg text-xs inline-flex items-center gap-1.5">
+        <i class="ti ti-arrow-left"></i> Về Launchpad
+      </a>
+    </div>
+  </div>
+
+  <!-- Summary Risk Counters -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+    <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
+      <div class="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Tổng số Scripts</div>
+      <div class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 font-mono"><%= counts.total %></div>
+    </div>
+    <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/50 shadow-2xs">
+      <div class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold uppercase tracking-wider">An toàn (Read/Build)</div>
+      <div class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 font-mono"><%= counts.safe %></div>
+    </div>
+    <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200/70 dark:border-amber-900/50 shadow-2xs">
+      <div class="text-[11px] text-amber-700 dark:text-amber-400 font-semibold uppercase tracking-wider">Ghi dữ liệu / Seed</div>
+      <div class="text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 font-mono"><%= counts.caution %></div>
+    </div>
+    <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-900/50 shadow-2xs">
+      <div class="text-[11px] text-rose-700 dark:text-rose-400 font-semibold uppercase tracking-wider">Cẩn trọng cao</div>
+      <div class="text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 font-mono"><%= counts.danger %></div>
+    </div>
+  </div>
+
+  <!-- Quick Playbooks -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+    <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center justify-between">
+      <span><i class="ti ti-bolt me-1 text-amber-500"></i> Kịch bản thường dùng (Quick Playbooks)</span>
+      <span class="text-[11px] font-normal normal-case text-slate-400">Chỉ tra cứu &amp; Copy — dán vào Terminal để chạy</span>
+    </div>
+    <div class="p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+      <% playbooks.forEach(function(pb) { %>
+        <% const joinedCmds = pb.commands.join(' && '); %>
+        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-900 dark:text-white"><%= pb.title %></span>
+              <span class="badge bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-900 text-[10px]"><%= pb.badge %></span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 m-0 leading-relaxed"><%= pb.desc %></p>
+            <pre class="mt-2 p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-relaxed m-0"><%= pb.commands.join('\n') %></pre>
+          </div>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 js-copy-cmd"
+            data-cmd="<%= joinedCmds %>"
+          >
+            <i class="ti ti-copy"></i> Copy chuỗi lệnh
+          </button>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm p-4 space-y-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="relative flex-1 min-w-[240px]">
+        <input
+          type="search"
+          id="scriptsSearchInput"
+          class="form-control form-control-sm rounded-lg text-xs"
+          placeholder="Tìm nhanh theo tên script, lệnh gốc hoặc chức năng (VD: backup, seed, css, check, serialize)..."
+          autocomplete="off"
+        >
+      </div>
+      <div class="flex items-center gap-1.5 text-xs" role="group" aria-label="Lọc theo mức độ an toàn">
+        <button type="button" class="btn btn-sm btn-primary rounded-lg text-xs js-risk-filter" data-risk="all">Tất cả</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-lg text-xs js-risk-filter" data-risk="safe">An toàn</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-lg text-xs js-risk-filter" data-risk="caution">Ghi dữ liệu</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-lg text-xs js-risk-filter" data-risk="danger">Cẩn trọng cao</button>
+      </div>
+      <span id="scriptsVisibleCount" class="badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-xs px-2.5 py-1.5">
+        <%= counts.total %> / <%= counts.total %> lệnh
+      </span>
+    </div>
+
+    <!-- Category Pills -->
+    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+      <button type="button" class="btn btn-xs btn-dark rounded-pill px-2.5 py-1 text-[11px] font-semibold js-cat-filter" data-cat="all">
+        Tất cả nhóm (<%= counts.total %>)
+      </button>
+      <% categories.forEach(function(cat) { %>
+        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5 py-1 text-[11px] font-medium js-cat-filter" data-cat="<%= cat.id %>">
+          <i class="ti <%= cat.icon %> me-1"></i><%= cat.title %> (<%= cat.scripts.length %>)
+        </button>
+      <% }); %>
+    </div>
+  </div>
+
+  <!-- Scripts Catalog by Category -->
+  <div id="scriptsCatalogList" class="space-y-5">
+    <% categories.forEach(function(cat) { %>
+      <section class="js-script-section card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden" data-cat="<%= cat.id %>">
+        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-1.5">
+              <i class="ti <%= cat.icon %> text-indigo-600 dark:text-indigo-400"></i>
+              <span><%= cat.title %></span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5"><%= cat.desc %></p>
+          </div>
+          <span class="badge bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono text-[10px]">
+            <%= cat.scripts.length %> lệnh
+          </span>
+        </div>
+
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          <% cat.scripts.forEach(function(sc) { %>
+            <% const searchBlob = (sc.name + ' ' + sc.runCmd + ' ' + sc.rawCommand + ' ' + sc.description + ' ' + sc.whenToUse + ' ' + cat.title).toLowerCase(); %>
+            <div
+              class="js-script-item p-4 hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition"
+              data-cat="<%= cat.id %>"
+              data-risk="<%= sc.risk.key %>"
+              data-search="<%= searchBlob %>"
+            >
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1.5 flex-1 min-w-[260px]">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <code class="px-2 py-0.5 rounded-md bg-slate-900 text-emerald-300 font-mono text-xs font-bold"><%= sc.runCmd %></code>
+                    <span class="badge <%= sc.risk.badgeClass %> text-[10px] font-semibold"><%= sc.risk.label %></span>
+                  </div>
+                  <p class="text-xs text-slate-700 dark:text-slate-200 m-0 leading-relaxed"><%= sc.description %></p>
+                  <% if (sc.whenToUse) { %>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                      <strong class="text-slate-600 dark:text-slate-300">Khi nào dùng:</strong> <%= sc.whenToUse %>
+                    </div>
+                  <% } %>
+                  <div class="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
+                    <span class="text-slate-400">Lệnh gốc:</span>
+                    <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono break-all"><%= sc.rawCommand %></code>
+                  </div>
+                  <% if (sc.example) { %>
+                    <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span class="text-slate-400">Ví dụ:</span>
+                      <code class="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-mono"><%= sc.example %></code>
+                    </div>
+                  <% } %>
+                </div>
+
+                <div class="flex-shrink-0">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary rounded-lg text-xs inline-flex items-center gap-1 js-copy-cmd"
+                    data-cmd="<%= sc.example || sc.runCmd %>"
+                    title="Copy lệnh vào clipboard"
+                  >
+                    <i class="ti ti-copy"></i> Copy
+                  </button>
+                </div>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      </section>
+    <% }); %>
+  </div>
+
+  <!-- Empty State -->
+  <div id="scriptsEmptyState" class="d-none card border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 text-center text-xs text-slate-400">
+    Không tìm thấy script nào khớp với từ khóa hoặc bộ lọc hiện tại.
+  </div>
+</div>
+
+<script src="/js/admin/scripts-guide.js" defer></script>
