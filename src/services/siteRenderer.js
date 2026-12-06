@@ -20,6 +20,7 @@ const branding = require('../config/branding');
 const sitePaths = require('../config/sitePaths');
 const languageService = require('./languageService');
 const siteSettingsService = require('./siteSettingsService');
+const coreCmsUtils = require('../utils/cmsUtils');
 
 let siteCmsUtils = null;
 try {
@@ -166,6 +167,13 @@ class SiteRenderer {
       items: (fieldName, opts = {}) =>
         this.resolveMultilistFieldItems(fieldName, pageFields, item, code, isPreview, opts),
     };
+    if (coreCmsUtils && typeof coreCmsUtils.createCmsHelpers === 'function') {
+      Object.assign(helpers, coreCmsUtils.createCmsHelpers({
+        field: helpers.field,
+        fields: pageFields,
+        items: helpers.items,
+      }));
+    }
     if (siteCmsUtils && typeof siteCmsUtils.createCmsHelpers === 'function') {
       Object.assign(helpers, siteCmsUtils.createCmsHelpers({
         field: helpers.field,
