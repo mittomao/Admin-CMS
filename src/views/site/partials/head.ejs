@@ -54,6 +54,8 @@
 <title><%= pageTitle %></title>
 <% if (sCfg.faviconUrl) { %>
   <link rel="icon" href="<%= sCfg.faviconUrl %>">
+<% } else { %>
+  <link rel="icon" type="image/svg+xml" href="/img/brand/favicon.svg">
 <% } %>
 <% if (metaDesc) { %>
   <meta name="description" content="<%= metaDesc %>">

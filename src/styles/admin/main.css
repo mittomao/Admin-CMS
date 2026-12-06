@@ -1837,3 +1837,79 @@ textarea.form-control-sm {
 [data-bs-theme="dark"] .tox .tox-statusbar__wordcount {
   color: #94a3b8 !important;
 }
+
+
+/* ==========================================================================
+   Treecraft Brand Logo (Method A — Tree Node Hierarchy · Badge Style 1)
+   ========================================================================== */
+.tc-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.tc-brand-mark svg {
+  display: block;
+}
+
+.tc-brand-mark-badge {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #ffffff;
+  --logo-accent: #fde047;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.group:hover .tc-brand-mark-badge {
+  transform: scale(1.06);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.36);
+}
+.group:active .tc-brand-mark-badge {
+  transform: scale(0.96);
+}
+
+.tc-brand-mark-bare {
+  background: transparent;
+  color: #0f172a;
+  --logo-accent: #e03131;
+}
+[data-bs-theme="dark"] .tc-brand-mark-bare {
+  color: #f8fafc;
+  --logo-accent: #ef4444;
+}
+
+.tc-brand-mark-sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  padding: 4px;
+}
+.tc-brand-mark-sm svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tc-brand-mark-md {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  padding: 5px;
+}
+.tc-brand-mark-md svg {
+  width: 24px;
+  height: 24px;
+}
+
+.tc-brand-mark-lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  padding: 9px;
+}
+.tc-brand-mark-lg svg {
+  width: 34px;
+  height: 34px;
+}
+
+.tc-brand-wordmark {
+  letter-spacing: -0.02em;
+}

@@ -1,0 +1,7 @@
+<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Treecraft">
+  <path d="M16 9v6M16 15v9M7 24v-5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="16" cy="6" r="3.4" fill="currentColor"/>
+  <circle cx="7" cy="26" r="2.8" fill="currentColor"/>
+  <circle cx="16" cy="26" r="2.8" fill="currentColor"/>
+  <circle cx="25" cy="26" r="2.8" fill="var(--logo-accent, #ef4444)"/>
+</svg>

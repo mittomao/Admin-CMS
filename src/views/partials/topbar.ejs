@@ -4,13 +4,8 @@
     <div class="d-flex align-items-center gap-2">
       <!-- Brand Logo -->
       <a href="/admin/launchpad"
-        class="navbar-brand d-flex align-items-center gap-1.5 text-decoration-none group rounded-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30 p-0.5 transition-all duration-150">
-        <div
-          style="width: 22px; height: 22px; min-width: 22px; min-height: 22px; background-color: var(--sc-red); color: #ffffff; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;"
-          class="group-hover:scale-105 group-active:scale-95 transition-transform duration-150 shadow-xs">
-          <i class="ti ti-trees fs-5"></i>
-        </div>
-        <span class="fw-bold fs-4 text-heading group-hover:text-sc-red transition-colors duration-150">Treecraft</span>
+        class="navbar-brand d-flex align-items-center text-decoration-none group rounded-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sc-red/30 p-0.5 transition-all duration-150">
+        <%- include('./brand-logo', { size: 'sm', variant: 'badge', showText: true, textClass: 'fw-bold fs-4 text-heading group-hover:text-sc-red transition-colors duration-150' }) %>
       </a>
 
       <!-- Direct Launchpad Link -->

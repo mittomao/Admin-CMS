@@ -1,0 +1,22 @@
+<%
+  const logoSize = typeof size !== 'undefined' ? size : 'sm';
+  const logoVariant = typeof variant !== 'undefined' ? variant : 'badge';
+  const logoShowText = typeof showText !== 'undefined' ? Boolean(showText) : false;
+  const logoLabel = typeof label !== 'undefined' && label ? label : 'Treecraft';
+  const sizeClass = logoSize === 'lg' ? 'tc-brand-mark-lg' : (logoSize === 'md' ? 'tc-brand-mark-md' : 'tc-brand-mark-sm');
+  const variantClass = logoVariant === 'bare' ? 'tc-brand-mark-bare' : 'tc-brand-mark-badge';
+%>
+<span class="tc-brand-logo d-inline-flex align-items-center gap-2">
+  <span class="tc-brand-mark <%= sizeClass %> <%= variantClass %>" aria-hidden="true">
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="<%= logoLabel %>">
+      <path d="M16 9v6M16 15v9M7 24v-5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+      <circle cx="16" cy="6" r="3.4" fill="currentColor"/>
+      <circle cx="7" cy="26" r="2.9" fill="currentColor"/>
+      <circle cx="16" cy="26" r="2.9" fill="currentColor"/>
+      <circle cx="25" cy="26" r="2.9" fill="var(--logo-accent, #fde047)"/>
+    </svg>
+  </span>
+  <% if (logoShowText) { %>
+    <span class="tc-brand-wordmark <%= typeof textClass !== 'undefined' ? textClass : '' %>"><%= logoLabel %></span>
+  <% } %>
+</span>

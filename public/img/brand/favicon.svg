@@ -1,0 +1,16 @@
+<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="tcFavGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#tcFavGrad)"/>
+  <g transform="translate(4, 4) scale(0.75)">
+    <path d="M16 9v6M16 15v9M7 24v-5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="16" cy="6" r="3.5" fill="#ffffff"/>
+    <circle cx="7" cy="26" r="3" fill="#ffffff"/>
+    <circle cx="16" cy="26" r="3" fill="#ffffff"/>
+    <circle cx="25" cy="26" r="3" fill="#fde047"/>
+  </g>
+</svg>
