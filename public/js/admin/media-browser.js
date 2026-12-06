@@ -872,21 +872,30 @@ export class MediaBrowser {
       return;
     }
 
+    // Filter out /root if included by API before /root/media library
+    const filteredCrumbs = crumbs.filter((c) => {
+      const p = (c.path || '').toLowerCase().trim();
+      return p !== '/root' && p !== '/';
+    });
+
+    const displayCrumbs = filteredCrumbs.length > 0 ? filteredCrumbs : crumbs;
+
     let html = '';
-    crumbs.forEach((crumb, index) => {
-      const isLast = index === crumbs.length - 1;
-      const isRoot = !crumb.parentId || crumb.path === '/root/media library' || crumb.path === '/root/media library';
+    displayCrumbs.forEach((crumb, index) => {
+      const isLast = index === displayCrumbs.length - 1;
+      const p = (crumb.path || '').toLowerCase().trim();
+      const isRoot = p === '/root/media library' || (index === 0 && !crumb._id);
       const cId = isRoot ? '' : (crumb._id || '');
-      const label = isRoot ? 'Media Library' : (crumb.displayName || crumb.name);
+      const label = isRoot ? 'Media Library' : (crumb.displayName || crumb.name || 'Thư mục');
 
       if (index > 0) {
-        html += '<span class="breadcrumb-separator">/</span>';
+        html += '<span class="breadcrumb-separator text-slate-300 dark:text-slate-600 mx-1.5">/</span>';
       }
 
       if (isLast) {
-        html += `<span class="breadcrumb-item active fw-semibold">${label}</span>`;
+        html += `<span class="breadcrumb-item active fw-semibold text-slate-900 dark:text-white">${label}</span>`;
       } else {
-        html += `<span class="breadcrumb-item js-crumb" data-folder-id="${cId}">${label}</span>`;
+        html += `<span class="breadcrumb-item js-crumb cursor-pointer text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition" data-folder-id="${cId}">${label}</span>`;
       }
     });
 
