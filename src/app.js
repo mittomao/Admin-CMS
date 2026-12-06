@@ -292,6 +292,7 @@ app.use('/admin/menus', adminMenuRoutes);
 app.use('/admin/experience-editor', adminExperienceEditorRoutes);
 app.use('/admin/forms', adminFormInboxRoutes);
 app.use('/admin/guide', adminGuideRoutes);
+app.get('/fields-guide', (req, res) => res.redirect(301, '/admin/guide/fields-setup'));
 app.use('/api/public', apiPublicFormRoutes);
 app.use('/api/presentation', apiPresentationRoutes);
 app.use('/api/items', itemRoutes);

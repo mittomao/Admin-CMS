@@ -1,0 +1,129 @@
+_id: 6b15541a3cf61dd5263661a1
+name: FeatureGrid
+displayName: Feature Grid
+path: /root/templates/Feature/Components/FeatureGrid
+template:
+  id: 6aeae250248055b9172f85eb
+  name: Template
+  path: /root/templates/System/Template
+parentId: 6aeae251248055b9172f8601
+parentPath: /root/templates/Feature/Components
+sortOrder: 200
+description: Lưới thẻ tính năng / dịch vụ 2-4 cột nền sáng (dùng Repeater)
+isSystem: false
+baseTemplates: []
+insertOptions: []
+sections:
+  - id: 6b15541a3cf61dd5263661a2
+    name: Feature Grid
+    sortOrder: 100
+    fields:
+      - id: 6b15541a3cf61dd5263661a3
+        name: Heading
+        title: Tiêu đề khối
+        type: singleLineText
+        source: ''
+        required: false
+        defaultValue: Tính năng nổi bật
+        shared: false
+        sortOrder: 10
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd5263661a4
+        name: Subtitle
+        title: Mô tả ngắn
+        type: multiLineText
+        source: ''
+        required: false
+        defaultValue: ''
+        shared: false
+        sortOrder: 20
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd5263661a5
+        name: Columns
+        title: Số cột hiển thị
+        type: droplist
+        source: 2|3|4
+        required: false
+        defaultValue: '3'
+        shared: false
+        sortOrder: 30
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd5263661a6
+        name: Items
+        title: Danh sách thẻ
+        type: repeater
+        source: '[{"name":"badge","label":"Nhãn / Số thứ tự","type":"Single-Line Text"},{"name":"title","label":"Tiêu đề thẻ","type":"Single-Line Text"},{"name":"description","label":"Mô tả ngắn","type":"Multi-Line Text"},{"name":"url","label":"Liên kết (tùy chọn)","type":"Single-Line Text"}]'
+        required: false
+        defaultValue: ''
+        shared: false
+        sortOrder: 40
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+standardValues: {}
+sharedFields: {}
+languages:
+  - code: vi
+    unversionedFields: {}
+    versions:
+      - fields: {}
+        neverPublish: false
+        note: ''
+        validFrom: null
+        validTo: null
+        version: 1
+        workflowState: null

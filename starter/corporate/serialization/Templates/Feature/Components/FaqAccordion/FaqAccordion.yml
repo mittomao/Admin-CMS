@@ -1,0 +1,105 @@
+_id: 6b15541a3cf61dd5263661b6
+name: FaqAccordion
+displayName: FAQ Accordion
+path: /root/templates/Feature/Components/FaqAccordion
+template:
+  id: 6aeae250248055b9172f85eb
+  name: Template
+  path: /root/templates/System/Template
+parentId: 6aeae251248055b9172f8601
+parentPath: /root/templates/Feature/Components
+sortOrder: 200
+description: Danh sách câu hỏi thường gặp (Hỏi Đáp) chuẩn SEO không cần JS
+isSystem: false
+baseTemplates: []
+insertOptions: []
+sections:
+  - id: 6b15541a3cf61dd5263661b7
+    name: FAQ Accordion
+    sortOrder: 100
+    fields:
+      - id: 6b15541a3cf61dd5263661b8
+        name: Heading
+        title: Tiêu đề khối
+        type: singleLineText
+        source: ''
+        required: false
+        defaultValue: Câu hỏi thường gặp
+        shared: false
+        sortOrder: 10
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd5263661b9
+        name: Subtitle
+        title: Mô tả ngắn
+        type: multiLineText
+        source: ''
+        required: false
+        defaultValue: ''
+        shared: false
+        sortOrder: 20
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd5263661ba
+        name: Items
+        title: Danh sách Hỏi Đáp
+        type: repeater
+        source: '[{"name":"question","label":"Câu hỏi","type":"Single-Line Text"},{"name":"answer","label":"Câu trả lời","type":"Multi-Line Text"}]'
+        required: false
+        defaultValue: ''
+        shared: false
+        sortOrder: 30
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+standardValues: {}
+sharedFields: {}
+languages:
+  - code: vi
+    unversionedFields: {}
+    versions:
+      - fields: {}
+        neverPublish: false
+        note: ''
+        validFrom: null
+        validTo: null
+        version: 1
+        workflowState: null

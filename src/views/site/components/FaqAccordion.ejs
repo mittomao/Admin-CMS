@@ -1,0 +1,37 @@
+<%
+  const heading = GetString('Heading', 'Câu hỏi thường gặp');
+  const subtitle = GetString('Subtitle', '');
+  const items = GetRepeater('Items');
+%>
+<section class="py-14 sm:py-20 bg-slate-50/60 border-b border-slate-100">
+  <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+    <% if (heading || subtitle) { %>
+      <div class="text-center mb-10">
+        <% if (heading) { %>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mb-3">
+            <%= heading %>
+          </h2>
+        <% } %>
+        <% if (subtitle) { %>
+          <p class="text-base text-slate-600 leading-relaxed m-0"><%= subtitle %></p>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (Array.isArray(items) && items.length > 0) { %>
+      <div class="space-y-3">
+        <% items.forEach(function(faq, idx) { %>
+          <details class="group rounded-2xl bg-white border border-slate-200/90 shadow-2xs overflow-hidden" <%= idx === 0 ? 'open' : '' %>>
+            <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none font-semibold text-sm sm:text-base text-slate-900 hover:bg-slate-50/80 transition">
+              <span><%= faq.question || '' %></span>
+              <span class="text-slate-400 text-lg leading-none flex-shrink-0 group-open:rotate-45 transition-transform" aria-hidden="true">+</span>
+            </summary>
+            <div class="px-5 pb-4 pt-1 text-sm text-slate-600 leading-relaxed border-t border-slate-100">
+              <%= faq.answer || '' %>
+            </div>
+          </details>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+</section>

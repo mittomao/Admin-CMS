@@ -1,0 +1,129 @@
+_id: 6b15541a3cf61dd5263661c7
+name: CtaBanner
+displayName: CTA Banner
+path: /root/templates/Feature/Components/CtaBanner
+template:
+  id: 6aeae250248055b9172f85eb
+  name: Template
+  path: /root/templates/System/Template
+parentId: 6aeae251248055b9172f8601
+parentPath: /root/templates/Feature/Components
+sortOrder: 200
+description: Khối kêu gọi hành động (Call to Action) cuối trang
+isSystem: false
+baseTemplates: []
+insertOptions: []
+sections:
+  - id: 6b15541a3cf61dd5263661c8
+    name: CTA Banner
+    sortOrder: 100
+    fields:
+      - id: 6b15541a3cf61dd5263661c9
+        name: CtaHeading
+        title: Tiêu đề CTA
+        type: singleLineText
+        source: ''
+        required: false
+        defaultValue: Sẵn sàng xây dựng website tiếp theo?
+        shared: false
+        sortOrder: 10
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd5263661ca
+        name: CtaDescription
+        title: Mô tả CTA
+        type: multiLineText
+        source: ''
+        required: false
+        defaultValue: ''
+        shared: false
+        sortOrder: 20
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd5263661cb
+        name: PrimaryButton
+        title: Nút chính
+        type: externalLink
+        source: ''
+        required: false
+        defaultValue: ''
+        shared: false
+        sortOrder: 30
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd5263661cc
+        name: SecondaryButton
+        title: Nút phụ
+        type: externalLink
+        source: ''
+        required: false
+        defaultValue: ''
+        shared: false
+        sortOrder: 40
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+standardValues: {}
+sharedFields: {}
+languages:
+  - code: vi
+    unversionedFields: {}
+    versions:
+      - fields: {}
+        neverPublish: false
+        note: ''
+        validFrom: null
+        validTo: null
+        version: 1
+        workflowState: null

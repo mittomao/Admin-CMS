@@ -1,0 +1,163 @@
+<div class="max-w-6xl mx-auto py-3 space-y-5" id="fieldsSetupGuideRoot">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 flex items-center justify-center text-lg shadow-2xs">
+        <i class="ti ti-book-2"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-slate-900 dark:text-white m-0">
+          Hướng dẫn Thiết lập &amp; Code EJS cho <%= totalFields %> Custom Fields
+        </h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 m-0">
+          Tra cứu cách cấu hình từng loại trường trong Template Manager, ví dụ Source/JSON và copy 1-click code <code class="font-mono">cmsUtils.js</code>
+        </p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="/admin/guide" class="btn btn-sm btn-outline-secondary rounded-lg text-xs inline-flex items-center gap-1.5">
+        <i class="ti ti-book"></i> Hướng dẫn CMS
+      </a>
+      <a href="/admin/guide/scripts" class="btn btn-sm btn-outline-secondary rounded-lg text-xs inline-flex items-center gap-1.5">
+        <i class="ti ti-terminal-2"></i> Sổ tay Scripts
+      </a>
+      <a href="/admin/template-manager" class="btn btn-sm btn-primary rounded-lg text-xs inline-flex items-center gap-1.5">
+        <i class="ti ti-template"></i> Mở Template Manager
+      </a>
+    </div>
+  </div>
+
+  <!-- Search & Category Filter Bar -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm p-4 space-y-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex-1 min-w-[240px]">
+        <input
+          type="search"
+          id="fgAdminSearchInput"
+          class="form-control form-control-sm rounded-lg text-xs"
+          placeholder="Tìm nhanh theo tên field, helper (GetString, GetRichText, GetRepeater, GetMultipleList) hoặc mô tả..."
+          autocomplete="off"
+        >
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="fgAdminExpandAll" class="btn btn-sm btn-outline-secondary rounded-lg text-xs">
+          <i class="ti ti-arrows-maximize me-1"></i> Mở tất cả
+        </button>
+        <button type="button" id="fgAdminCollapseAll" class="btn btn-sm btn-outline-secondary rounded-lg text-xs">
+          <i class="ti ti-arrows-minimize me-1"></i> Thu gọn
+        </button>
+      </div>
+      <span id="fgAdminResultCount" class="badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-xs px-2.5 py-1.5">
+        <%= totalFields %> / <%= totalFields %> fields
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+      <button type="button" class="btn btn-xs btn-dark rounded-pill px-2.5 py-1 text-[11px] font-semibold js-fg-cat-pill" data-cat="all">
+        Tất cả (<%= totalFields %>)
+      </button>
+      <% categories.forEach(function(cat) { %>
+        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5 py-1 text-[11px] font-medium js-fg-cat-pill" data-cat="<%= cat.key %>">
+          <%= cat.label %> (<%= cat.fields.length %>)
+        </button>
+      <% }); %>
+    </div>
+  </div>
+
+  <!-- Categorized Field Cards -->
+  <div id="fgAdminList" class="space-y-5">
+    <% categories.forEach(function(cat) { %>
+      <section class="js-fg-section card border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 shadow-sm overflow-hidden" data-cat="<%= cat.key %>">
+        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-white"><%= cat.label %></div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5"><%= cat.description %></p>
+          </div>
+          <span class="badge bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono text-[10px]">
+            <%= cat.fields.length %> fields
+          </span>
+        </div>
+
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          <% cat.fields.forEach(function(f, idx) { %>
+            <% const panelId = 'fg-panel-' + cat.key.replace(/[^a-z0-9]/gi, '') + '-' + idx; %>
+            <% const searchBlob = (f.type + ' ' + f.fieldName + ' ' + f.helperName + ' ' + f.summary + ' ' + f.storageType + ' ' + cat.label).toLowerCase(); %>
+            <div class="js-fg-card" data-cat="<%= cat.key %>" data-search="<%= searchBlob %>">
+              <button
+                type="button"
+                class="js-fg-trigger w-full text-start px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-transparent border-0 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition cursor-pointer"
+                aria-expanded="false"
+                aria-controls="<%= panelId %>"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 inline-flex items-center justify-center flex-shrink-0">
+                    <i class="<%= f.icon %>"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-xs font-bold text-slate-900 dark:text-white"><%= f.type %></span>
+                      <code class="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 font-mono text-[11px]"><%= f.helperName %></code>
+                      <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono text-[10px]"><%= f.storageType %></span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5"><%= f.summary %></p>
+                  </div>
+                </div>
+                <i class="ti ti-chevron-down text-slate-400 js-fg-chevron transition-transform"></i>
+              </button>
+
+              <div id="<%= panelId %>" class="js-fg-panel d-none px-5 pb-5 pt-2 bg-slate-50/40 dark:bg-slate-950/30 border-t border-slate-100 dark:border-slate-800">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+                  <!-- Left: Setup Steps + Source Example + Dev Notes -->
+                  <div class="lg:col-span-6 space-y-3">
+                    <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                      <div class="font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        1. Cách thiết lập trong Template Manager
+                      </div>
+                      <ol class="ps-4 m-0 space-y-1 text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <% (f.setupSteps || []).forEach(function(step) { %>
+                          <li><%= step %></li>
+                        <% }); %>
+                      </ol>
+                      <% if (f.sourceExample) { %>
+                        <div class="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800">
+                          <div class="text-[11px] font-semibold text-slate-500 mb-1">Ví dụ cấu hình Source:</div>
+                          <pre class="p-2.5 rounded-lg bg-slate-900 text-amber-300 font-mono text-[11px] overflow-x-auto m-0"><%= f.sourceExample %></pre>
+                        </div>
+                      <% } %>
+                    </div>
+
+                    <% if (f.notes) { %>
+                      <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 text-amber-950 dark:text-amber-200">
+                        <div class="font-bold text-[11px] uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-1">Lưu ý cho Developer</div>
+                        <p class="m-0 leading-relaxed"><%= f.notes %></p>
+                      </div>
+                    <% } %>
+                  </div>
+
+                  <!-- Right: EJS Code Snippet + Copy -->
+                  <div class="lg:col-span-6">
+                    <div class="rounded-xl bg-slate-900 text-slate-100 border border-slate-800 overflow-hidden shadow-sm h-full flex flex-col">
+                      <div class="px-4 py-2.5 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">2. Code EJS chuẩn (cmsUtils.js)</span>
+                        <button type="button" class="btn btn-xs btn-outline-light rounded-md text-[11px] js-fg-copy-btn">
+                          <i class="ti ti-copy me-1"></i> Copy code
+                        </button>
+                      </div>
+                      <pre class="p-4 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed m-0 flex-1"><code class="js-fg-code-source"><%= f.ejsSnippet %></code></pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      </section>
+    <% }); %>
+  </div>
+
+  <div id="fgAdminEmptyState" class="d-none card border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 text-center text-xs text-slate-400">
+    Không tìm thấy Custom Field nào khớp với từ khóa hiện tại.
+  </div>
+</div>
+
+<script src="/js/admin/fields-guide.js" defer></script>

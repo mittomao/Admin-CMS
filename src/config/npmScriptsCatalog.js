@@ -245,14 +245,8 @@ const SCRIPTS_METADATA = {
   'seed:sample': {
     category: 'seed',
     risk: 'caution',
-    description: 'Tạo các trang nội dung mẫu (Home, About Us...) và xuất bản sẵn sang Web DB để xem ngay website.',
+    description: 'Tạo trang chủ mẫu (Home) và xuất bản sẵn sang Web DB để xem ngay website.',
     whenToUse: 'Dùng trên môi trường dev hoặc demo cho khách hàng.',
-  },
-  'seed:fields-guide': {
-    category: 'seed',
-    risk: 'caution',
-    description: 'Tạo và xuất bản trang tài liệu tương tác `/fields-guide` minh họa toàn bộ 33 Custom Fields.',
-    whenToUse: 'Chạy để cung cấp trang tra cứu trực quan 33 Fields cho lập trình viên Submodule.',
   },
   'media:sync': {
     category: 'seed',

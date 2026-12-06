@@ -1,44 +1,75 @@
+<%
+  const sCfg = (typeof siteSettings !== 'undefined' && siteSettings) ? siteSettings : {};
+  const brandTitle = sCfg.siteName || (site && site.name) || 'Treecraft';
+%>
 <footer class="bg-slate-950 text-slate-400 border-t border-slate-800 mt-auto">
   <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
       <div class="md:col-span-2">
         <div class="flex items-center gap-2 mb-3">
-          <span class="w-7 h-7 rounded bg-red-600 flex items-center justify-center font-bold text-white text-xs"><i class="ti ti-trees"></i></span>
-          <span class="font-bold text-base text-white tracking-tight">Treecraft</span>
+          <% if (sCfg.logoUrl) { %>
+            <img src="<%= sCfg.logoUrl %>" alt="<%= brandTitle %>" class="h-7 w-auto object-contain rounded">
+          <% } else { %>
+            <span class="w-7 h-7 rounded bg-red-600 flex items-center justify-center font-bold text-white text-xs" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l-5 8h3l-4 7h12l-4-7h3l-5-8z"/><path d="M12 18v3"/></svg>
+            </span>
+          <% } %>
+          <span class="font-bold text-base text-white tracking-tight"><%= brandTitle %></span>
         </div>
         <p class="text-xs text-slate-400 leading-relaxed max-w-sm">
-          Kiến trúc CMS phân cấp Monolithic với SSR EJS 100% trên Node.js, chia tách Master/Web Store, quản lý bố cục Presentation động.
+          <%= sCfg.tagline || 'Kiến trúc CMS phân cấp Monolithic với SSR EJS 100% trên Node.js, quản lý nội dung linh hoạt và tốc độ tải vượt trội.' %>
         </p>
+        <% if (sCfg.hotline || sCfg.contactEmail || sCfg.address) { %>
+          <div class="mt-3 space-y-1 text-xs text-slate-400">
+            <% if (sCfg.hotline) { %><div>Hotline: <a href="tel:<%= sCfg.hotline %>" class="text-slate-200 hover:text-white"><%= sCfg.hotline %></a></div><% } %>
+            <% if (sCfg.contactEmail) { %><div>Email: <a href="mailto:<%= sCfg.contactEmail %>" class="text-slate-200 hover:text-white"><%= sCfg.contactEmail %></a></div><% } %>
+            <% if (sCfg.address) { %><div>Địa chỉ: <span class="text-slate-300"><%= sCfg.address %></span></div><% } %>
+          </div>
+        <% } %>
       </div>
 
       <div>
         <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">Liên kết Nhanh</h4>
         <ul class="space-y-2 text-xs">
-          <li><a href="/" class="hover:text-white transition">Trang chủ</a></li>
-          <li><a href="/about-us" class="hover:text-white transition">Về chúng tôi</a></li>
-          <li><a href="/robots.txt" class="hover:text-white transition font-mono">robots.txt</a></li>
-          <li><a href="/sitemap.xml" class="hover:text-white transition font-mono">sitemap.xml</a></li>
+          <% const customFooterMenu = (typeof site !== 'undefined' && site && site.menus && Array.isArray(site.menus.footer) && site.menus.footer.length > 0) ? site.menus.footer : null; %>
+          <% if (customFooterMenu) { %>
+            <% customFooterMenu.forEach(function(m) { %>
+              <li>
+                <a href="<%= m.url %>" <%= m.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="hover:text-white transition">
+                  <%= m.label %>
+                </a>
+              </li>
+            <% }); %>
+          <% } else { %>
+            <li><a href="/" class="hover:text-white transition">Trang chủ</a></li>
+            <li><a href="/admin/guide/fields-setup" class="hover:text-white transition">Tài liệu 33 Custom Fields</a></li>
+            <li><a href="/robots.txt" class="hover:text-white transition font-mono">robots.txt</a></li>
+            <li><a href="/sitemap.xml" class="hover:text-white transition font-mono">sitemap.xml</a></li>
+          <% } %>
         </ul>
       </div>
 
       <div>
-        <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">Hệ thống</h4>
+        <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">Thông tin</h4>
         <ul class="space-y-2 text-xs">
-          <li><a href="/health" class="hover:text-white transition">Health Endpoint</a></li>
-          <li><a href="/admin/launchpad" class="hover:text-white transition">Admin Launchpad</a></li>
-          <li><a href="/admin/media" class="hover:text-white transition">Media Library</a></li>
+          <% if (site && site.isDev) { %>
+            <li><a href="/admin/launchpad" class="hover:text-white transition">Admin Launchpad</a></li>
+            <li><a href="/health" class="hover:text-white transition">Health Endpoint</a></li>
+          <% } else { %>
+            <li><a href="/" class="hover:text-white transition">Chính sách bảo mật</a></li>
+            <li><a href="/sitemap.xml" class="hover:text-white transition">Sơ đồ trang web</a></li>
+          <% } %>
         </ul>
       </div>
     </div>
 
     <div class="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-      <p class="m-0">&copy; <%= new Date().getFullYear() %> Treecraft. 100% Server-Side Rendered EJS Monolith.</p>
+      <p class="m-0"><%= sCfg.footerText || `© ${new Date().getFullYear()} ${brandTitle}. Bảo lưu mọi quyền.` %></p>
       <div class="flex items-center gap-3">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900 text-slate-300 border border-slate-800 text-[11px]">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          Tailwind CSS
+          Treecraft SSR
         </span>
-        <span class="text-[11px] font-mono text-slate-500">Express + EJS</span>
       </div>
     </div>
   </div>

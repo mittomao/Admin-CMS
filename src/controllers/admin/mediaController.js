@@ -55,6 +55,22 @@ class MediaController {
   }
 
   /**
+   * API: GET /api/media/stats
+   * Thống kê tổng dung lượng & phân bổ định dạng Media
+   */
+  async apiGetStats(req, res, next) {
+    try {
+      if (!mediaService.canPerform(req.user, null, 'media:read')) {
+        throw new AppError('Bạn không có quyền xem thống kê Media.', 403);
+      }
+      const stats = await mediaService.getStorageStats();
+      res.json({ success: true, data: stats });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
    * Phục vụ stream tệp tin ra ngoài (File Serving Endpoint)
    * GET /media/file/:id?thumb=1&w=300&h=300
    */

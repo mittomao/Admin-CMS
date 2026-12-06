@@ -1,12 +1,12 @@
 {
   "sectionKey": "placeholder",
   "itemCount": 4,
-  "lastReserializedAt": "2026-11-11T08:59:42.685Z",
-  "lastReserializedBy": "admin",
+  "lastReserializedAt": "2026-12-06T12:46:50.054Z",
+  "lastReserializedBy": "cli-user",
   "stats": {
-    "created": 4,
+    "created": 0,
     "updated": 0,
-    "unchanged": 0,
+    "unchanged": 4,
     "orphansDetected": 0,
     "orphansPruned": 0
   }

@@ -1,0 +1,52 @@
+<%
+  const isEn = typeof lang !== 'undefined' && String(lang).toLowerCase() === 'en';
+  const heading = GetString(
+    ['CtaHeading', 'Heading'],
+    isEn ? 'Ready to build your next site on Treecraft CMS?' : 'Sẵn sàng xây dựng website tiếp theo trên Treecraft CMS?'
+  );
+  const description = GetString(
+    ['CtaDescription', 'Description'],
+    isEn
+      ? 'Start authoring in Content Editor, explore 33 Custom Fields, or review the 5-minute onboarding guide.'
+      : 'Bắt đầu quản trị nội dung ngay trong Content Editor, khám phá bộ 33 Custom Fields hoặc xem hướng dẫn làm quen trong 5 phút.'
+  );
+  const primaryBtn = GetExternalLink('PrimaryButton');
+  const secondaryBtn = GetExternalLink('SecondaryButton');
+  const primaryHref = primaryBtn.url || '/admin/login';
+  const primaryText = primaryBtn.text || (isEn ? 'Open Admin CMS' : 'Vào Quản trị CMS');
+  const secondaryHref = secondaryBtn.url || '/admin/guide/fields-setup';
+  const secondaryText = secondaryBtn.text || (isEn ? '33 Custom Fields Guide' : 'Xem tài liệu 33 Fields');
+%>
+<section class="py-14 sm:py-20 bg-white">
+  <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
+    <div class="rounded-3xl bg-gradient-to-br from-slate-50 via-white to-rose-50/60 border border-slate-200/90 shadow-sm px-6 py-10 sm:px-12 sm:py-14 text-center">
+      <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mb-3 max-w-2xl mx-auto">
+        <%= heading %>
+      </h2>
+      <% if (description) { %>
+        <p class="text-base text-slate-600 max-w-2xl mx-auto mb-7 leading-relaxed">
+          <%= description %>
+        </p>
+      <% } %>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <a
+          href="<%= primaryHref %>"
+          target="<%= primaryBtn.target || '_self' %>"
+          <%- primaryBtn.rel ? 'rel="' + primaryBtn.rel + '"' : '' %>
+          class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition"
+        >
+          <span><%= primaryText %></span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+        <a
+          href="<%= secondaryHref %>"
+          target="<%= secondaryBtn.target || '_self' %>"
+          <%- secondaryBtn.rel ? 'rel="' + secondaryBtn.rel + '"' : '' %>
+          class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-300 shadow-2xs transition"
+        >
+          <span><%= secondaryText %></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

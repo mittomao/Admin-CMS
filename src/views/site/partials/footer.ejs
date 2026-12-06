@@ -31,10 +31,21 @@
       <div>
         <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">Liên kết Nhanh</h4>
         <ul class="space-y-2 text-xs">
-          <li><a href="/" class="hover:text-white transition">Trang chủ</a></li>
-          <li><a href="/about-us" class="hover:text-white transition">Về chúng tôi</a></li>
-          <li><a href="/robots.txt" class="hover:text-white transition font-mono">robots.txt</a></li>
-          <li><a href="/sitemap.xml" class="hover:text-white transition font-mono">sitemap.xml</a></li>
+          <% const customFooterMenu = (typeof site !== 'undefined' && site && site.menus && Array.isArray(site.menus.footer) && site.menus.footer.length > 0) ? site.menus.footer : null; %>
+          <% if (customFooterMenu) { %>
+            <% customFooterMenu.forEach(function(m) { %>
+              <li>
+                <a href="<%= m.url %>" <%= m.target === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' %> class="hover:text-white transition">
+                  <%= m.label %>
+                </a>
+              </li>
+            <% }); %>
+          <% } else { %>
+            <li><a href="/" class="hover:text-white transition">Trang chủ</a></li>
+            <li><a href="/admin/guide/fields-setup" class="hover:text-white transition">Tài liệu 33 Custom Fields</a></li>
+            <li><a href="/robots.txt" class="hover:text-white transition font-mono">robots.txt</a></li>
+            <li><a href="/sitemap.xml" class="hover:text-white transition font-mono">sitemap.xml</a></li>
+          <% } %>
         </ul>
       </div>
 

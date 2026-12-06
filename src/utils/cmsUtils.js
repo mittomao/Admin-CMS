@@ -201,6 +201,17 @@ function GetLink(source, fieldName, fallback = '#') {
   if (typeof val === 'string') {
     const s = val.trim();
     if (!s) return fallback;
+    if (s.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(s);
+        if (parsed && typeof parsed === 'object') {
+          const parsedUrl = String(parsed.url || parsed.href || '').trim();
+          if (parsedUrl) return parsedUrl;
+          if (parsed.id) return `/item/${parsed.id}`;
+          return fallback;
+        }
+      } catch {}
+    }
     if (/^[0-9a-f]{24}$/i.test(s)) return `/item/${s}`;
     return s;
   }
@@ -352,8 +363,11 @@ function GetVideoEmbed(source, fieldName, embedResolver = null, fallback = '') {
  */
 function GetExternalLink(source, fieldName, fallback = {}) {
   const obj = GetJson(source, fieldName, null);
-  const url = GetLink(source, fieldName, fallback.url || '');
-  const cleanUrl = url === '#' ? '' : url;
+  const rawUrl = (obj && typeof obj === 'object' && obj.url)
+    ? String(obj.url).trim()
+    : GetLink(source, fieldName, fallback.url || '');
+  const safeUrl = /^(javascript|data|vbscript):/i.test(rawUrl) ? '' : rawUrl;
+  const cleanUrl = safeUrl === '#' ? '' : safeUrl;
   const target = (obj && obj.target === '_blank') ? '_blank' : (fallback.target || '_self');
   const nofollow = Boolean(obj ? obj.nofollow : fallback.nofollow);
   const text = (obj && obj.text) ? String(obj.text) : (fallback.text || cleanUrl);

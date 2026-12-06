@@ -1,0 +1,105 @@
+_id: 6b15541a3cf61dd526366184
+name: ContactForm
+displayName: Contact Form
+path: /root/templates/Feature/Components/ContactForm
+template:
+  id: 6aeae250248055b9172f85eb
+  name: Template
+  path: /root/templates/System/Template
+parentId: 6aeae251248055b9172f8601
+parentPath: /root/templates/Feature/Components
+sortOrder: 200
+description: Biểu mẫu liên hệ công khai kết nối trực tiếp Lead Inbox (/admin/forms)
+isSystem: false
+baseTemplates: []
+insertOptions: []
+sections:
+  - id: 6b15541a3cf61dd526366185
+    name: Contact Form
+    sortOrder: 100
+    fields:
+      - id: 6b15541a3cf61dd526366186
+        name: Heading
+        title: Tiêu đề Form
+        type: singleLineText
+        source: ''
+        required: false
+        defaultValue: Liên hệ với chúng tôi
+        shared: false
+        sortOrder: 10
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd526366187
+        name: Subtitle
+        title: Mô tả ngắn
+        type: multiLineText
+        source: ''
+        required: false
+        defaultValue: Để lại thông tin, đội ngũ của chúng tôi sẽ phản hồi sớm nhất.
+        shared: false
+        sortOrder: 20
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+      - id: 6b15541a3cf61dd526366188
+        name: SubmitLabel
+        title: Nhãn nút gửi
+        type: singleLineText
+        source: ''
+        required: false
+        defaultValue: Gửi liên hệ
+        shared: false
+        sortOrder: 30
+        unversioned: false
+        helpText: ''
+        validation: {}
+        visibility:
+          dependsOn: ''
+          operator: ''
+          value: null
+        permissions:
+          hiddenRoles: []
+          readRoles: []
+          writeRoles: []
+        layout:
+          colSpan: 12
+          groupName: ''
+        config: {}
+standardValues: {}
+sharedFields: {}
+languages:
+  - code: vi
+    unversionedFields: {}
+    versions:
+      - fields: {}
+        neverPublish: false
+        note: ''
+        validFrom: null
+        validTo: null
+        version: 1
+        workflowState: null

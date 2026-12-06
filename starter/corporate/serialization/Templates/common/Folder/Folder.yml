@@ -11,7 +11,7 @@ parentPath: /root/templates/common
 sortOrder: 100
 icon: folder
 description: A structural folder item to organize other items
-isSystem: false
+isSystem: true
 baseTemplates: []
 insertOptions:
   - id: 6ae95cc6b1e541e051fd413e

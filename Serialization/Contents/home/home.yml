@@ -16,15 +16,24 @@ languages:
     unversionedFields: {}
     versions:
       - fields:
-          6aeaccf2b200083aee587088: Home Page 123
-          6aeaccf2b200083aee587089: <p>aaaaaaaaaaaaaaa</p>
-          6aeaccf2b200083aee58708a: https://res.cloudinary.com/v41qu0lg/image/upload/v1793848783/dsc00738_af9f21cb224d45a8bc589260ab581422_master.webp
-          6aeaccf2b200083aee58708f: Intro Test
-          6aeaccf2b200083aee587090: <p><strong>Lorem Ipsum</strong> is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London, took a 1914 Cicero translation and scrambled it to make dummy text for Letraset's Body Type sheets. It has survived not only many decades, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised thanks to these sheets and more recently with desktop publishing software like Aldus PageMaker and Microsoft Word including versions of Lorem Ipsum.</p>
-          6aeaccf2b200083aee587095: https://res.cloudinary.com/v41qu0lg/image/upload/v1793968033/AdminCMS/test/mazda-cx-5-2026-100-7127-17521-7775-7915-1752140017-17521925465871739801497.webp
-          6aeaccf2b200083aee587096: ''
-          6aeaccf2b200083aee587097: <p><img style="max-width:100%;height:auto" src="/media/file/6aedc7a1705103d63fdd9f8b" alt="mazda-cx-5-2026-100-7127-17521-7775-7915-1752140017-17521925465871739801497.webp" data-media-id="6aedc7a1705103d63fdd9f8b" /></p>
+          6aeaccf2b200083aee587088: Quản trị Nội dung Phân cấp. Kết xuất SSR Siêu tốc.
+          6aeaccf2b200083aee587089: <p><strong>Treecraft CMS</strong> là nền tảng quản trị nội dung doanh nghiệp xây dựng trên Node.js, MongoDB và EJS SSR — tách biệt an toàn kho soạn thảo <strong>Master</strong> và kho phân phối công khai <strong>Web</strong>, sẵn sàng bàn giao cho website đa ngành.</p>
+          6aeaccf2b200083aee58708a: ''
+          6aeaccf2b200083aee58708f: Kiến trúc Tinh gọn cho Đội ngũ Nội dung & Lập trình viên
+          6aeaccf2b200083aee587090: <p>Từ biên tập bài viết đa ngôn ngữ, kéo thả bố cục trang (Presentation), duyệt bài Workbox cho đến SEO Redirect 301, 404 Monitor, Menu Builder và hộp thư Lead — mọi công cụ cốt lõi đều được tích hợp sẵn trong một lõi duy nhất, dễ mở rộng bằng Git Submodule.</p>
+          6aeaccf2b200083aee587095: ''
+          6aeaccf2b200083aee587096: Tách biệt Core CMS & Giao diện bằng Git Submodule
+          6aeaccf2b200083aee587097: <p>Mỗi dự án khách hàng sở hữu kho giao diện EJS riêng biệt, kế thừa trọn vẹn <strong>33 Custom Fields</strong>, bộ chuẩn helper <code>cmsUtils.js</code> và khả năng nâng cấp Core không xung đột.</p>
           6aeaccf2b200083aee587098: left
+          6b15541a3cf61dd526366186: Liên hệ & Nhận tư vấn triển khai Treecraft CMS
+          6b15541a3cf61dd526366187: Gửi thử thông tin tại đây — dữ liệu sẽ đổ trực tiếp vào Hộp thư Lead (/admin/forms) và tự động gửi email thông báo.
+          6b15541a3cf61dd526366188: Gửi yêu cầu
+          6b15541a3cf61dd5263661c9: Sẵn sàng xây dựng website tiếp theo trên Treecraft CMS?
+          6b15541a3cf61dd5263661ca: Bắt đầu biên tập trong Content Editor, khám phá 33 Custom Fields hoặc xem sổ tay hướng dẫn 5 phút.
+          6b15541a3cf61dd5263661cb: '{"url":"/admin/login","text":"Vào Quản trị CMS","target":"_self","nofollow":false}'
+          6b15541a3cf61dd5263661cc: '{"url":"/admin/guide/fields-setup","text":"Tài liệu 33 Fields","target":"_self","nofollow":false}'
+          MetaDescription: Treecraft CMS — Nền tảng quản trị nội dung phân cấp (Master/Web) kết xuất 100% Server-Side Rendering bằng Node.js, MongoDB và EJS.
+          PageTitle: Treecraft CMS — Nền tảng Quản trị Nội dung Phân cấp & EJS SSR
         neverPublish: false
         note: Initial version
         validFrom: null
@@ -35,18 +44,27 @@ languages:
     unversionedFields: {}
     versions:
       - fields:
-          6aeaccf2b200083aee587088: Home Page 12345
-          6aeaccf2b200083aee587089: <p>aaaaaaaaaaaaaaa</p>
-          6aeaccf2b200083aee58708a: https://res.cloudinary.com/v41qu0lg/image/upload/v1793848783/dsc00738_af9f21cb224d45a8bc589260ab581422_master.webp
-          6aeaccf2b200083aee58708f: Intro Test
-          6aeaccf2b200083aee587090: <p><strong>Lorem Ipsum</strong> is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London, took a 1914 Cicero translation and scrambled it to make dummy text for Letraset's Body Type sheets. It has survived not only many decades, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised thanks to these sheets and more recently with desktop publishing software like Aldus PageMaker and Microsoft Word including versions of Lorem Ipsum.</p>
+          6aeaccf2b200083aee587088: Hierarchical Content Management. Blazing-Fast SSR.
+          6aeaccf2b200083aee587089: <p><strong>Treecraft CMS</strong> is an enterprise content platform built on Node.js, MongoDB, and EJS SSR — decoupling <strong>Master</strong> authoring from <strong>Web</strong> delivery, ready for multi-industry websites.</p>
+          6aeaccf2b200083aee58708a: ''
+          6aeaccf2b200083aee58708f: Clean Architecture for Editors and Developers
+          6aeaccf2b200083aee587090: <p>From multilingual tree authoring, drag-and-drop Presentation layout, and Workbox approvals to SEO Redirects, 404 Monitor, Menu Builder, and Lead Inbox — every essential capability is built into one clean Core CMS extensible via Git Submodule.</p>
           6aeaccf2b200083aee587095: ''
-          6aeaccf2b200083aee587096: ''
-          6aeaccf2b200083aee587097: ''
+          6aeaccf2b200083aee587096: Decoupled Core CMS & Client Site via Git Submodule
+          6aeaccf2b200083aee587097: <p>Each client project maintains its own EJS storefront while inheriting all <strong>33 Custom Fields</strong>, standardized <code>cmsUtils.js</code> helpers, and conflict-free Core upgrades.</p>
           6aeaccf2b200083aee587098: left
+          6b15541a3cf61dd526366186: Contact Us & Request a Treecraft CMS Demo
+          6b15541a3cf61dd526366187: Submit a test inquiry — leads go directly into Lead Inbox (/admin/forms) with optional automatic email notifications.
+          6b15541a3cf61dd526366188: Send Message
+          6b15541a3cf61dd5263661c9: Ready to build your next site on Treecraft CMS?
+          6b15541a3cf61dd5263661ca: Start authoring in Content Editor, explore 33 Custom Fields, or check the 5-minute onboarding guide.
+          6b15541a3cf61dd5263661cb: '{"url":"/admin/login","text":"Open Admin CMS","target":"_self","nofollow":false}'
+          6b15541a3cf61dd5263661cc: '{"url":"/admin/guide/fields-setup","text":"33 Custom Fields Guide","target":"_self","nofollow":false}'
+          MetaDescription: Treecraft CMS — Hierarchical Master/Web Content Management System with 100% EJS Server-Side Rendering.
+          PageTitle: Treecraft CMS — Hierarchical Content Management & EJS SSR
         neverPublish: false
         note: ''
         validFrom: null
         validTo: null
         version: 1
-        workflowState: null
+        workflowState: 6aef3037ff3d4ea2efe4c13a

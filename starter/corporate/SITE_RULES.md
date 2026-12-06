@@ -32,4 +32,4 @@ node core/src/scripts/check-cms-helpers.js ./views
 ```
 
 ## 3. Tài liệu trực quan
-Mở **`/fields-guide`** trên môi trường dev để xem demo sống và copy code EJS chuẩn cho toàn bộ 33 Custom Fields.
+Mở **`/admin/guide/fields-setup`** trên môi trường Admin để xem hướng dẫn thiết lập và copy code EJS chuẩn cho toàn bộ 33 Custom Fields.

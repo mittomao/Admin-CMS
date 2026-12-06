@@ -666,43 +666,7 @@ async function seedPresentationData(options = {}) {
     },
   });
 
-  const aboutUsPageTemplate = await ensureTemplate({
-    name: 'AboutUs',
-    displayName: 'About Us Page Template',
-    icon: 'ti ti-info-circle',
-    isSystem: false,
-    path: `${branding.PATHS.PROJECT_PAGES}/AboutUs`,
-    description: 'Page Template cho Trang Giới Thiệu',
-    baseTemplates: [],
-    sections: [],
-    presentation: {
-      layoutId: homeLayout._id,
-      renderings: [
-        {
-          uid: 'intro-about-uid-0000-0000-000000000001',
-          renderingId: introRendering._id,
-          placeholder: 'maincontent',
-          placeholderKey: 'maincontent',
-          sortOrder: 100,
-          datasourceId: null,
-          parameters: {},
-          hidden: false,
-        },
-        {
-          uid: 'imgtxt-about-uid-0000-0000-000000000002',
-          renderingId: imageTextRendering._id,
-          placeholder: 'maincontent',
-          placeholderKey: 'maincontent',
-          sortOrder: 200,
-          datasourceId: null,
-          parameters: {},
-          hidden: false,
-        },
-      ],
-    },
-  });
-
-  // 8. Seed Content Items mẫu: Home và About-Us
+  // 8. Seed Content Item mẫu: Home
   const contentRoot = await Item.findOne({ path: branding.PATHS.CONTENT });
   if (contentRoot) {
     await ensureItem({
@@ -723,25 +687,6 @@ async function seedPresentationData(options = {}) {
       },
       sharedFields: {
         HeroTitle: `Trang Chủ ${branding.PROJECT_NAME} CMS`,
-      },
-    });
-
-    await ensureItem({
-      name: 'About-Us',
-      displayName: 'About Us',
-      templateId: aboutUsPageTemplate._id,
-      parentId: contentRoot._id,
-      ancestors: [rootNode._id, contentRoot._id],
-      path: `${branding.PATHS.CONTENT}/About-Us`,
-      sortOrder: 200,
-      fields: {
-        IntroHeading: 'Về chúng tôi',
-        IntroBody: '<p>Chúng tôi cung cấp giải pháp quản trị nội dung hiện đại cho doanh nghiệp.</p>',
-        Title: 'Đội ngũ phát triển',
-        Body: '<p>Đội ngũ kỹ sư tận tâm với triết lý sản phẩm tối giản, an toàn và tin cậy.</p>',
-      },
-      sharedFields: {
-        IntroHeading: 'Về chúng tôi',
       },
     });
   }
@@ -771,7 +716,6 @@ async function seedPresentationData(options = {}) {
     introTemplate,
     imageTextTemplate,
     homePageTemplate,
-    aboutUsPageTemplate,
   };
 }
 

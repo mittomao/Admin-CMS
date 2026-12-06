@@ -57,10 +57,6 @@
                 <%= n.displayName %>
               </a>
             <% }) %>
-          <% } else { %>
-            <a href="/about-us" class="hover:text-white transition-colors <%= (item && item.path && item.path.toLowerCase().includes('about')) ? 'text-white font-semibold underline underline-offset-4 decoration-red-500' : '' %>">
-              Về chúng tôi
-            </a>
           <% } %>
         <% } %>
       </nav>
@@ -132,10 +128,6 @@
             <%= n.displayName %>
           </a>
         <% }) %>
-      <% } else { %>
-        <a href="/about-us" class="block px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
-          Về chúng tôi
-        </a>
       <% } %>
     <% } %>
     <% if (showAdminBtn) { %>

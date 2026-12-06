@@ -1,18 +1,72 @@
 <%
   const introHeading = GetString('IntroHeading');
   const introBody = await GetRichText('IntroBody');
+  const isEn = typeof lang !== 'undefined' && String(lang).toLowerCase() === 'en';
+  const pillars = isEn
+    ? [
+        {
+          tag: '01 · Content Tree',
+          title: 'Everything is an Item',
+          desc: 'Manage pages, folders, media, templates, and multilingual versions (VI/EN) under one unified hierarchical tree at /root.',
+        },
+        {
+          tag: '02 · Safe Publishing',
+          title: 'Master / Web Isolation',
+          desc: 'Edit drafts safely on Master, inspect changes with Live Responsive Preview, approve in Workbox, and publish or schedule to Web.',
+        },
+        {
+          tag: '03 · Developer Ready',
+          title: 'EJS SSR & Git Submodule',
+          desc: 'Separate Core CMS from client site views with 33 Custom Fields, standardized cmsUtils.js helpers, and built-in SEO/Redirect tools.',
+        },
+      ]
+    : [
+        {
+          tag: '01 · Cây Nội Dung',
+          title: 'Triết lý "Mọi thứ là Item"',
+          desc: 'Quản lý đồng nhất trang web, thư mục, media, template và nội dung đa ngôn ngữ (VI/EN) trong một cây phân cấp duy nhất dưới /root.',
+        },
+        {
+          tag: '02 · Xuất Bản An Toàn',
+          title: 'Tách biệt Master & Web',
+          desc: 'Soạn thảo nháp trên Master, xem trước đa thiết bị (Live Preview), phê duyệt qua Workbox và xuất bản hoặc hẹn giờ lên Web DB.',
+        },
+        {
+          tag: '03 · Tối Ưu Bàn Giao',
+          title: 'EJS SSR & Git Submodule',
+          desc: 'Tách gọn Core CMS khỏi giao diện từng khách hàng với 33 Custom Fields, chuẩn helper cmsUtils.js và bộ công cụ SEO, Menu, Lead Inbox tích hợp.',
+        },
+      ];
 %>
-<section class="py-12 sm:py-16 lg:py-20 bg-white">
-  <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl text-center">
-    <% if (introHeading) { %>
-      <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 mb-6">
-        <%= introHeading %>
-      </h2>
-    <% } %>
-    <% if (introBody) { %>
-      <div class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl mx-auto space-y-4">
-        <%- introBody %>
-      </div>
-    <% } %>
+<section class="py-14 sm:py-20 bg-white border-b border-slate-100">
+  <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+    <div class="max-w-3xl mx-auto text-center">
+      <% if (introHeading) { %>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mb-4">
+          <%= introHeading %>
+        </h2>
+      <% } %>
+      <% if (introBody) { %>
+        <div class="text-base sm:text-lg text-slate-600 leading-relaxed space-y-4">
+          <%- introBody %>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
+      <% pillars.forEach(function(p) { %>
+        <div class="p-6 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:border-slate-300 transition">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-rose-600 font-mono mb-2">
+            <%= p.tag %>
+          </div>
+          <h3 class="text-base font-bold text-slate-900 mb-2">
+            <%= p.title %>
+          </h3>
+          <p class="text-sm text-slate-600 leading-relaxed m-0">
+            <%= p.desc %>
+          </p>
+        </div>
+      <% }); %>
+    </div>
   </div>
 </section>

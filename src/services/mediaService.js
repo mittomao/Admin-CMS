@@ -20,6 +20,70 @@ class MediaService {
     this.legacyCleaned = false;
   }
 
+  async getStorageStats() {
+    const escapedRoot = ROOT_MEDIA_PATH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const docs = await Item.find({
+      path: new RegExp(`^${escapedRoot}/`, 'i'),
+      isDeleted: { $ne: true },
+    })
+      .select('name templateId sharedFields fileDetails isFolder')
+      .populate('templateId', 'name')
+      .lean();
+
+    const buckets = {
+      images: { key: 'images', label: 'Hình ảnh', color: '#8b5cf6', count: 0, bytes: 0 },
+      graphics: { key: 'graphics', label: 'Vector & GIF', color: '#ec4899', count: 0, bytes: 0 },
+      documents: { key: 'documents', label: 'Tài liệu (PDF)', color: '#3b82f6', count: 0, bytes: 0 },
+      others: { key: 'others', label: 'Tệp khác', color: '#10b981', count: 0, bytes: 0 },
+    };
+
+    let totalFiles = 0;
+    let totalFolders = 0;
+    let totalBytes = 0;
+
+    for (const doc of docs) {
+      const tplName = doc.templateId && doc.templateId.name ? doc.templateId.name : '';
+      const isFolder = doc.isFolder || tplName === MEDIA_TEMPLATES.MEDIA_FOLDER || tplName === 'Folder';
+      if (isFolder) {
+        totalFolders += 1;
+        continue;
+      }
+
+      const shared = doc.sharedFields instanceof Map ? Object.fromEntries(doc.sharedFields) : (doc.sharedFields || {});
+      const bytes = Number(shared.bytes || shared.size || doc.fileDetails?.size || 0) || 0;
+      const fmt = String(shared.format || shared.extension || doc.fileDetails?.extension || '').toLowerCase().replace(/^\./, '');
+
+      totalFiles += 1;
+      totalBytes += bytes;
+
+      if (['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic'].includes(fmt)) {
+        buckets.images.count += 1;
+        buckets.images.bytes += bytes;
+      } else if (['svg', 'gif'].includes(fmt)) {
+        buckets.graphics.count += 1;
+        buckets.graphics.bytes += bytes;
+      } else if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'].includes(fmt)) {
+        buckets.documents.count += 1;
+        buckets.documents.bytes += bytes;
+      } else {
+        buckets.others.count += 1;
+        buckets.others.bytes += bytes;
+      }
+    }
+
+    const breakdown = Object.values(buckets).map((b) => ({
+      ...b,
+      percent: totalBytes > 0 ? Math.round((b.bytes / totalBytes) * 100) : (totalFiles > 0 ? Math.round((b.count / totalFiles) * 100) : 0),
+    }));
+
+    return {
+      totalFiles,
+      totalFolders,
+      totalBytes,
+      breakdown,
+    };
+  }
+
   /**
    * Helper: Chuẩn hóa một Item thành cấu trúc Media tương thích ngược cho controller & view
    */

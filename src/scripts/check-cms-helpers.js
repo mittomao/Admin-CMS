@@ -112,7 +112,7 @@ function main() {
       console.error(`    → ${v.message}`);
       console.error(`    Code: ${v.snippet}\n`);
     }
-    console.error('Vui lòng chuyển sang sử dụng các hàm trong core/src/utils/cmsUtils.js (xem /fields-guide để copy mẫu chuẩn).\n');
+    console.error('Vui lòng chuyển sang sử dụng các hàm trong core/src/utils/cmsUtils.js (xem /admin/guide/fields-setup để copy mẫu chuẩn).\n');
     process.exit(1);
   }
 

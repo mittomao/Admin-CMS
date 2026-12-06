@@ -1,0 +1,56 @@
+<%
+  const heading = GetString('Heading', 'Tính năng nổi bật');
+  const subtitle = GetString('Subtitle', '');
+  const columnsRaw = GetString('Columns', '3');
+  const items = GetRepeater('Items');
+  const gridColsClass =
+    columnsRaw === '2'
+      ? 'md:grid-cols-2'
+      : columnsRaw === '4'
+        ? 'md:grid-cols-2 lg:grid-cols-4'
+        : 'md:grid-cols-3';
+%>
+<section class="py-14 sm:py-20 bg-white border-b border-slate-100">
+  <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+    <% if (heading || subtitle) { %>
+      <div class="max-w-3xl mx-auto text-center mb-12">
+        <% if (heading) { %>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mb-3">
+            <%= heading %>
+          </h2>
+        <% } %>
+        <% if (subtitle) { %>
+          <p class="text-base text-slate-600 leading-relaxed m-0"><%= subtitle %></p>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (Array.isArray(items) && items.length > 0) { %>
+      <div class="grid grid-cols-1 <%= gridColsClass %> gap-6">
+        <% items.forEach(function(card, idx) { %>
+          <div class="p-6 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:border-slate-300 transition flex flex-col justify-between">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-rose-600 font-mono mb-2">
+                <%= card.badge || String(idx + 1).padStart(2, '0') %>
+              </div>
+              <h3 class="text-base font-bold text-slate-900 mb-2">
+                <%= card.title || '' %>
+              </h3>
+              <% if (card.description) { %>
+                <p class="text-sm text-slate-600 leading-relaxed m-0"><%= card.description %></p>
+              <% } %>
+            </div>
+            <% if (card.url) { %>
+              <div class="mt-4 pt-3 border-t border-slate-200/70">
+                <a href="<%= card.url %>" class="text-xs font-semibold text-rose-600 hover:text-rose-700 inline-flex items-center gap-1">
+                  <span>Xem chi tiết</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+</section>

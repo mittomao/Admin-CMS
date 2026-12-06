@@ -13,6 +13,7 @@ router.use(requireAuth);
 // Read endpoints
 router.get('/folders', (req, res, next) => mediaController.apiGetFolders(req, res, next));
 router.get('/assets', (req, res, next) => mediaController.apiGetAssets(req, res, next));
+router.get('/stats', (req, res, next) => mediaController.apiGetStats(req, res, next));
 router.get('/:id', (req, res, next) => mediaController.apiGetMediaDetails(req, res, next));
 router.get('/:id/usage', (req, res, next) => mediaController.apiGetUsage(req, res, next));
 

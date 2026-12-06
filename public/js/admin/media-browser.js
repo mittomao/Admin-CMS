@@ -26,6 +26,7 @@ export class MediaBrowser {
     this.selectedAssets = new Map();
     this.activeAsset = null;
     this.isBulkMode = false;
+    this.viewMode = this.isPicker ? 'grid' : (localStorage.getItem('tc_media_view_mode') || 'list');
     this.format = 'all';
     this.sort = 'created_at_desc';
     this.searchQuery = '';
@@ -46,7 +47,18 @@ export class MediaBrowser {
       uploadTrigger: this.rootEl.querySelector('.js-upload-trigger'),
       fileInput: this.rootEl.querySelector('.js-file-input'),
       newFolderBtn: this.rootEl.querySelector('.js-new-folder-btn'),
+      newFolderBtns: Array.from(this.rootEl.querySelectorAll('.js-new-folder-btn')),
       deleteFolderBtn: this.rootEl.querySelector('.js-delete-folder-btn'),
+      viewModeBtns: Array.from(this.rootEl.querySelectorAll('.js-view-mode-btn')),
+      toggleInspectorBtn: this.rootEl.querySelector('.js-toggle-inspector-btn'),
+      inspectorCloseBtn: this.rootEl.querySelector('.js-inspector-close-btn'),
+      quickFilterBtns: Array.from(this.rootEl.querySelectorAll('.js-quick-filter')),
+      storageBar: this.rootEl.querySelector('.js-storage-bar'),
+      storageLegend: this.rootEl.querySelector('.js-storage-legend'),
+      storageTotalBadge: this.rootEl.querySelector('.js-storage-total-badge'),
+      folderCardsSection: this.rootEl.querySelector('.js-folder-cards-section'),
+      folderCardsGrid: this.rootEl.querySelector('.js-folder-cards-grid'),
+      searchKbd: this.rootEl.querySelector('.media-search-kbd'),
       toggleBulkBtn: this.rootEl.querySelector('.js-toggle-bulk-mode'),
       refreshBtn: this.rootEl.querySelector('.js-refresh-btn'),
       syncCloudinaryBtn: this.rootEl.querySelector('.js-sync-cloudinary-btn'),
@@ -127,7 +139,12 @@ export class MediaBrowser {
    */
   init() {
     this.bindEvents();
+    this.updateViewModeButtons();
+    if (!this.isPicker) {
+      this.loadStorageStats();
+    }
     this.loadFolders().then(() => {
+      this.renderFolderCards();
       this.loadAssets();
     });
   }
@@ -179,12 +196,74 @@ export class MediaBrowser {
     }
 
     // 3. New folder & Delete folder buttons
-    if (this.dom.newFolderBtn) {
+    if (this.dom.newFolderBtns && this.dom.newFolderBtns.length > 0) {
+      this.dom.newFolderBtns.forEach((btn) => {
+        btn.addEventListener('click', () => this.promptCreateFolder());
+      });
+    } else if (this.dom.newFolderBtn) {
       this.dom.newFolderBtn.addEventListener('click', () => this.promptCreateFolder());
     }
 
     if (this.dom.deleteFolderBtn) {
       this.dom.deleteFolderBtn.addEventListener('click', () => this.promptDeleteFolder());
+    }
+
+    // 3b. View Mode Switcher (List / Grid) & Collapsible Inspector
+    if (this.dom.viewModeBtns && this.dom.viewModeBtns.length > 0) {
+      this.dom.viewModeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-view') === 'grid' ? 'grid' : 'list';
+          this.viewMode = mode;
+          if (!this.isPicker) {
+            try {
+              localStorage.setItem('tc_media_view_mode', mode);
+            } catch {}
+          }
+          this.updateViewModeButtons();
+          this.renderGrid(false);
+        });
+      });
+    }
+
+    if (this.dom.toggleInspectorBtn && this.dom.inspectorPanel) {
+      this.dom.toggleInspectorBtn.addEventListener('click', () => {
+        this.dom.inspectorPanel.classList.toggle('d-none');
+      });
+    }
+
+    if (this.dom.inspectorCloseBtn && this.dom.inspectorPanel) {
+      this.dom.inspectorCloseBtn.addEventListener('click', () => {
+        this.dom.inspectorPanel.classList.add('d-none');
+      });
+    }
+
+    // 3c. Sidebar Quick Filters
+    if (this.dom.quickFilterBtns && this.dom.quickFilterBtns.length > 0) {
+      this.dom.quickFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const fmt = btn.getAttribute('data-format') || 'all';
+          this.dom.quickFilterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          this.format = fmt === 'images' ? 'all' : fmt;
+          this.quickFilterMode = fmt;
+          if (this.dom.formatFilter) {
+            this.dom.formatFilter.value = fmt === 'pdf' ? 'pdf' : 'all';
+          }
+          this.page = 1;
+          this.loadAssets();
+        });
+      });
+    }
+
+    // 3d. Keyboard shortcut "/" to focus media search
+    if (!this.isPicker && this.dom.searchInput) {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const tag = (document.activeElement?.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) return;
+          e.preventDefault();
+          this.dom.searchInput.focus();
+        }
+      });
     }
 
     // 4. Filters & Sort
@@ -562,37 +641,61 @@ export class MediaBrowser {
     });
   }
 
-  renderFolderNode(node, depth = 0) {
-    const isRoot = !node.parentId || node.path === '/root/media library' || node.path === '/root/media library';
+  renderFolderNode(node, depth = 0, siblingIndex = 0) {
+    const isRoot = !node.parentId || String(node.path || '').toLowerCase() === '/root/media library';
     const folderId = isRoot ? '' : node._id;
     const isActive = (this.currentFolderId || '') === folderId;
     const hasChildren = node.children && node.children.length > 0;
     const isExpanded = this.expandedFolderIds.has(node._id);
 
-    const padLeft = depth * 16 + 10;
-    const folderIcon = isActive || isExpanded
-      ? 'ti-folder-open text-primary'
-      : (isRoot ? 'ti-folder text-primary' : 'ti-folder-filled text-warning');
+    const folderColors = ['#14b8a6', '#6366f1', '#ec4899', '#3b82f6', '#f59e0b'];
+    const color = folderColors[siblingIndex % folderColors.length];
+    const label = node.displayName || node.name || 'Thư mục';
 
-    let html = `
-      <div class="tree-item ${isActive ? 'active' : ''}" data-folder-id="${folderId}" style="padding-left: ${padLeft}px;">
-        ${
-          hasChildren
-            ? `<span class="tree-expander js-tree-toggle" data-node-id="${node._id}" title="${isExpanded ? 'Collapse' : 'Expand'}">
-                 <i class="ti ti-chevron-${isExpanded ? 'down' : 'right'}"></i>
-               </span>`
-            : `<span class="tree-expander-spacer"></span>`
-        }
-        <i class="ti ${folderIcon} me-1"></i>
-        <span class="tree-name" title="${node.displayName || node.name}">${node.displayName || node.name}</span>
-        ${isRoot ? '<span class="badge bg-secondary-lt tree-root-badge">Root</span>' : ''}
-      </div>
-    `;
+    let html = '';
+    if (isRoot) {
+      html += `
+        <div class="tree-item media-tree-root ${isActive ? 'active' : ''}" data-folder-id="${folderId}">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <i class="ti ti-cloud text-base text-slate-600 dark:text-slate-300"></i>
+            <span class="tree-name truncate font-semibold" title="${label}">${label}</span>
+          </span>
+          ${
+            hasChildren
+              ? `<span class="tree-expander js-tree-toggle text-slate-400" data-node-id="${node._id}" title="${isExpanded ? 'Thu gọn' : 'Mở rộng'}">
+                   <i class="ti ti-chevron-${isExpanded ? 'up' : 'down'} text-xs"></i>
+                 </span>`
+              : ''
+          }
+        </div>
+      `;
+    } else {
+      html += `
+        <div class="media-tree-branch">
+          <div class="tree-item media-tree-child ${isActive ? 'active' : ''}" data-folder-id="${folderId}">
+            <i class="ti ti-folder text-base flex-shrink-0" style="color:${color};"></i>
+            <span class="tree-name truncate" title="${label}">${label}</span>
+            ${
+              hasChildren
+                ? `<span class="tree-expander js-tree-toggle ms-auto text-slate-400" data-node-id="${node._id}" title="${isExpanded ? 'Thu gọn' : 'Mở rộng'}">
+                     <i class="ti ti-chevron-${isExpanded ? 'up' : 'down'} text-xs"></i>
+                   </span>`
+                : ''
+            }
+          </div>
+      `;
+    }
 
     if (hasChildren && isExpanded) {
-      for (const child of node.children) {
-        html += this.renderFolderNode(child, depth + 1);
-      }
+      html += `<div class="media-tree-children">`;
+      node.children.forEach((child, idx) => {
+        html += this.renderFolderNode(child, depth + 1, idx);
+      });
+      html += `</div>`;
+    }
+
+    if (!isRoot) {
+      html += `</div>`;
     }
 
     return html;
@@ -621,7 +724,108 @@ export class MediaBrowser {
     }
 
     this.renderFolderTree();
+    this.renderFolderCards();
     this.loadAssets();
+  }
+
+  updateViewModeButtons() {
+    if (!this.dom.viewModeBtns) return;
+    this.dom.viewModeBtns.forEach((btn) => {
+      const isAct = btn.getAttribute('data-view') === this.viewMode;
+      btn.classList.toggle('btn-dark', isAct);
+      btn.classList.toggle('btn-outline-secondary', !isAct);
+    });
+  }
+
+  async loadStorageStats() {
+    if (!this.dom.storageBar || !this.dom.storageLegend) return;
+    try {
+      const res = await fetch('/api/media/stats');
+      const json = await this.parseJsonResponse(res);
+      if (!json.success || !json.data) return;
+      const { totalFiles, totalFolders, totalBytes, breakdown } = json.data;
+
+      if (this.dom.storageTotalBadge) {
+        this.dom.storageTotalBadge.innerHTML = `<i class="ti ti-database me-1"></i> ${totalFiles} tệp · ${totalFolders} thư mục · ${this.formatBytes(totalBytes)}`;
+      }
+
+      this.dom.storageLegend.innerHTML = (breakdown || [])
+        .map(
+          (b) => `
+          <div class="flex items-start gap-2">
+            <span class="media-legend-dot mt-1 flex-shrink-0" style="background:${b.color};"></span>
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-700 dark:text-slate-200 truncate">${b.label}</div>
+              <div class="text-[11px] text-slate-400 font-mono">${this.formatBytes(b.bytes)} · ${b.count} tệp (${b.percent}%)</div>
+            </div>
+          </div>`
+        )
+        .join('');
+
+      const nonZero = (breakdown || []).filter((b) => b.percent > 0 || b.count > 0);
+      if (nonZero.length === 0) {
+        this.dom.storageBar.innerHTML = '<div style="width:100%;background:#e2e8f0;"></div>';
+      } else {
+        this.dom.storageBar.innerHTML = nonZero
+          .map((b) => {
+            const w = Math.max(b.percent, b.count > 0 ? 4 : 0);
+            return `<div title="${b.label}: ${this.formatBytes(b.bytes)} (${b.count} tệp)" style="width:${w}%;background:${b.color};"></div>`;
+          })
+          .join('');
+      }
+    } catch {
+      // Non-blocking stats widget
+    }
+  }
+
+  renderFolderCards() {
+    if (this.isPicker || !this.dom.folderCardsSection || !this.dom.folderCardsGrid) return;
+
+    let childFolders = [];
+    if (this.currentFolder && Array.isArray(this.currentFolder.children)) {
+      childFolders = this.currentFolder.children;
+    } else if (Array.isArray(this.folderTree)) {
+      // Unwrap root Media Library node so only actual child folders show as Folder Cards
+      const rootNode = this.folderTree.find((n) => String(n.path || '').toLowerCase() === '/root/media library');
+      if (rootNode && Array.isArray(rootNode.children)) {
+        childFolders = rootNode.children;
+      } else {
+        childFolders = this.folderTree.filter((n) => String(n.path || '').toLowerCase() !== '/root/media library');
+      }
+    }
+
+    if (!childFolders || childFolders.length === 0) {
+      this.dom.folderCardsSection.classList.add('d-none');
+      this.dom.folderCardsGrid.innerHTML = '';
+      return;
+    }
+
+    this.dom.folderCardsSection.classList.remove('d-none');
+    this.dom.folderCardsGrid.innerHTML = childFolders
+      .map((f) => {
+        const subCount = Array.isArray(f.children) ? f.children.length : 0;
+        const name = f.displayName || f.name || 'Thư mục';
+        return `
+          <button type="button" class="media-folder-card js-folder-card-btn text-left" data-folder-id="${f._id}">
+            <div class="media-folder-visual">
+              <div class="media-folder-icon-3d">
+                <i class="ti ti-folder-filled"></i>
+              </div>
+            </div>
+            <div class="mt-3">
+              <div class="text-xs font-bold text-slate-900 dark:text-white truncate" title="${name}">${name}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Thư mục${subCount > 0 ? ` · ${subCount} thư mục con` : ''}</div>
+            </div>
+          </button>`;
+      })
+      .join('');
+
+    this.dom.folderCardsGrid.querySelectorAll('.js-folder-card-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const fid = btn.getAttribute('data-folder-id');
+        if (fid) this.selectFolder(fid);
+      });
+    });
   }
 
   updateBreadcrumbs(crumbs = null) {
@@ -716,8 +920,18 @@ export class MediaBrowser {
   renderGrid(append = false) {
     if (!this.dom.grid) return;
 
-    if (this.assets.length === 0) {
+    let visibleAssets = this.assets;
+    if (this.quickFilterMode === 'images') {
+      visibleAssets = this.assets.filter(
+        (a) =>
+          a.fileDetails?.mimeType?.startsWith('image/') ||
+          /\.(jpg|jpeg|png|webp|gif|svg|avif)$/i.test(a.displayName || a.name || '')
+      );
+    }
+
+    if (visibleAssets.length === 0) {
       this.dom.grid.innerHTML = '';
+      this.dom.grid.className = 'media-assets-container js-media-grid flex-1';
       if (this.dom.emptyState) this.dom.emptyState.classList.remove('d-none');
       if (this.dom.gridFooter) this.dom.gridFooter.classList.add('d-none');
       this.clearInspector();
@@ -727,16 +941,16 @@ export class MediaBrowser {
     if (this.dom.emptyState) this.dom.emptyState.classList.add('d-none');
     if (this.dom.gridFooter) this.dom.gridFooter.classList.remove('d-none');
 
-    let html = '';
-    for (const asset of this.assets) {
-      html += this.renderCardHtml(asset);
+    if (this.viewMode === 'list') {
+      this.dom.grid.className = 'media-assets-container js-media-grid media-list-wrapper flex-1';
+      this.dom.grid.innerHTML = this.renderListTableHtml(visibleAssets);
+    } else {
+      this.dom.grid.className = 'media-assets-container js-media-grid media-grid-modern flex-1';
+      this.dom.grid.innerHTML = visibleAssets.map((a) => this.renderCardHtml(a)).join('');
     }
 
-    this.dom.grid.innerHTML = html;
-
-    // Cập nhật số lượng và nút load more
     if (this.dom.footerCount) {
-      this.dom.footerCount.textContent = `Showing ${this.assets.length} of ${this.totalCount} items`;
+      this.dom.footerCount.textContent = `Hiển thị ${visibleAssets.length} / ${this.totalCount} tệp`;
     }
 
     if (this.dom.loadMoreBtn) {
@@ -749,10 +963,86 @@ export class MediaBrowser {
 
     this.bindCardEvents();
 
-    // Nếu chưa có active asset và không phải append, chọn asset đầu tiên
-    if (!append && this.assets.length > 0 && !this.activeAsset) {
-      this.selectAsset(this.assets[0]);
+    // Only auto-select first asset in Modal Picker mode (keep Standalone List View wide until user clicks)
+    if (this.isPicker && !append && visibleAssets.length > 0 && !this.activeAsset) {
+      this.selectAsset(visibleAssets[0]);
     }
+  }
+
+  renderListTableHtml(assets) {
+    const rows = assets
+      .map((asset) => {
+        const isSelected = this.selectedAssets.has(asset._id);
+        const isActive = this.activeAsset && this.activeAsset._id === asset._id;
+        const isImg =
+          asset.fileDetails?.mimeType?.startsWith('image/') ||
+          /\.(jpg|jpeg|png|webp|gif|svg|avif)$/i.test(asset.displayName || asset.name || '');
+        let directUrl = asset.secure_url || asset.url || `/media/file/${asset._id}`;
+        let thumbUrl = asset.thumbnailUrl || directUrl;
+        const cb = this.cacheBustTimestamps[asset._id] || (asset.updatedAt ? new Date(asset.updatedAt).getTime() : null);
+        if (cb) {
+          thumbUrl = `${thumbUrl}${thumbUrl.includes('?') ? '&' : '?'}_t=${cb}`;
+          directUrl = `${directUrl}${directUrl.includes('?') ? '&' : '?'}_t=${cb}`;
+        }
+        const ext = (asset.fileDetails?.extension || asset.format || 'FILE').toUpperCase();
+        const sizeStr = this.formatBytes(asset.fileDetails?.fileSize || asset.bytes || 0);
+        const dims = asset.fileDetails?.width && asset.fileDetails?.height ? `${asset.fileDetails.width}×${asset.fileDetails.height}` : '';
+        const dateStr = asset.createdAt ? new Date(asset.createdAt).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+        const title = asset.displayName || asset.name || 'Untitled';
+
+        return `
+          <tr class="js-media-item media-list-row ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''}" data-id="${asset._id}">
+            <td class="ps-4" style="width: 38px;">
+              <input type="checkbox" class="form-check-input js-card-checkbox m-0" ${isSelected ? 'checked' : ''} />
+            </td>
+            <td>
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="media-list-thumb flex-shrink-0">
+                  ${
+                    isImg
+                      ? `<img src="${thumbUrl}" alt="${title}" loading="lazy" class="w-full h-full object-cover" />`
+                      : `<i class="ti ti-file-description text-lg text-indigo-500"></i>`
+                  }
+                </div>
+                <div class="min-w-0">
+                  <div class="font-semibold text-slate-900 dark:text-white truncate max-w-xs sm:max-w-md" title="${title}">${title}</div>
+                  ${dims ? `<div class="text-[11px] font-mono text-slate-400">${dims} px</div>` : ''}
+                </div>
+              </div>
+            </td>
+            <td class="text-slate-500 dark:text-slate-400 whitespace-nowrap">${dateStr}</td>
+            <td><span class="badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px]">${ext}</span></td>
+            <td class="font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">${sizeStr}</td>
+            <td class="text-end pe-4 whitespace-nowrap">
+              <button type="button" class="btn btn-xs btn-ghost-secondary js-row-copy-url rounded-lg" data-url="${directUrl}" title="Copy URL">
+                <i class="ti ti-copy"></i>
+              </button>
+              <a href="${directUrl}" target="_blank" rel="noopener" class="btn btn-xs btn-ghost-secondary rounded-lg" title="Mở tệp gốc" onclick="event.stopPropagation()">
+                <i class="ti ti-external-link"></i>
+              </a>
+            </td>
+          </tr>`;
+      })
+      .join('');
+
+    return `
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-vcenter table-hover media-list-table text-xs mb-0">
+            <thead>
+              <tr>
+                <th class="ps-4" style="width: 38px;"></th>
+                <th>Tên tệp</th>
+                <th>Ngày tải lên</th>
+                <th>Định dạng</th>
+                <th>Dung lượng</th>
+                <th class="text-end pe-4">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>`;
   }
 
   renderCardHtml(asset) {
@@ -760,7 +1050,7 @@ export class MediaBrowser {
     const isActive = this.activeAsset && this.activeAsset._id === asset._id;
     const isImg =
       asset.fileDetails?.mimeType?.startsWith('image/') ||
-      /\.(jpg|jpeg|png|webp|gif|svg|avif)$/i.test(asset.displayName || asset.name);
+      /\.(jpg|jpeg|png|webp|gif|svg|avif)$/i.test(asset.displayName || asset.name || '');
     let directUrl = asset.secure_url || asset.url || `/media/file/${asset._id}`;
     let thumbUrl = asset.thumbnailUrl || directUrl;
 
@@ -772,36 +1062,50 @@ export class MediaBrowser {
 
     const ext = (asset.fileDetails?.extension || asset.format || '').toUpperCase();
     const sizeStr = this.formatBytes(asset.fileDetails?.fileSize || asset.bytes || 0);
+    const title = asset.displayName || asset.name || 'Untitled';
 
     return `
-      <div class="media-card ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''}" data-id="${asset._id}" style="width: 130px; max-width: 130px; min-width: 130px; height: 180px; max-height: 180px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; position: relative;">
-        <div class="card-thumb-box" style="width: 100%; height: 128px; max-height: 128px; min-height: 128px; position: relative; overflow: hidden; background-color: #f1f5f9; display: flex; align-items: center; justify-content: center; box-sizing: border-box;">
+      <div class="js-media-item media-grid-card ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''}" data-id="${asset._id}">
+        <div class="media-grid-thumb">
           ${
             isImg
-              ? `<img src="${thumbUrl}" alt="${asset.displayName}" class="card-thumb-img" loading="lazy" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: block;" onerror="if(this.src!=='${directUrl}' && '${directUrl}' && !this.dataset.triedDirect){this.dataset.triedDirect='1';this.src='${directUrl}';}else{this.onerror=null;this.style.display='none';if(!this.parentElement.querySelector('.card-file-icon')){this.parentElement.insertAdjacentHTML('afterbegin','<div class=\\'card-file-icon\\'>🖼️</div>');}}" />`
-              : `<div class="card-file-icon">📄</div>`
+              ? `<img src="${thumbUrl}" alt="${title}" class="w-full h-full object-cover" loading="lazy" />`
+              : `<div class="text-4xl text-slate-400"><i class="ti ti-file-description"></i></div>`
           }
-          <span class="card-badge badge-${ext.toLowerCase()}" style="position: absolute; top: 4px; right: 4px; font-size: 9px; font-weight: 700; padding: 2px 4px; border-radius: 3px; color: #fff; z-index: 2;">${ext}</span>
-          <div class="card-checkbox-box ${this.isBulkMode ? '' : 'd-none'}" style="position: absolute; top: 4px; left: 4px; z-index: 2;">
-            <input type="checkbox" class="card-checkbox js-card-checkbox" ${isSelected ? 'checked' : ''} />
+          <span class="media-grid-badge">${ext}</span>
+          <div class="media-grid-check ${this.isBulkMode ? '' : 'd-none'}">
+            <input type="checkbox" class="form-check-input js-card-checkbox m-0" ${isSelected ? 'checked' : ''} />
           </div>
         </div>
-        <div class="card-info" style="padding: 6px 8px; flex: 1; display: flex; flex-direction: column; justify-content: center; overflow: hidden; border-top: 1px solid #f1f5f9;">
-          <span class="card-title" title="${asset.displayName}" style="display: block; font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #334155;">${asset.displayName}</span>
-          <span class="card-sub" style="display: block; font-size: 10px; color: #94a3b8; font-family: monospace;">${sizeStr}</span>
+        <div class="p-2.5">
+          <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" title="${title}">${title}</div>
+          <div class="text-[11px] text-slate-400 font-mono mt-0.5">${sizeStr}</div>
         </div>
       </div>
     `;
   }
 
   bindCardEvents() {
-    this.dom.grid.querySelectorAll('.media-card').forEach((card) => {
+    this.dom.grid.querySelectorAll('.js-media-item').forEach((card) => {
       const id = card.dataset.id;
       const asset = this.assets.find((a) => a._id === id);
       if (!asset) return;
 
       // Click: Chọn xem chi tiết (Single Click)
       card.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.js-row-copy-url');
+        if (copyBtn) {
+          e.stopPropagation();
+          const url = copyBtn.getAttribute('data-url') || '';
+          if (url && navigator.clipboard) {
+            navigator.clipboard.writeText(url).then(() => {
+              if (typeof window.showAdminToast === 'function') {
+                window.showAdminToast('Đã copy đường dẫn tệp!', 'success');
+              }
+            });
+          }
+          return;
+        }
         if (e.target.classList.contains('js-card-checkbox')) {
           this.toggleAssetSelection(asset, e.target.checked);
           return;
@@ -833,8 +1137,13 @@ export class MediaBrowser {
   selectAsset(asset) {
     this.activeAsset = asset;
 
-    // Highlight card
-    this.dom.grid.querySelectorAll('.media-card').forEach((c) => {
+    // Auto-open collapsible inspector when user clicks an asset
+    if (this.dom.inspectorPanel && this.dom.inspectorPanel.classList.contains('d-none')) {
+      this.dom.inspectorPanel.classList.remove('d-none');
+    }
+
+    // Highlight card or row
+    this.dom.grid.querySelectorAll('.js-media-item').forEach((c) => {
       if (c.dataset.id === asset._id) c.classList.add('active');
       else c.classList.remove('active');
     });

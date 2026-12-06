@@ -1,20 +1,114 @@
 <%
   const bgImage = GetImage('BackgroundImage');
-  const heroTitle = GetString('HeroTitle', 'Chào mừng đến với Website');
+  const heroTitle = GetString('HeroTitle', 'Nền tảng Quản trị Nội dung Phân cấp & EJS SSR');
   const heroDescription = await GetRichText('HeroDescription');
+  const isEn = typeof lang !== 'undefined' && String(lang).toLowerCase() === 'en';
 %>
-<section class="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-50 py-16 sm:py-24 lg:py-32 border-b border-slate-100" style="<%= bgImage ? 'background-image: linear-gradient(rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.85)), url(' + bgImage + '); background-size: cover; background-position: center;' : '' %>">
-  <div class="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-    <div class="inline-flex items-center gap-2 px-3 py-1 mb-6 rounded-full text-xs font-semibold uppercase tracking-wider <%= bgImage ? 'bg-white/10 text-slate-200 backdrop-blur-sm border border-white/20' : 'bg-red-50 text-red-600 border border-red-200' %>">
-      <span>Treecraft Experience Platform</span>
-    </div>
-    <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight <%= bgImage ? 'text-white' : 'text-slate-900' %> mb-6 max-w-4xl mx-auto leading-tight">
-      <%= heroTitle %>
-    </h1>
-    <% if (heroDescription) { %>
-      <div class="text-base sm:text-lg lg:text-xl <%= bgImage ? 'text-slate-200' : 'text-slate-600' %> max-w-2xl mx-auto leading-relaxed prose prose-slate">
-        <%- heroDescription %>
+<section class="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-white py-14 sm:py-20 lg:py-24 border-b border-slate-200/80">
+  <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <!-- Left: Headline, Description, Actions -->
+      <div class="lg:col-span-7 text-left space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wide bg-rose-50 text-rose-700 border border-rose-200/80">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+          <span>Treecraft CMS &bull; Hierarchical XM Platform</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+          <%= heroTitle %>
+        </h1>
+
+        <% if (heroDescription) { %>
+          <div class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl space-y-3">
+            <%- heroDescription %>
+          </div>
+        <% } %>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a
+            href="/admin/login"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition"
+          >
+            <span><%= isEn ? 'Open Admin CMS' : 'Vào trang Quản trị CMS' %></span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a
+            href="/admin/guide/fields-setup"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold border border-slate-300 shadow-2xs transition"
+          >
+            <span><%= isEn ? 'Explore 33 Custom Fields' : 'Tài liệu 33 Custom Fields' %></span>
+          </a>
+        </div>
+
+        <!-- Compact Key Highlights -->
+        <div class="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200/80 max-w-lg">
+          <div>
+            <div class="text-lg sm:text-xl font-extrabold text-slate-900">33+</div>
+            <div class="text-xs text-slate-500">Custom Fields</div>
+          </div>
+          <div>
+            <div class="text-lg sm:text-xl font-extrabold text-slate-900">Master / Web</div>
+            <div class="text-xs text-slate-500"><%= isEn ? 'Isolated Stores' : 'Tách biệt an toàn' %></div>
+          </div>
+          <div>
+            <div class="text-lg sm:text-xl font-extrabold text-slate-900">100% SSR</div>
+            <div class="text-xs text-slate-500">Node 20 + EJS</div>
+          </div>
+        </div>
       </div>
-    <% } %>
+
+      <!-- Right: Custom Image (when uploaded) or Clean Light Platform Preview Card -->
+      <div class="lg:col-span-5">
+        <% if (bgImage) { %>
+          <div class="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-xl p-2">
+            <img
+              src="<%= bgImage %>"
+              alt="<%= heroTitle %>"
+              class="w-full h-auto object-cover rounded-xl"
+            />
+          </div>
+        <% } else { %>
+          <div class="rounded-2xl bg-white border border-slate-200/90 shadow-lg overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">/root/content/Home</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Live on Web
+              </span>
+            </div>
+
+            <div class="p-5 space-y-4 text-xs">
+              <div class="space-y-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <%= isEn ? 'Hierarchical Content Tree' : 'Cây Nội Dung Phân Cấp' %>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 font-mono text-[11px] space-y-1.5 text-slate-700">
+                  <div class="font-semibold text-slate-900">/root</div>
+                  <div class="pl-4 text-rose-600 font-semibold">&#9500;&#9472; Content / Home</div>
+                  <div class="pl-4 text-slate-500">&#9500;&#9472; Media Library</div>
+                  <div class="pl-4 text-slate-500">&#9500;&#9472; Layout (Layouts &amp; Renderings)</div>
+                  <div class="pl-4 text-slate-500">&#9492;&#9472; Templates (18 System + Project)</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <div class="text-[11px] font-bold text-slate-900">Workbox &amp; Schedule</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5"><%= isEn ? 'Draft → Approved → Publish' : 'Nháp → Duyệt → Xuất bản' %></div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                  <div class="text-[11px] font-bold text-slate-900">SEO &amp; Submodule</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">JSON-LD, 301, 404, Menus</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
   </div>
 </section>

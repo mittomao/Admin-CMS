@@ -216,21 +216,21 @@ async function seedSampleSite() {
   // 4. Create or Update Home Item
   let homeItem = await Item.findOne({ path: branding.PATHS.HOME });
   const homeFieldsVi = new Map([
-    ['PageTitle', 'Trang Chủ | Treecraft Experience Platform'],
-    ['HeroTitle', 'Trải Nghiệm Quản Trị Nội Dung Đỉnh Cao'],
-    ['HeroDescription', '<p>Hệ thống Monolithic CMS kết xuất <strong>100% Server-Side EJS</strong> cực nhanh, an toàn và tối ưu hóa SEO vượt trội.</p>'],
-    ['IntroHeading', 'Chào Mừng Đến Với Hệ Thống Treecraft Monolith'],
-    ['IntroBody', '<p>Treecraft tách biệt hoàn hảo giữa không gian soạn thảo biên tập viên (Master Store) và hạ tầng phân phối công khai siêu tốc (Web Store). Mọi trang web được dựng từ các thành phần linh hoạt, phân cấp và có khả năng mở rộng không giới hạn.</p>'],
-    ['MetaDescription', 'Trang chủ website chính thức chạy trên Treecraft CMS Node.js Monolith kết xuất SSR EJS.'],
+    ['PageTitle', 'Treecraft CMS — Nền tảng Quản trị Nội dung Phân cấp & EJS SSR'],
+    ['HeroTitle', 'Quản trị Nội dung Phân cấp. Kết xuất SSR Siêu tốc.'],
+    ['HeroDescription', '<p><strong>Treecraft CMS</strong> là nền tảng quản trị nội dung doanh nghiệp xây dựng trên Node.js, MongoDB và EJS SSR — tách biệt an toàn kho soạn thảo <strong>Master</strong> và kho phân phối công khai <strong>Web</strong>, sẵn sàng bàn giao cho website đa ngành.</p>'],
+    ['IntroHeading', 'Kiến trúc Tinh gọn cho Đội ngũ Nội dung & Lập trình viên'],
+    ['IntroBody', '<p>Từ biên tập bài viết đa ngôn ngữ, kéo thả bố cục trang (Presentation), duyệt bài Workbox cho đến SEO Redirect 301, 404 Monitor, Menu Builder và hộp thư Lead — mọi công cụ cốt lõi đều được tích hợp sẵn trong một lõi duy nhất, dễ mở rộng bằng Git Submodule.</p>'],
+    ['MetaDescription', 'Treecraft CMS — Nền tảng quản trị nội dung phân cấp (Master/Web) kết xuất 100% Server-Side Rendering bằng Node.js, MongoDB và EJS.'],
   ]);
 
   const homeFieldsEn = new Map([
-    ['PageTitle', 'Home | Treecraft Experience Platform'],
-    ['HeroTitle', 'Ultimate Enterprise Content Management'],
-    ['HeroDescription', '<p>High-performance Monolithic CMS rendered <strong>100% Server-Side with EJS</strong>, secure, and SEO optimized.</p>'],
-    ['IntroHeading', 'Welcome to Treecraft Monolith Architecture'],
-    ['IntroBody', '<p>Treecraft decouples authoring environments (Master Store) from blazing-fast delivery environments (Web Store). Pages are composed of flexible, reusable rendering components.</p>'],
-    ['MetaDescription', 'Official homepage running on Treecraft Monolithic CMS.'],
+    ['PageTitle', 'Treecraft CMS — Hierarchical Content Management & EJS SSR'],
+    ['HeroTitle', 'Hierarchical Content Management. Blazing-Fast SSR.'],
+    ['HeroDescription', '<p><strong>Treecraft CMS</strong> is an enterprise content platform built on Node.js, MongoDB, and EJS SSR — decoupling <strong>Master</strong> authoring from <strong>Web</strong> delivery, ready for multi-industry websites.</p>'],
+    ['IntroHeading', 'Clean Architecture for Editors and Developers'],
+    ['IntroBody', '<p>From multilingual tree authoring, drag-and-drop Presentation layout, and Workbox approvals to SEO Redirects, 404 Monitor, Menu Builder, and Lead Inbox — every essential capability is built into one clean Core CMS extensible via Git Submodule.</p>'],
+    ['MetaDescription', 'Treecraft CMS — Hierarchical Master/Web Content Management System with 100% EJS Server-Side Rendering.'],
   ]);
 
   const homePresentation = {
@@ -280,85 +280,7 @@ async function seedSampleSite() {
     console.log(`[Seed Sample] Đã cập nhật item ${homeItem.path}`);
   }
 
-  // 5. Create or Update About Us Item
-  let aboutItem = await Item.findOne({
-    $or: [
-      { path: `${branding.PATHS.CONTENT}/About us` },
-      { path: `${branding.PATHS.CONTENT}/about-us` },
-      { path: '/About us' },
-      { path: '/about-us' },
-    ],
-  });
-
-  const aboutFieldsVi = new Map([
-    ['PageTitle', 'Về Chúng Tôi | Giới Thiệu Treecraft'],
-    ['Title', 'Về Chúng Tôi'],
-    ['IntroHeading', 'Sứ Mệnh Xây Dựng Nền Tảng CMS Hiện Đại'],
-    ['IntroBody', '<p>Chúng tôi phát triển hệ thống quản trị nội dung linh hoạt, chuẩn phân cấp Treecraft và hoàn toàn tự chủ trong hệ sinh thái Node.js.</p>'],
-    ['Body', '<p>Nền tảng giúp doanh nghiệp kết xuất trang web với tốc độ cao, độ trễ tối thiểu, hỗ trợ đa ngôn ngữ và tối ưu hóa SEO tối đa. Nhờ cơ chế EJS Server-Side Rendering và Publish Engine tách Master/Web Store, website công khai luôn đảm bảo tính sẵn sàng cao và an toàn tuyệt đối trước các truy vấn cơ sở dữ liệu nội bộ.</p>'],
-    ['Image', 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80'],
-    ['MetaDescription', 'Tìm hiểu về đội ngũ phát triển và sứ mệnh của giải pháp Treecraft Monolith CMS.'],
-  ]);
-
-  const aboutFieldsEn = new Map([
-    ['PageTitle', 'About Us | Treecraft Introduction'],
-    ['Title', 'About Us'],
-    ['IntroHeading', 'Building Next-Gen CMS Platform'],
-    ['IntroBody', '<p>We build flexible, hierarchical, enterprise-ready content management systems in pure Node.js.</p>'],
-    ['Body', '<p>Our platform enables rapid page delivery, minimal TTFB, seamless localization, and optimal search engine indexing. By separating Master and Web stores, the public website is lightning-fast and fully isolated from internal administrative operations.</p>'],
-    ['Image', 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80'],
-    ['MetaDescription', 'Learn about our development team and mission behind Treecraft Monolith CMS.'],
-  ]);
-
-  const aboutPresentation = {
-    layoutId: homeLayout._id,
-    renderings: [
-      {
-        uid: new mongoose.Types.ObjectId().toString(),
-        renderingId: introRendering._id,
-        placeholderKey: 'maincontent',
-        sortOrder: 100,
-      },
-      {
-        uid: new mongoose.Types.ObjectId().toString(),
-        renderingId: imageTextRendering._id,
-        placeholderKey: 'maincontent',
-        sortOrder: 200,
-        parameters: { Alignment: 'right' },
-      },
-    ],
-  };
-
-  if (!aboutItem) {
-    aboutItem = await Item.create({
-      name: 'About us',
-      displayName: 'Về chúng tôi',
-      templateId: standardPageTemplate._id,
-      parentId: contentRoot._id,
-      ancestors: [rootNode._id, contentRoot._id],
-      path: `${branding.PATHS.CONTENT}/About us`,
-      sortOrder: 200,
-      presentation: {
-        shared: aboutPresentation,
-      },
-      languages: [
-        { code: 'vi', version: 1, fields: aboutFieldsVi },
-        { code: 'en', version: 1, fields: aboutFieldsEn },
-      ],
-    });
-    console.log(`[Seed Sample] Đã tạo item ${branding.PATHS.CONTENT}/About us`);
-  } else {
-    aboutItem.presentation = { shared: aboutPresentation };
-    aboutItem.templateId = standardPageTemplate._id;
-    aboutItem.languages = [
-      { code: 'vi', version: 1, fields: aboutFieldsVi },
-      { code: 'en', version: 1, fields: aboutFieldsEn },
-    ];
-    await aboutItem.save();
-    console.log(`[Seed Sample] Đã cập nhật item ${aboutItem.path}`);
-  }
-
-  // 6. Direct Publish to Web Store (PublishedItem)
+  // 5. Direct Publish to Web Store (PublishedItem)
   console.log('[Seed Sample] Đang xuất bản (Publish) toàn bộ Layouts, Renderings và Pages sang Web Store...');
 
   const itemsToPublish = [
@@ -369,7 +291,6 @@ async function seedSampleSite() {
     introRendering,
     imageTextRendering,
     homeItem,
-    aboutItem,
   ];
 
   for (const it of itemsToPublish) {
@@ -467,9 +388,7 @@ async function seedSampleSite() {
   console.log('=== SEED SAMPLE SITE THÀNH CÔNG ===');
   console.log('Các URL bạn có thể truy cập ngay bây giờ:');
   console.log('  - Trang chủ tiếng Việt:    http://localhost:4000/');
-  console.log('  - Về chúng tôi tiếng Việt: http://localhost:4000/about-us');
   console.log('  - Trang chủ tiếng Anh:     http://localhost:4000/en/');
-  console.log('  - Về chúng tôi tiếng Anh:  http://localhost:4000/en/about-us');
   console.log('  - Technical SEO robots:    http://localhost:4000/robots.txt');
   console.log('  - Technical SEO sitemap:   http://localhost:4000/sitemap.xml');
   console.log('====================================');

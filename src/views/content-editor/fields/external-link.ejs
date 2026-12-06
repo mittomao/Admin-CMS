@@ -29,11 +29,11 @@
             <i class="ti ti-link text-slate-400"></i>
           </span>
           <input
-            type="url"
+            type="text"
             class="form-control form-control-sm rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-xs"
             id="link-url-<%= field._id %>"
             value="<%= linkObj.url %>"
-            placeholder="https://example.com/..."
+            placeholder="https://example.com/... hoặc /duong-dan-noi-bo"
             <%= field.required ? 'required' : '' %>
             <%= readOnlyAttr %>
             oninput="updateLinkPayload('<%= field._id %>')"

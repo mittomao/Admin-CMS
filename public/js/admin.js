@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { name: 'Hộp thư Liên hệ (Forms)', desc: 'Lead Inbox & Xuất CSV', url: '/admin/forms', icon: 'ti-mail-opened' },
     { name: 'Hướng dẫn làm quen', desc: 'Lộ trình 5 phút sử dụng CMS', url: '/admin/guide', icon: 'ti-help-circle' },
     { name: 'Sổ tay NPM Scripts', desc: 'Tra cứu chức năng toàn bộ lệnh CLI trong package.json', url: '/admin/guide/scripts', icon: 'ti-terminal-2' },
-    { name: 'Tài liệu 33 Fields (Dev)', desc: 'Demo & Code EJS cmsUtils.js', url: '/fields-guide', icon: 'ti-book-2' },
+    { name: 'Tài liệu 33 Fields (Dev)', desc: 'Hướng dẫn thiết lập & Code EJS cmsUtils.js', url: '/admin/guide/fields-setup', icon: 'ti-book-2' },
     { name: 'Recycle Bin (Thùng rác)', desc: 'Khôi phục mục đã xóa', url: '/admin/recycle-bin', icon: 'ti-trash' },
     { name: 'Backup & Restore', desc: 'Sao lưu mã hóa AES-256', url: '/admin/backups', icon: 'ti-database-export' },
     { name: 'Users & Security', desc: 'Quản lý tài khoản & phân quyền', url: '/admin/security/users', icon: 'ti-users' },
