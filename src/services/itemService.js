@@ -1254,7 +1254,7 @@ const itemService = {
    * Enforces reference integrity via referenceService.findReferences
    */
   async delete(id, userId = null, options = {}) {
-    const item = await Item.findOne({ _id: id, deleted: false });
+    const item = await Item.findOne({ _id: id, deleted: { $ne: true }, isDeleted: { $ne: true } });
     if (!item) {
       throw new ValidationError('Item not found or already deleted.');
     }
