@@ -1,0 +1,74 @@
+<%
+  const currentApp = typeof activeApp !== 'undefined' ? activeApp : '';
+  const activeDb = typeof currentDb !== 'undefined' ? currentDb : 'master';
+  const railApps = [
+    { key: 'launchpad', href: '/admin/launchpad', icon: 'ti-layout-grid', label: 'Launchpad' },
+    { key: 'content-editor', href: '/admin/content-editor', icon: 'ti-article', label: 'Content Editor' },
+    { key: 'media-library', href: '/admin/media-library', icon: 'ti-photo', label: 'Media Library' },
+    { key: 'template-manager', href: '/admin/template-manager', icon: 'ti-layout-grid-add', label: 'Template Manager' },
+    { key: 'sites', href: '/admin/sites', icon: 'ti-world-www', label: 'Multi-Site Manager' },
+    { key: 'publish-manager', href: '/admin/publish-manager', icon: 'ti-cloud-upload', label: 'Publish Manager' },
+    { key: 'workbox', href: '/admin/workbox', icon: 'ti-inbox', label: 'Workbox' },
+    { key: 'script-ide', href: '/admin/script-ide', icon: 'ti-terminal-2', label: 'Script IDE' },
+  ];
+%>
+<aside class="tc-app-rail" aria-label="Treecraft App Navigation">
+  <div class="tc-app-rail-group">
+    <% railApps.forEach(function(app) { %>
+      <a
+        href="<%= app.href %>"
+        class="tc-rail-item <%= currentApp === app.key ? 'active' : '' %>"
+        title="<%= app.label %>"
+        aria-label="<%= app.label %>"
+      >
+        <i class="ti <%= app.icon %>"></i>
+      </a>
+    <% }) %>
+  </div>
+
+  <div class="tc-app-rail-bottom">
+    <div class="dropend">
+      <button
+        type="button"
+        class="tc-rail-item tc-rail-db-btn <%= activeDb === 'web' ? 'is-web' : 'is-master' %>"
+        data-bs-toggle="dropdown"
+        id="taskbarDbDropdown"
+        title="Cơ sở dữ liệu hiện tại: <%= activeDb.toUpperCase() %>"
+        aria-label="Chuyển đổi Master/Web Database"
+      >
+        <i class="ti <%= activeDb === 'web' ? 'ti-world' : 'ti-database' %>"></i>
+        <span class="tc-rail-db-dot"></span>
+      </button>
+      <ul class="dropdown-menu shadow-lg rounded-xl text-xs py-1.5 border border-slate-200 dark:border-slate-700" style="min-width: 195px;">
+        <li class="dropdown-header text-[10px] text-slate-400 uppercase tracking-wider px-3 py-1 font-bold">Cơ sở dữ liệu</li>
+        <li>
+          <a class="dropdown-item d-flex align-items-center justify-content-between px-3 py-1.5 <%= activeDb === 'master' ? 'active fw-semibold' : '' %>" href="?db=master">
+            <span class="d-flex align-items-center gap-2"><i class="ti ti-database text-emerald-600"></i> Master (Soạn thảo)</span>
+            <% if (activeDb === 'master') { %><i class="ti ti-check text-xs"></i><% } %>
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item d-flex align-items-center justify-content-between px-3 py-1.5 <%= activeDb === 'web' ? 'active fw-semibold' : '' %>" href="?db=web">
+            <span class="d-flex align-items-center gap-2"><i class="ti ti-world text-amber-500"></i> Web (Chỉ đọc)</span>
+            <% if (activeDb === 'web') { %><i class="ti ti-check text-xs"></i><% } %>
+          </a>
+        </li>
+        <li><hr class="dropdown-divider my-1"></li>
+        <li>
+          <a class="dropdown-item d-flex align-items-center gap-2 px-3 py-1.5 text-muted" href="/admin/databases">
+            <i class="ti ti-arrows-diff"></i> Đối soát Databases...
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <a
+      href="/admin/control-panel"
+      class="tc-rail-item <%= currentApp === 'control-panel' ? 'active' : '' %>"
+      title="Control Panel & Cài đặt"
+      aria-label="Control Panel"
+    >
+      <i class="ti ti-settings"></i>
+    </a>
+  </div>
+</aside>

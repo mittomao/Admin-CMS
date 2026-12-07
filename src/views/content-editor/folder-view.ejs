@@ -26,14 +26,16 @@
         <i class="ti ti-plus"></i>
         <span>Insert Subitem</span>
       </button>
+      <button type="button" class="btn btn-sm btn-ghost-secondary border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 px-2 py-1" id="btnToggleInspector" title="Ẩn / Hiện bảng thông tin (Inspector)" aria-label="Toggle Inspector">
+        <i class="ti ti-layout-sidebar-right text-sm"></i>
+      </button>
     </div>
   </div>
 
-  <!-- Quick Info Section (DEC-037 / GĐ 6.3) -->
-  <%- include('../partials/quick-info', { quickInfo: locals.quickInfo, item: locals.item }) %>
-
+  <!-- 2-Column Folder Workspace: Children Grid + Unified Right Inspector -->
+  <div class="tc-editor-workspace flex-fill overflow-hidden d-flex">
   <!-- Children Grid -->
-  <div class="overflow-auto flex-fill sc-scrollbar">
+  <div class="overflow-auto flex-fill sc-scrollbar pe-3">
     <% if (!children || children.length === 0) { %>
       <div class="empty py-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
         <div class="empty-icon text-slate-300 dark:text-slate-600 mb-2">
@@ -95,6 +97,22 @@
         <% }) %>
       </div>
     <% } %>
+  </div>
+
+  <aside class="tc-inspector-pane" id="tcInspectorPane" aria-label="Folder Inspector">
+    <div class="tc-inspector-head">
+      <span class="tc-inspector-head-title">
+        <i class="ti ti-adjustments-horizontal"></i>
+        <span>Inspector</span>
+      </span>
+      <button type="button" class="tc-inspector-close" id="btnCloseInspector" title="Thu gọn Inspector">
+        <i class="ti ti-x"></i>
+      </button>
+    </div>
+    <div class="tc-inspector-scroll sc-scrollbar">
+      <%- include('../partials/quick-info', { quickInfo: locals.quickInfo, item: locals.item }) %>
+    </div>
+  </aside>
   </div>
 </div>
 

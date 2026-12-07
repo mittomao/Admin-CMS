@@ -5,38 +5,41 @@
 %>
 <div class="template-editor-wrapper d-flex flex-column h-100 bg-light-subtle" id="templateEditorWrapper" data-template-id="<%= tpl ? tpl._id : '' %>">
   <!-- Template Header Bar -->
-  <div class="bg-white border-bottom px-3 pt-3 pb-0 shadow-2xs">
-    <div class="d-flex align-items-center justify-content-between mb-3">
-      <div class="d-flex align-items-center gap-3">
-        <button type="button" class="avatar avatar-md bg-light border rounded-2 shadow-2xs d-flex align-items-center justify-content-center p-1 cursor-pointer js-open-template-meta-modal" style="width: 48px; height: 48px;" title="Nhấn để đổi Icon &amp; thông tin Template">
-          <%- typeof renderIconHtml === 'function' ? renderIconHtml(tpl ? (tpl.icon || 'template') : 'template', 28, '', tpl ? (tpl.displayName || tpl.name) : 'Template', tpl ? (tpl.iconColor || '') : '') : `<img src="/img/icons/template.svg" width="28" height="28" />` %>
+  <div class="bg-white dark:bg-slate-900 border-bottom px-3 pt-3 pb-0 shadow-2xs">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <button type="button" class="avatar avatar-md bg-light border rounded-2 shadow-2xs d-flex align-items-center justify-content-center p-1 cursor-pointer js-open-template-meta-modal flex-shrink-0" style="width: 44px; height: 44px;" title="Nhấn để đổi Icon &amp; thông tin Template">
+          <%- typeof renderIconHtml === 'function' ? renderIconHtml(tpl ? (tpl.icon || 'template') : 'template', 26, '', tpl ? (tpl.displayName || tpl.name) : 'Template', tpl ? (tpl.iconColor || '') : '') : `<img src="/img/icons/template.svg" width="26" height="26" />` %>
         </button>
-        <div>
-          <div class="d-flex align-items-center gap-2">
-            <h2 class="m-0 fw-bold fs-2 text-dark"><%= tpl ? (tpl.displayName || tpl.name) : '' %></h2>
-            <span class="badge bg-secondary-lt font-monospace"><%= tpl ? tpl.name : '' %></span>
+        <div class="min-w-0">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h2 class="m-0 fw-bold fs-3 text-dark dark:text-white text-truncate"><%= tpl ? (tpl.displayName || tpl.name) : '' %></h2>
             <% if (tpl && tpl.isSystem) { %>
               <span class="badge bg-azure-lt"><i class="ti ti-lock me-1"></i>System</span>
             <% } %>
-            <span class="badge bg-purple-lt"><i class="ti ti-template me-1"></i>Template Definition</span>
+            <span class="badge bg-purple-lt"><i class="ti ti-template me-1"></i>Template</span>
           </div>
-          <div class="text-muted small mt-1"><%= tpl ? (tpl.description || 'Định nghĩa cấu trúc schema và các trường dữ liệu của Item.') : '' %></div>
+          <div class="text-muted small mt-0.5 text-truncate"><%= tpl ? (tpl.description || 'Định nghĩa cấu trúc schema và các trường dữ liệu của Item.') : '' %></div>
         </div>
       </div>
 
-      <div class="d-flex align-items-center gap-2">
-        <span id="tplDirtyIndicator" class="badge bg-warning-lt d-none">
-          <i class="ti ti-pencil me-1"></i>Unsaved Changes
+      <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
+        <span id="tplDirtyIndicator" class="tc-status-pill tc-status-warning d-none">
+          <span class="tc-status-dot"></span>
+          <span>Chưa lưu</span>
         </span>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnEditTemplateMeta">
-          <i class="ti ti-pencil me-1"></i>Edit Details
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnEditTemplateMeta" title="Chỉnh sửa tên, icon, mô tả Template">
+          <i class="ti ti-pencil me-1"></i>Edit
         </button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnPreviewForm" title="Preview Form">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnPreviewForm" title="Xem trước Form nhập liệu">
           <i class="ti ti-eye me-1"></i>Preview
         </button>
-        <button type="button" class="btn btn-sm btn-primary d-flex align-items-center gap-1" id="btnSaveTemplate">
+        <button type="button" class="btn btn-sm btn-primary d-flex align-items-center gap-1" id="btnSaveTemplate" title="Lưu Template (Ctrl+S)">
           <i class="ti ti-device-floppy"></i>
-          <span>Save (Ctrl+S)</span>
+          <span>Save</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-ghost-secondary border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 px-2 py-1" id="btnToggleInspector" title="Ẩn / Hiện bảng thông tin (Inspector)" aria-label="Toggle Inspector">
+          <i class="ti ti-layout-sidebar-right text-sm"></i>
         </button>
       </div>
     </div>
@@ -71,9 +74,26 @@
     </ul>
   </div>
 
-  <!-- Dynamic Tab Content Body -->
-  <div class="flex-fill overflow-auto p-3" id="templateTabContent">
-    <%- include('../admin/templates/partials/tab-builder', { template: tpl, resolved, quickInfo: locals.quickInfo }) %>
+  <!-- Dynamic Tab Content Body + Unified Right Inspector -->
+  <div class="tc-editor-workspace flex-fill overflow-hidden d-flex">
+    <div class="flex-fill overflow-auto p-3 tc-editor-main-scroll" id="templateTabContent">
+      <%- include('../admin/templates/partials/tab-builder', { template: tpl, resolved, quickInfo: locals.quickInfo }) %>
+    </div>
+
+    <aside class="tc-inspector-pane" id="tcInspectorPane" aria-label="Template Inspector">
+      <div class="tc-inspector-head">
+        <span class="tc-inspector-head-title">
+          <i class="ti ti-adjustments-horizontal"></i>
+          <span>Inspector</span>
+        </span>
+        <button type="button" class="tc-inspector-close" id="btnCloseInspector" title="Thu gọn Inspector">
+          <i class="ti ti-x"></i>
+        </button>
+      </div>
+      <div class="tc-inspector-scroll sc-scrollbar">
+        <%- include('../partials/quick-info', { quickInfo: locals.quickInfo, item: tpl, template: resolved }) %>
+      </div>
+    </aside>
   </div>
 </div>
 

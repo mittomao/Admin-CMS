@@ -72,28 +72,44 @@
                 <%- typeof renderIconHtml==='function' ? renderIconHtml(resolvedIcon, 20) : `<img
                   src="/img/icons/page.svg" width="20" height="20" />` %>
               </span>
-              <div>
+              <div class="min-w-0">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                   <h3 class="card-title m-0 fw-bold fs-3 text-slate-900 dark:text-white" id="headerDisplayName">
                     <%= item.displayName || item.name %>
                   </h3>
-                  <span
-                    class="badge bg-slate-100 dark:bg-slate-800 font-monospace text-slate-500 border border-slate-200 dark:border-slate-700 text-xs d-inline-flex align-items-center" style="max-height: 24px;"
-                    id="headerTechnicalName">
-                    <%= item.name %>
-                  </span>
-                  <span
-                    class="badge bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50 text-xs d-inline-flex align-items-center flex-nowrap" style="max-height: 24px;">
-                    <i class="<%= tplIcon %> me-1"></i>
-                    <span><%= tplName %></span>
-                  </span>
-                  <% if (typeof workflowStateInfo !=='undefined' && workflowStateInfo && workflowStateInfo.state) { %>
+
+                  <% if (typeof currentDb !== 'undefined' && currentDb === 'web') { %>
+                    <span class="tc-status-pill tc-status-warning" title="Đang xem trên Web Database (Chỉ đọc)">
+                      <span class="tc-status-dot"></span>
+                      <span>Bản Web (Chỉ đọc)</span>
+                    </span>
+                  <% } else { %>
+                    <% const pStatus = typeof publishStatus !== 'undefined' ? publishStatus : 'UNPUBLISHED'; %>
+                    <% if (pStatus === 'PUBLISHED') { %>
+                      <span class="tc-status-pill tc-status-live" title="Đã xuất bản và khớp với bản Web">
+                        <span class="tc-status-dot"></span>
+                        <span>Đã xuất bản</span>
+                      </span>
+                    <% } else if (pStatus === 'CHANGED') { %>
+                      <span class="tc-status-pill tc-status-warning" title="Đang hiển thị bản cũ trên Web — có thay đổi mới chưa xuất bản">
+                        <span class="tc-status-dot"></span>
+                        <span>Live · Chưa xuất bản mới</span>
+                      </span>
+                    <% } else { %>
+                      <span class="tc-status-pill tc-status-muted" title="Chưa từng xuất bản sang Web">
+                        <span class="tc-status-dot"></span>
+                        <span>Chưa xuất bản</span>
+                      </span>
+                    <% } %>
+                  <% } %>
+
+                  <% if (typeof workflowStateInfo !== 'undefined' && workflowStateInfo && workflowStateInfo.state) { %>
                     <% if (workflowStateInfo.isFinal) { %>
                       <span
                         id="btnWorkflowTriggerBadge"
-                        class="badge bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 border text-xs d-inline-flex align-items-center gap-1 select-none" style="max-height: 24px;"
-                        title="Quy trình: <%= workflowStateInfo.workflow.displayName || workflowStateInfo.workflow.name %> — Trạng thái: <%= workflowStateInfo.state.displayName || workflowStateInfo.state.name %> (Đã duyệt)">
-                        <i class="<%= workflowStateInfo.state.icon || 'ti ti-circle-check' %> me-1"></i>
+                        class="tc-status-pill tc-status-live select-none"
+                        title="Quy trình: <%= workflowStateInfo.workflow.displayName || workflowStateInfo.workflow.name %> — Đã duyệt">
+                        <i class="<%= workflowStateInfo.state.icon || 'ti ti-circle-check' %>"></i>
                         <span><%= workflowStateInfo.state.displayName || workflowStateInfo.state.name %></span>
                       </span>
                     <% } else { %>
@@ -101,55 +117,19 @@
                         id="btnWorkflowTriggerBadge"
                         data-action="workflow:execute-command"
                         data-item-id="<%= item._id %>"
-                        class="badge bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 hover:bg-amber-100 cursor-pointer border text-xs d-inline-flex align-items-center gap-1 transition js-open-workflow-execute" style="max-height: 24px;"
+                        class="tc-status-pill tc-status-workflow js-open-workflow-execute"
                         title="Quy trình: <%= workflowStateInfo.workflow.displayName || workflowStateInfo.workflow.name %> — Bấm để chuyển bước duyệt">
-                        <i class="<%= workflowStateInfo.state.icon || 'ti ti-clock' %> me-1 pointer-events-none"></i>
+                        <i class="<%= workflowStateInfo.state.icon || 'ti ti-git-branch' %> pointer-events-none"></i>
                         <span class="pointer-events-none"><%= workflowStateInfo.state.displayName || workflowStateInfo.state.name %></span>
                         <% if (typeof currentDb !== 'undefined' && currentDb !== 'web') { %>
-                          <i class="ti ti-arrow-right text-[10px] text-amber-600 pointer-events-none"></i>
-                          <span class="text-indigo-600 font-semibold underline ms-0.5 pointer-events-none">Chuyển bước...</span>
+                          <i class="ti ti-chevron-right pointer-events-none opacity-70"></i>
                         <% } %>
                       </button>
                     <% } %>
                   <% } %>
-                    <% if (typeof isPublishedOnWeb !=='undefined' ) { %>
-                      <span
-                        class="badge <%= isPublishedOnWeb ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800' %> border text-xs d-inline-flex align-items-center" style="max-height: 24px;"
-                        title="<%= isPublishedOnWeb ? 'Đã xuất bản trên Web' : 'Chưa xuất bản trên Web' %>">
-                        <i class="ti <%= isPublishedOnWeb ? 'ti-world' : 'ti-world-off' %> me-1"></i>
-                        <%= isPublishedOnWeb ? 'Live on Web' : 'Unpublished' %>
-                      </span>
-                    <% } %>
-                    <% if (typeof currentDb !=='undefined' && currentDb==='web' ) { %>
-                      <span class="badge bg-amber-500 text-white border-none text-xs d-inline-flex align-items-center" style="max-height: 24px;"
-                        title="Đang xem trên Web Database">
-                        <i class="ti ti-world me-1"></i>Web Store (Chỉ đọc)
-                      </span>
-                    <% } else { %>
-                      <!-- Publish Status Badge on Master -->
-                      <% const pStatus=typeof publishStatus !=='undefined' ? publishStatus : 'UNPUBLISHED'; %>
-                      <% if (pStatus==='PUBLISHED' ) { %>
-                        <span class="badge bg-emerald-600 text-white text-xs border-none d-inline-flex align-items-center" style="max-height: 24px;"
-                          title="Đã xuất bản và khớp phiên bản">
-                          <i class="ti ti-circle-check me-1"></i>Đã xuất bản
-                        </span>
-                      <% } else if (pStatus==='CHANGED' ) { %>
-                        <span class="badge bg-amber-500 text-white text-xs border-none d-inline-flex align-items-center" style="max-height: 24px;"
-                          title="Đã sửa trên Master nhưng chưa xuất bản lại">
-                          <i class="ti ti-refresh-alert me-1"></i>Có thay đổi chưa xuất bản
-                        </span>
-                      <% } else { %>
-                        <span
-                          class="badge bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs border border-slate-300 dark:border-slate-700 d-inline-flex align-items-center" style="max-height: 24px;"
-                          title="Chưa từng xuất bản sang Web">
-                          <i class="ti ti-cloud-off me-1"></i>Chưa xuất bản
-                        </span>
-                      <% } %>
-                    <% } %>
                 </div>
-                <div class="text-slate-400 dark:text-slate-500 small mt-0.5 font-monospace text-xs">
-                  <i class="ti ti-folder me-1"></i>
-                  <%= item.path %>
+                <div class="text-slate-400 dark:text-slate-500 small mt-0.5 font-monospace text-xs text-truncate">
+                  <i class="ti ti-folder me-1"></i><%= item.path %>
                 </div>
               </div>
             </div>
@@ -259,68 +239,73 @@
                 </ul>
               </div>
 
-              <!-- Quick Status Badges -->
-              <span id="dirtyIndicator"
-                class="badge bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800 d-none text-xs">
-                <i class="ti ti-pencil me-1"></i>Unsaved Changes
+              <!-- Unsaved Indicator (only visible when dirty) -->
+              <span id="dirtyIndicator" class="tc-status-pill tc-status-warning d-none">
+                <span class="tc-status-dot"></span>
+                <span>Chưa lưu</span>
               </span>
 
-              <!-- Preview & Public Site Links (GĐ 10) -->
-              <% const publicSlug=(item.path==='/root/content/Home') ? '' :
-                item.name.toLowerCase().replace(/\s+/g, '-' ); const publicUrl='/' + publicSlug; %>
-              <button type="button"
-                class="btn btn-sm btn-ghost-secondary border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition d-flex align-items-center gap-1.5 px-2.5 py-1 js-open-live-preview"
-                data-item-id="<%= item._id %>"
-                data-lang="<%= (typeof currentLang !== 'undefined' ? currentLang : 'vi') %>"
-                data-public-url="<%= publicUrl %>"
-                title="Xem trước trực quan (Desktop / Tablet / Mobile)">
-                <i class="ti ti-eye text-sm"></i>
-                <span class="d-none d-md-inline text-xs">Preview</span>
-              </button>
-
-                <a href="<%= publicUrl %>" target="_blank"
-                  class="btn btn-sm btn-ghost-secondary border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition d-flex align-items-center gap-1.5 px-2.5 py-1"
-                  title="Mở trang đã publish trên Public Site">
-                  <i class="ti ti-external-link text-sm"></i>
-                  <span class="d-none d-md-inline text-xs">Public Site</span>
-                </a>
-
-                <% if (typeof currentDb !=='undefined' && currentDb==='web' ) { %>
-                  <!-- Web Mode: Open in Master Button -->
-                  <a href="/admin/content-editor/<%= item._id %>?db=master&lang=<%= lang %>"
-                    class="btn btn-sm btn-primary bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-sm d-flex align-items-center gap-1.5 px-3 py-1 font-semibold"
-                    title="Mở item này trên Master Database để chỉnh sửa">
-                    <i class="ti ti-database"></i>
-                    <span>Open in Master</span>
+              <!-- Unified View / Preview Menu -->
+              <% const publicSlug = (item.path === '/root/content/Home') ? '' : item.name.toLowerCase().replace(/\s+/g, '-'); const publicUrl = '/' + publicSlug; %>
+              <div class="dropdown">
+                <button
+                  type="button"
+                  class="btn btn-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 dropdown-toggle d-flex align-items-center gap-1.5 px-2.5 py-1 rounded-lg shadow-2xs transition"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                  title="Xem trước hoặc mở trang công khai">
+                  <i class="ti ti-eye text-slate-500"></i>
+                  <span class="text-xs fw-semibold">Xem</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end tc-cmd-dropdown shadow-lg">
+                  <button
+                    type="button"
+                    class="dropdown-item tc-cmd-dropdown-item js-open-live-preview"
+                    data-item-id="<%= item._id %>"
+                    data-lang="<%= (typeof currentLang !== 'undefined' ? currentLang : 'vi') %>"
+                    data-public-url="<%= publicUrl %>">
+                    <i class="ti ti-device-desktop"></i>
+                    <span>Xem trước trực quan (Preview)</span>
+                  </button>
+                  <a href="<%= publicUrl %>" target="_blank" rel="noopener noreferrer" class="dropdown-item tc-cmd-dropdown-item">
+                    <i class="ti ti-external-link"></i>
+                    <span>Mở trang Public Site</span>
                   </a>
-                  <% } else { %>
-                    <!-- Master Mode: View in Web Button if published -->
-                    <% if (typeof isPublishedOnWeb !=='undefined' && isPublishedOnWeb) { %>
-                      <a href="/admin/content-editor/<%= item._id %>?db=web&lang=<%= lang %>"
-                        class="btn btn-sm btn-ghost-secondary border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition d-flex align-items-center gap-1.5 px-2.5 py-1"
-                        title="Xem item này trên Web Database (Chỉ đọc)">
-                        <i class="ti ti-world text-sm text-amber-500"></i>
-                        <span class="d-none d-md-inline text-xs">View in Web</span>
-                      </a>
-                      <% } %>
-                        <button type="button"
-                          class="btn btn-sm btn-primary bg-sc-red hover:bg-sc-red-hover active:bg-red-800 border-none font-bold text-white rounded-lg shadow-sm hover:shadow active:scale-95 transition-all duration-150 d-flex align-items-center gap-1.5 px-3 py-1 cursor-pointer"
-                          id="quickSaveBtn">
-                          <i class="ti ti-device-floppy"></i>
-                          <span>Save</span>
-                        </button>
-                        <% } %>
+                  <% if (typeof currentDb !== 'undefined' && currentDb !== 'web' && typeof isPublishedOnWeb !== 'undefined' && isPublishedOnWeb) { %>
+                    <div class="dropdown-divider my-1"></div>
+                    <a href="/admin/content-editor/<%= item._id %>?db=web&lang=<%= lang %>" class="dropdown-item tc-cmd-dropdown-item">
+                      <i class="ti ti-world text-amber-500"></i>
+                      <span>Xem bản Web (Chỉ đọc)</span>
+                    </a>
+                  <% } %>
+                </div>
+              </div>
+
+              <% if (typeof currentDb !== 'undefined' && currentDb === 'web') { %>
+                <a href="/admin/content-editor/<%= item._id %>?db=master&lang=<%= lang %>"
+                  class="btn btn-sm btn-primary text-white rounded-lg shadow-sm d-flex align-items-center gap-1.5 px-3 py-1 fw-semibold"
+                  title="Mở item này trên Master Database để chỉnh sửa">
+                  <i class="ti ti-database"></i>
+                  <span>Mở bản Master</span>
+                </a>
+              <% } %>
+
+              <button type="button"
+                class="btn btn-sm btn-ghost-secondary border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition d-flex align-items-center gap-1 px-2 py-1"
+                id="btnToggleInspector"
+                  title="Ẩn / Hiện bảng thông tin (Inspector)"
+                  aria-label="Toggle Inspector">
+                  <i class="ti ti-layout-sidebar-right text-sm"></i>
+                </button>
             </div>
           </div>
 
 
 
-          <!-- 2. Form Body (Scrollable Sections) -->
-          <div class="card-body p-3 overflow-auto flex-fill">
+          <!-- 2. Form Body (2-Column Studio Workspace: Clean Form Canvas + Right Inspector) -->
+          <div class="tc-editor-workspace flex-fill overflow-hidden d-flex">
+            <div class="card-body p-3 overflow-auto flex-fill tc-editor-main-scroll">
             <fieldset class="border-0 p-0 m-0" <%= (typeof currentDb !== 'undefined' && currentDb === 'web') ? 'disabled' : '' %>>
-              <!-- Quick Info Section (DEC-037 / GĐ 6.3) -->
-              <%- include('../partials/quick-info', { quickInfo: locals.quickInfo, item: locals.item, template:
-                locals.template }) %>
 
                 <% if (tplName==='Image' || tplName==='File' ) { %>
                   <% const shared=item.sharedFields instanceof Map ? Object.fromEntries(item.sharedFields) :
@@ -479,6 +464,33 @@
                           </div>
                           <% } %>
             </fieldset>
+            </div>
+
+            <!-- Right Inspector Panel (Quick Info + Section Jump Outline) -->
+            <aside class="tc-inspector-pane" id="tcInspectorPane" aria-label="Item Inspector">
+              <div class="tc-inspector-head">
+                <span class="tc-inspector-head-title">
+                  <i class="ti ti-adjustments-horizontal"></i>
+                  <span>Inspector</span>
+                </span>
+                <button type="button" class="tc-inspector-close" id="btnCloseInspector" title="Thu gọn Inspector">
+                  <i class="ti ti-x"></i>
+                </button>
+              </div>
+              <div class="tc-inspector-scroll sc-scrollbar">
+                <!-- Section Jump Outline (auto-populated by quick-info.js) -->
+                <div class="tc-inspector-outline d-none" id="tcInspectorOutlineWrap">
+                  <div class="tc-inspector-subhead">
+                    <i class="ti ti-list-tree"></i>
+                    <span>Mục nội dung</span>
+                  </div>
+                  <div class="tc-inspector-outline-list" id="tcInspectorOutline"></div>
+                </div>
+
+                <!-- Quick Info Metadata -->
+                <%- include('../partials/quick-info', { quickInfo: locals.quickInfo, item: locals.item, template: locals.template }) %>
+              </div>
+            </aside>
           </div>
 
           <!-- 3. Form Footer Bar -->
@@ -511,7 +523,7 @@
                   Discard
                 </button>
                 <button type="button"
-                  class="btn btn-primary btn-sm bg-sc-red hover:bg-sc-red-hover active:bg-red-800 border-none font-bold text-white rounded-lg shadow-sm hover:shadow active:scale-95 transition-all duration-150 d-flex align-items-center gap-1.5 px-3.5 py-1 cursor-pointer"
+                  class="btn btn-primary btn-sm bg-sc-red hover:bg-sc-red-hover border-none font-bold text-white rounded-lg shadow-sm hover:shadow active:scale-95 transition-all duration-150 d-flex align-items-center gap-1.5 px-3.5 py-1 cursor-pointer"
                   id="btnFooterSave">
                   <i class="ti ti-device-floppy"></i>
                   <span>Save Changes</span>

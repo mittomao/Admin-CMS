@@ -4,8 +4,6 @@
   const compTemplates = locals.componentTemplates || resolved?.componentTemplates || [];
   const hasPresentationRenderings = (template && template.presentation && Array.isArray(template.presentation.renderings) && template.presentation.renderings.length > 0) || compSections.length > 0;
 %>
-<!-- Quick Info Section (DEC-037 / GĐ 6.3) -->
-<%- include('../../../partials/quick-info', { quickInfo: locals.quickInfo, item: template, template: resolved }) %>
 
 <div class="card shadow-sm border border-slate-200/80 rounded-xl bg-white overflow-hidden">
   <div class="card-header bg-slate-50/70 py-3 px-4 d-flex align-items-center justify-content-between flex items-center justify-between border-b border-slate-200">

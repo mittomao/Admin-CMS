@@ -2,14 +2,17 @@
   <!-- Quick Overview & Onboarding Banner -->
   <% const stats = typeof dashboardStats !== 'undefined' && dashboardStats ? dashboardStats : { totalContent: 0, publishedContent: 0, awaitingApproval: 0, lastPublish: null, recentItems: [] }; %>
   <div class="card shadow-sm border border-slate-200/80 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 overflow-hidden">
-    <div class="p-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-      <div>
-        <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">
-          Xin chào, <%= (user && (user.displayName || user.fullName || user.username)) || 'Quản trị viên' %>!
-        </h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-0">
-          Chọn nhanh tác vụ bên dưới để biên tập nội dung, phê duyệt bài viết hoặc xuất bản lên website.
-        </p>
+    <div class="p-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 tc-launchpad-hero">
+      <div class="flex items-center gap-3">
+        <%- include('../../partials/brand-logo', { size: 'md', variant: 'badge', showText: false }) %>
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">
+            Xin chào, <%= (user && (user.displayName || user.fullName || user.username)) || 'Quản trị viên' %>!
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-0">
+            Treecraft Studio — Chọn nhanh tác vụ để biên tập nội dung, quản lý đa site hoặc xuất bản lên website.
+          </p>
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <a href="/admin/content-editor" class="btn btn-sm btn-primary rounded-lg px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs">
@@ -59,7 +62,7 @@
         </div>
       </a>
 
-      <a href="/admin/publish" class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 hover:border-indigo-300 dark:hover:border-indigo-800 transition text-decoration-none flex items-center gap-3">
+      <a href="/admin/publish-manager" class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 hover:border-emerald-300 dark:hover:border-emerald-800 transition text-decoration-none flex items-center gap-3">
         <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg flex-shrink-0">
           <i class="ti ti-rocket"></i>
         </span>

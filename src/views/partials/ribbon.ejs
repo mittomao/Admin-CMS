@@ -1,116 +1,222 @@
 <%
-  const activeRibbonTab = typeof ribbon !== 'undefined' && ribbon.activeTab ? ribbon.activeTab : 'home';
-  const tabs = typeof ribbon !== 'undefined' && ribbon.tabs ? ribbon.tabs : [];
-%>
-<div class="ribbon-container border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs select-none">
-  <!-- Ribbon Navigation Tabs -->
-  <ul class="nav nav-tabs ribbon-nav-tabs px-3 pt-1 border-0 gap-1" id="ribbonTabs" role="tablist">
-    <% tabs.filter(t => !t.isDisabled).forEach(tab => { %>
-      <li class="nav-item" role="presentation">
-        <button
-          class="nav-link text-xs uppercase font-bold tracking-wider px-3.5 py-1.5 transition-all duration-150 <%= tab.isActive ? 'active' : '' %> <%= tab.isDisabled ? 'disabled opacity-50 cursor-not-allowed' : '' %>"
-          id="ribbon-tab-<%= tab.id %>"
-          data-bs-toggle="tab"
-          data-bs-target="#ribbon-pane-<%= tab.id %>"
-          type="button"
-          role="tab"
-          <%= tab.isDisabled ? 'disabled' : '' %>
-          <% if (tab.phaseNotice) { %>
-            data-bs-toggle="tooltip"
-            data-bs-placement="bottom"
-            title="<%= tab.phaseNotice %>"
-          <% } %>
-        >
-          <%= tab.title %>
-        </button>
-      </li>
-    <% }) %>
-  </ul>
+  const tabs = (typeof ribbon !== 'undefined' && Array.isArray(ribbon.tabs) ? ribbon.tabs : []).filter((t) => !t.isDisabled);
+  const homeTab = tabs.find((t) => t.id === 'home') || null;
+  const navTab = tabs.find((t) => t.id === 'navigate') || null;
+  const menuTabs = tabs.filter((t) => t.id !== 'home' && t.id !== 'navigate');
 
-  <!-- Ribbon Tab Panes / Action Toolbars -->
-  <div class="tab-content ribbon-content-panel p-2 bg-slate-50 dark:bg-slate-950/70 border-t border-slate-100 dark:border-slate-800" id="ribbonTabContent">
-    <% tabs.filter(t => !t.isDisabled).forEach(tab => { %>
-      <div
-        class="tab-pane fade <%= tab.isActive ? 'show active' : '' %>"
-        id="ribbon-pane-<%= tab.id %>"
-        role="tabpanel"
+  // Split Home tab actions into primary bar pills vs grouped "Thao tác" menu
+  const primaryHomeActions = [];
+  const secondaryHomeGroups = [];
+  if (homeTab && Array.isArray(homeTab.groups)) {
+    homeTab.groups.forEach((grp) => {
+      const grpTitle = String(grp.title || '').toLowerCase();
+      if (grpTitle === 'write' || grpTitle === 'insert') {
+        (grp.actions || []).forEach((act) => primaryHomeActions.push(act));
+      } else {
+        secondaryHomeGroups.push(grp);
+      }
+    });
+  }
+
+  // Split Navigate tab actions into direct dropdown popovers vs overflow menu
+  const navDirectDropdowns = [];
+  const navOtherGroups = [];
+  if (navTab && Array.isArray(navTab.groups)) {
+    navTab.groups.forEach((grp) => {
+      const others = [];
+      (grp.actions || []).forEach((act) => {
+        if (act.isDropdown) {
+          navDirectDropdowns.push(act);
+        } else {
+          others.push(act);
+        }
+      });
+      if (others.length > 0) {
+        navOtherGroups.push({ title: grp.title, actions: others });
+      }
+    });
+  }
+
+  const tabIcons = {
+    publish: 'ti-cloud-upload',
+    presentation: 'ti-layout-dashboard',
+    versions: 'ti-history',
+    workflow: 'ti-git-branch',
+    security: 'ti-shield-lock',
+    view: 'ti-eye',
+    configure: 'ti-adjustments',
+    developer: 'ti-code',
+  };
+
+  function getCompactLabel(act) {
+    if (act.action === 'insert-from-template') return 'Thêm mục';
+    return act.title;
+  }
+
+  function isIconOnlyPrimary(act) {
+    return act.action === 'refresh' || act.action === 'preview';
+  }
+%>
+<div class="tc-cmd-bar select-none" id="tcStudioCommandBar" role="toolbar" aria-label="Treecraft Studio Command Bar">
+  <!-- 1. Left: Primary Write / Insert Quick Actions + Item Operations Dropdown -->
+  <div class="tc-cmd-group">
+    <% primaryHomeActions.forEach(function(act) { %>
+      <% const iconOnly = isIconOnlyPrimary(act); %>
+      <button
+        type="button"
+        class="tc-cmd-btn <%= act.action === 'save' ? 'tc-cmd-btn-primary' : '' %> <%= iconOnly ? 'tc-cmd-btn-icon' : '' %>"
+        id="<%= act.id %>"
+        data-action="<%= act.action %>"
+        title="<%= act.tooltip || act.title %>"
+        aria-label="<%= act.title %>"
       >
-        <% if (tab.groups && tab.groups.length > 0) { %>
-          <div class="d-flex align-items-stretch flex-wrap gap-1.5">
-            <% tab.groups.forEach((group) => { %>
-              <div class="ribbon-group d-flex flex-column justify-content-between px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xs">
-                <!-- Group Actions -->
-                <div class="d-flex align-items-center gap-1 ribbon-group-actions">
-                  <% group.actions.forEach(act => { %>
-                    <% if (act.isDropdown) { %>
-                      <div class="dropdown d-inline-flex">
-                        <button
-                          type="button"
-                          class="btn btn-outline-secondary ribbon-btn-large dropdown-toggle position-relative d-flex flex-column align-items-center justify-content-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100/70 dark:hover:bg-slate-800 active:scale-95 transition-all duration-150 text-slate-700 dark:text-slate-200"
-                          id="<%= act.id %>"
-                          data-action="<%= act.action %>"
-                          data-bs-toggle="dropdown"
-                          data-bs-auto-close="outside"
-                          aria-expanded="false"
-                          title="<%= act.tooltip %>"
-                        >
-                          <% if (act.badgeId) { %>
-                            <span id="<%= act.badgeId %>" class="badge bg-secondary-lt text-secondary rounded-pill position-absolute top-0 end-0 mt-0.5 me-0.5 px-1 py-0 text-[9px] d-none">0</span>
-                          <% } %>
-                          <i class="<%= act.icon %> text-slate-600 dark:text-slate-300"></i>
-                          <span class="text-truncate font-medium max-w-[68px]"><%= act.title %></span>
-                        </button>
-                        <div class="dropdown-menu shadow-lg border border-slate-200 dark:border-slate-700 rounded-lg p-1.5 text-xs min-w-[260px]" id="<%= act.dropdownId %>" aria-labelledby="<%= act.id %>">
-                          <div class="px-2 py-2 text-muted text-center">Đang tải...</div>
-                        </div>
-                      </div>
-                    <% } else if (act.size === 'large') { %>
-                      <button
-                        type="button"
-                        class="btn btn-outline-secondary ribbon-btn-large position-relative d-flex flex-column align-items-center justify-content-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100/70 dark:hover:bg-slate-800 active:scale-95 transition-all duration-150 <%= act.isDestructive ? 'hover-danger text-danger hover:border-red-300 dark:hover:border-red-800' : 'text-slate-700 dark:text-slate-200' %>"
-                        id="<%= act.id %>"
-                        data-action="<%= act.action %>"
-                        data-bs-toggle="tooltip"
-                        data-bs-placement="bottom"
-                        title="<%= act.tooltip %>"
-                      >
-                        <% if (act.badgeId) { %>
-                          <span id="<%= act.badgeId %>" class="badge bg-secondary-lt text-secondary rounded-pill position-absolute top-0 end-0 mt-0.5 me-0.5 px-1 py-0 text-[9px] d-none">0</span>
-                        <% } %>
-                        <i class="<%= act.icon %> <%= act.isDestructive ? 'text-danger' : 'text-slate-600 dark:text-slate-300' %>"></i>
-                        <span class="text-truncate font-medium max-w-[68px]"><%= act.title %></span>
-                      </button>
-                    <% } else { %>
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-ghost-secondary ribbon-btn-small d-flex align-items-center gap-1 rounded-md text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all duration-150"
-                        id="<%= act.id %>"
-                        data-action="<%= act.action %>"
-                        data-bs-toggle="tooltip"
-                        data-bs-placement="bottom"
-                        title="<%= act.tooltip %>"
-                      >
-                        <i class="<%= act.icon %> text-slate-500 dark:text-slate-400"></i>
-                        <span class="font-medium"><%= act.title %></span>
-                      </button>
-                    <% } %>
-                  <% }) %>
-                </div>
-                <!-- Group Footer Label -->
-                <div class="ribbon-group-title text-center text-slate-400 dark:text-slate-500 font-bold border-t border-slate-100 dark:border-slate-800/80" style="text-transform: uppercase; letter-spacing: 0.5px;">
-                  <%= group.title %>
-                </div>
-              </div>
-            <% }) %>
-          </div>
-        <% } else { %>
-          <div class="py-1.5 px-2.5 text-slate-500 dark:text-slate-400 text-xs d-flex align-items-center gap-1.5">
-            <i class="ti ti-info-circle text-azure fs-4"></i>
-            <span><%= tab.phaseNotice || 'Chức năng đang được cập nhật.' %></span>
-          </div>
+        <i class="<%= act.icon %>"></i>
+        <% if (!iconOnly) { %>
+          <span><%= getCompactLabel(act) %></span>
         <% } %>
+      </button>
+    <% }) %>
+
+    <% if (secondaryHomeGroups.length > 0) { %>
+      <div class="dropdown d-inline-flex">
+        <button
+          type="button"
+          class="tc-cmd-btn tc-cmd-menu-trigger dropdown-toggle"
+          data-bs-toggle="dropdown"
+          aria-expanded="false"
+          title="Thao tác với Item (Duplicate, Move, Copy, Rename, Sort, Delete)"
+        >
+          <i class="ti ti-dots"></i>
+          <span>Thao tác</span>
+        </button>
+        <div class="dropdown-menu tc-cmd-dropdown shadow-lg">
+          <% secondaryHomeGroups.forEach(function(grp, gIdx) { %>
+            <% if (gIdx > 0) { %><div class="dropdown-divider my-1"></div><% } %>
+            <div class="tc-cmd-dropdown-header"><%= grp.title %></div>
+            <% (grp.actions || []).forEach(function(act) { %>
+              <button
+                type="button"
+                class="dropdown-item tc-cmd-dropdown-item <%= act.isDestructive ? 'is-danger' : '' %>"
+                id="<%= act.id %>"
+                data-action="<%= act.action %>"
+                title="<%= act.tooltip || act.title %>"
+              >
+                <i class="<%= act.icon %>"></i>
+                <span><%= act.title %></span>
+              </button>
+            <% }) %>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="tc-cmd-divider" aria-hidden="true"></div>
+
+  <!-- 2. Middle: Workspace Domain Menus (Workflow, Publish, Versions, Presentation, Security, View) -->
+  <div class="tc-cmd-group tc-cmd-domains">
+    <% menuTabs.forEach(function(tab) { %>
+      <% const iconCls = tabIcons[tab.id] || 'ti-apps'; %>
+      <div class="dropdown d-inline-flex">
+        <button
+          type="button"
+          class="tc-cmd-btn tc-cmd-menu-trigger dropdown-toggle"
+          id="ribbon-tab-<%= tab.id %>"
+          data-bs-toggle="dropdown"
+          aria-expanded="false"
+          title="<%= tab.title %>"
+        >
+          <i class="ti <%= iconCls %>"></i>
+          <span><%= tab.title %></span>
+        </button>
+        <div class="dropdown-menu tc-cmd-dropdown shadow-lg">
+          <% if (tab.groups && tab.groups.length > 0) { %>
+            <% tab.groups.forEach(function(grp, gIdx) { %>
+              <% if (gIdx > 0) { %><div class="dropdown-divider my-1"></div><% } %>
+              <div class="tc-cmd-dropdown-header"><%= grp.title %></div>
+              <% (grp.actions || []).forEach(function(act) { %>
+                <button
+                  type="button"
+                  class="dropdown-item tc-cmd-dropdown-item <%= act.isDestructive ? 'is-danger' : '' %>"
+                  id="<%= act.id %>"
+                  data-action="<%= act.action %>"
+                  title="<%= act.tooltip || act.title %>"
+                >
+                  <i class="<%= act.icon %>"></i>
+                  <span><%= act.title %></span>
+                  <% if (act.badgeId) { %>
+                    <span id="<%= act.badgeId %>" class="badge bg-secondary-lt text-secondary rounded-pill ms-auto px-1.5 py-0 text-[10px] d-none">0</span>
+                  <% } %>
+                </button>
+              <% }) %>
+            <% }) %>
+          <% } else { %>
+            <div class="px-3 py-2 text-muted small"><%= tab.phaseNotice || 'Đang cập nhật.' %></div>
+          <% } %>
+        </div>
       </div>
     <% }) %>
   </div>
-</div>
 
+  <!-- 3. Right: Compact Icon-Only Navigate Popovers (Open, Subitems, Favorites, Links) -->
+  <% if (navDirectDropdowns.length > 0 || navOtherGroups.length > 0) { %>
+    <div class="tc-cmd-group tc-cmd-right ms-auto">
+      <% navDirectDropdowns.forEach(function(act) { %>
+        <div class="dropdown d-inline-flex">
+          <button
+            type="button"
+            class="tc-cmd-btn tc-cmd-btn-icon position-relative"
+            id="<%= act.id %>"
+            data-action="<%= act.action %>"
+            data-bs-toggle="dropdown"
+            data-bs-auto-close="outside"
+            aria-expanded="false"
+            title="<%= act.title %> — <%= act.tooltip || '' %>"
+            aria-label="<%= act.title %>"
+          >
+            <i class="<%= act.icon %>"></i>
+            <% if (act.badgeId) { %>
+              <span id="<%= act.badgeId %>" class="tc-cmd-badge tc-cmd-badge-float d-none">0</span>
+            <% } %>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end shadow-lg border border-slate-200 dark:border-slate-700 rounded-xl p-1.5 text-xs" style="min-width: 265px;" id="<%= act.dropdownId %>" aria-labelledby="<%= act.id %>">
+            <div class="px-2 py-2 text-muted text-center">Đang tải...</div>
+          </div>
+        </div>
+      <% }) %>
+
+      <% if (navOtherGroups.length > 0) { %>
+        <div class="dropdown d-inline-flex">
+          <button
+            type="button"
+            class="tc-cmd-btn tc-cmd-btn-icon dropdown-toggle"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            title="Điều hướng nhanh"
+            aria-label="Điều hướng nhanh"
+          >
+            <i class="ti ti-compass"></i>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end tc-cmd-dropdown shadow-lg">
+            <% navOtherGroups.forEach(function(grp, gIdx) { %>
+              <% if (gIdx > 0) { %><div class="dropdown-divider my-1"></div><% } %>
+              <div class="tc-cmd-dropdown-header"><%= grp.title %></div>
+              <% (grp.actions || []).forEach(function(act) { %>
+                <button
+                  type="button"
+                  class="dropdown-item tc-cmd-dropdown-item"
+                  id="<%= act.id %>"
+                  data-action="<%= act.action %>"
+                  title="<%= act.tooltip || act.title %>"
+                >
+                  <i class="<%= act.icon %>"></i>
+                  <span><%= act.title %></span>
+                </button>
+              <% }) %>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+</div>

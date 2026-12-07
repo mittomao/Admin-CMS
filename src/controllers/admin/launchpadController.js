@@ -27,25 +27,157 @@ const mapToTablerIcon = (icon) => {
   return emojiMap[icon] || 'ti ti-apps';
 };
 
-// Group metadata for 2-Tier Card Hierarchy (Icons & Semantic colors)
+// 4 Balanced Treecraft Studio Sections (6 · 5 · 5 · 6)
+const GROUP_ORDER = [
+  'Biên tập & Xuất bản',
+  'Website, Cấu trúc & SEO',
+  'Phân quyền & Bảo mật',
+  'Hệ thống & Công cụ DevOps',
+];
+
 const groupMetaMap = {
-  'Content Editing': {
-    titleEn: 'Content Editing',
+  'Biên tập & Xuất bản': {
+    titleEn: 'Content & Publishing',
     icon: 'ti ti-article',
-    colorClass: 'text-primary',
-    subtitle: 'Quản lý cây nội dung, biên tập và cấu trúc trang web',
+    colorClass: 'text-emerald-600',
+    subtitle: 'Quản lý cây nội dung, media, quy trình phê duyệt, menu và xuất bản',
   },
-  'Access Management': {
-    titleEn: 'Access Management',
+  'Website, Cấu trúc & SEO': {
+    titleEn: 'Sites, Structure & SEO',
+    icon: 'ti ti-world-cog',
+    colorClass: 'text-teal-600',
+    subtitle: 'Quản lý đa domain, cài đặt thương hiệu & SEO, template, ngôn ngữ và thùng rác',
+  },
+  'Phân quyền & Bảo mật': {
+    titleEn: 'Access & Security',
     icon: 'ti ti-shield-lock',
     colorClass: 'text-purple',
-    subtitle: 'Quản lý tài khoản, vai trò và bảng phân quyền truy cập',
+    subtitle: 'Quản lý tài khoản, vai trò, bảng phân quyền theo item và bảo vệ truy cập',
   },
-  'Control Panel & Maintenance': {
-    titleEn: 'Control Panel & Tools',
-    icon: 'ti ti-settings',
-    colorClass: 'text-danger',
-    subtitle: 'Cấu hình hệ thống, dọn dẹp thùng rác và nhật ký kiểm toán',
+  'Hệ thống & Công cụ DevOps': {
+    titleEn: 'System & DevOps Tools',
+    icon: 'ti ti-terminal-2',
+    colorClass: 'text-indigo',
+    subtitle: 'Giám sát hệ thống, Script IDE, đồng bộ dữ liệu, sao lưu và nhật ký kiểm toán',
+  },
+};
+
+// Canonical Vietnamese descriptions, groups & ordering for all built-in Launchpad apps
+const APP_CANONICAL_MAP = {
+  'Content Editor': {
+    group: 'Biên tập & Xuất bản',
+    order: 10,
+    description: 'Quản lý cây nội dung phân cấp, biên tập trang và các trường dữ liệu',
+  },
+  'Media Library': {
+    group: 'Biên tập & Xuất bản',
+    order: 20,
+    description: 'Tải lên, sắp xếp và quản lý kho hình ảnh, tài liệu đa phương tiện',
+  },
+  Workbox: {
+    group: 'Biên tập & Xuất bản',
+    order: 30,
+    description: 'Xem xét, phê duyệt và điều phối các bài viết trong quy trình Workflow',
+  },
+  Publishing: {
+    group: 'Biên tập & Xuất bản',
+    order: 40,
+    description: 'Xuất bản nội dung từ kho soạn thảo Master sang kho công khai Web',
+  },
+  'Publish Manager': {
+    group: 'Biên tập & Xuất bản',
+    order: 40,
+    description: 'Xuất bản nội dung từ kho soạn thảo Master sang kho công khai Web',
+  },
+  'Menu Builder': {
+    group: 'Biên tập & Xuất bản',
+    order: 50,
+    description: 'Thiết kế thanh điều hướng Header, Footer và menu đa cấp cho website',
+  },
+  'Lead Inbox (Forms)': {
+    group: 'Biên tập & Xuất bản',
+    order: 60,
+    description: 'Hộp thư tiếp nhận liên hệ từ website công khai và xuất dữ liệu CSV',
+  },
+  'Multi-Site Manager': {
+    group: 'Website, Cấu trúc & SEO',
+    order: 10,
+    description: 'Quản lý đa domain (Host Routing), nhánh Content và SEO riêng từng site',
+  },
+  'Site Settings & SEO': {
+    group: 'Website, Cấu trúc & SEO',
+    order: 20,
+    description: 'Cấu hình thương hiệu, liên hệ, Google Analytics và chuyển hướng 301/302',
+  },
+  'Template Manager': {
+    group: 'Website, Cấu trúc & SEO',
+    order: 30,
+    description: 'Thiết kế cấu trúc Template, Section, định nghĩa trường và Standard Values',
+  },
+  'Language Manager': {
+    group: 'Website, Cấu trúc & SEO',
+    order: 40,
+    description: 'Quản lý danh mục ngôn ngữ, hướng đọc LTR/RTL và ngôn ngữ mặc định',
+  },
+  'Recycle Bin': {
+    group: 'Website, Cấu trúc & SEO',
+    order: 50,
+    description: 'Khôi phục các nội dung lỡ xóa hoặc dọn dẹp vĩnh viễn khỏi hệ thống',
+  },
+  'User Manager': {
+    group: 'Phân quyền & Bảo mật',
+    order: 10,
+    description: 'Tạo và quản lý tài khoản quản trị viên, biên tập viên và thông tin cá nhân',
+  },
+  'Role Manager': {
+    group: 'Phân quyền & Bảo mật',
+    order: 20,
+    description: 'Định nghĩa vai trò người dùng và nhóm quyền thao tác trên hệ thống',
+  },
+  'Security Editor': {
+    group: 'Phân quyền & Bảo mật',
+    order: 30,
+    description: 'Thiết lập ma trận phân quyền chi tiết (Read/Write/Publish) trên từng item',
+  },
+  'Access Viewer': {
+    group: 'Phân quyền & Bảo mật',
+    order: 40,
+    description: 'Kiểm tra quyền hiệu lực thực tế và kế thừa bảo mật của người dùng trên cây',
+  },
+  'Basic Auth': {
+    group: 'Phân quyền & Bảo mật',
+    order: 50,
+    description: 'Bảo vệ website staging hoặc phân vùng quản trị bằng HTTP Basic Auth',
+  },
+  'Control Panel': {
+    group: 'Hệ thống & Công cụ DevOps',
+    order: 10,
+    description: 'Giám sát sức khỏe máy chủ, trạng thái MongoDB và xóa cache trang web',
+  },
+  'Script IDE': {
+    group: 'Hệ thống & Công cụ DevOps',
+    order: 20,
+    description: 'Chạy kịch bản tự động hóa CMS an toàn (Sandbox JS, Dry-Run, Export CSV)',
+  },
+  Databases: {
+    group: 'Hệ thống & Công cụ DevOps',
+    order: 30,
+    description: 'Tổng quan và đối soát dữ liệu giữa kho Master và kho phân phối Web',
+  },
+  Serialization: {
+    group: 'Hệ thống & Công cụ DevOps',
+    order: 40,
+    description: 'Xuất/nhập cấu trúc content, template, layout và rendering theo chuẩn YAML/JSON',
+  },
+  'Backup & Restore': {
+    group: 'Hệ thống & Công cụ DevOps',
+    order: 50,
+    description: 'Sao lưu định kỳ và phục hồi cơ sở dữ liệu MongoDB Master/Web an toàn',
+  },
+  'Audit Log': {
+    group: 'Hệ thống & Công cụ DevOps',
+    order: 60,
+    description: 'Theo dõi lịch sử thao tác người dùng, xuất bản và các thay đổi hệ thống',
   },
 };
 
@@ -271,28 +403,39 @@ const getLaunchpad = async (req, res) => {
         resolvedDesc = 'System Health, hardware metrics, database status, and cache management';
       }
 
+      const canonical = APP_CANONICAL_MAP[app.name] || null;
       return {
         name: app.name,
-        description: resolvedDesc || app.description,
+        description: canonical ? canonical.description : (resolvedDesc || app.description),
         icon: mapToTablerIcon(resolvedIcon || app.icon),
         iconBg: app.iconBg || 'blue',
-        group: app.group || 'Content Editing',
+        group: canonical ? canonical.group : (app.group || 'Biên tập & Xuất bản'),
+        order: canonical ? canonical.order : (app.sortOrder || 99),
         url: resolvedUrl,
         isStub: resolvedStub,
       };
     });
 
-    // Group active (non-stub) apps by category
-    const activeApps = normalizedApps.filter((app) => !app.isStub);
+    // Group active (non-stub) apps by category and deduplicate identical URLs
+    const seenUrls = new Set();
+    const activeApps = normalizedApps.filter((app) => {
+      if (app.isStub) return false;
+      if (app.url && app.url !== '#') {
+        if (seenUrls.has(app.url)) return false;
+        seenUrls.add(app.url);
+      }
+      return true;
+    });
 
-    // Ensure new built-in Customer-Ready apps (Site Settings & Lead Inbox) are always available
+    // Ensure built-in Customer-Ready apps (Site Settings, Lead Inbox, Menu Builder) are always available
     if (!activeApps.some((a) => a.url === '/admin/site-settings')) {
       activeApps.push({
         name: 'Site Settings & SEO',
-        description: 'Cấu hình thương hiệu, liên hệ, Google Analytics và chuyển hướng 301/302',
+        description: APP_CANONICAL_MAP['Site Settings & SEO'].description,
         icon: 'ti ti-world-cog',
         iconBg: 'emerald',
-        group: 'Control Panel',
+        group: APP_CANONICAL_MAP['Site Settings & SEO'].group,
+        order: APP_CANONICAL_MAP['Site Settings & SEO'].order,
         url: '/admin/site-settings',
         isStub: false,
       });
@@ -300,10 +443,11 @@ const getLaunchpad = async (req, res) => {
     if (!activeApps.some((a) => a.url === '/admin/forms')) {
       activeApps.push({
         name: 'Lead Inbox (Forms)',
-        description: 'Hộp thư tiếp nhận liên hệ từ website công khai và xuất dữ liệu CSV',
+        description: APP_CANONICAL_MAP['Lead Inbox (Forms)'].description,
         icon: 'ti ti-mail-opened',
         iconBg: 'blue',
-        group: 'Content Editing',
+        group: APP_CANONICAL_MAP['Lead Inbox (Forms)'].group,
+        order: APP_CANONICAL_MAP['Lead Inbox (Forms)'].order,
         url: '/admin/forms',
         isStub: false,
       });
@@ -311,23 +455,32 @@ const getLaunchpad = async (req, res) => {
     if (!activeApps.some((a) => a.url === '/admin/menus')) {
       activeApps.push({
         name: 'Menu Builder',
-        description: 'Thiết kế thanh điều hướng Header, Footer và menu đa cấp cho website',
+        description: APP_CANONICAL_MAP['Menu Builder'].description,
         icon: 'ti ti-menu-deep',
         iconBg: 'indigo',
-        group: 'Content Editing',
+        group: APP_CANONICAL_MAP['Menu Builder'].group,
+        order: APP_CANONICAL_MAP['Menu Builder'].order,
         url: '/admin/menus',
         isStub: false,
       });
     }
 
-    const groupedApps = activeApps.reduce((acc, app) => {
-      const groupName = app.group || 'Applications';
-      if (!acc[groupName]) {
-        acc[groupName] = [];
-      }
+    const bucketMap = activeApps.reduce((acc, app) => {
+      const groupName = app.group || 'Biên tập & Xuất bản';
+      if (!acc[groupName]) acc[groupName] = [];
       acc[groupName].push(app);
       return acc;
     }, {});
+
+    // Sort apps inside each group & preserve canonical 4-section order
+    const groupedApps = {};
+    const orderedGroupNames = [
+      ...GROUP_ORDER.filter((g) => bucketMap[g] && bucketMap[g].length > 0),
+      ...Object.keys(bucketMap).filter((g) => !GROUP_ORDER.includes(g)),
+    ];
+    for (const gName of orderedGroupNames) {
+      groupedApps[gName] = bucketMap[gName].sort((a, b) => (a.order || 99) - (b.order || 99));
+    }
 
     // Quick Dashboard Overview Metrics (non-blocking)
     const dashboardStats = {

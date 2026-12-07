@@ -3,11 +3,19 @@
    ========================================================================== */
 
 :root {
-  /* Treecraft Brand Color Accents */
-  --sc-red: #eb1c24;
-  --sc-red-hover: #c9151c;
-  --sc-red-active: #a80e14;
-  --sc-red-rgb: 235, 28, 36;
+  /* Treecraft Forest Emerald Brand Identity */
+  --tc-brand: #059669;
+  --tc-brand-hover: #047857;
+  --tc-brand-active: #065f46;
+  --tc-brand-rgb: 5, 150, 105;
+  --sc-red: var(--tc-brand);
+  --sc-red-hover: var(--tc-brand-hover);
+  --sc-red-active: var(--tc-brand-active);
+  --sc-red-rgb: var(--tc-brand-rgb);
+  --tblr-primary: #059669;
+  --tblr-primary-rgb: 5, 150, 105;
+  --tblr-link-color: #059669;
+  --tblr-link-hover-color: #047857;
 
   /* Typography */
   --admin-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -705,7 +713,7 @@ body:has(.content-editor-container) .page-wrapper {
   overflow: hidden !important;
   display: flex !important;
   flex-direction: column !important;
-  padding-bottom: 40px !important; /* bù trừ cho taskbar đáy */
+  padding-bottom: 0 !important; /* Đã thay Bottom Taskbar bằng Slim Left App Rail */
 }
 
 /* 1. Header (Navbar + Ribbon) cố định */

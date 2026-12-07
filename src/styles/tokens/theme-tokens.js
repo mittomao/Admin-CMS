@@ -7,10 +7,17 @@ module.exports = {
   colors: {
     sc: {
       red: {
-        DEFAULT: '#eb1c24',
-        hover: '#c9151c',
-        active: '#a80e14',
-        light: '#fef2f2'
+        DEFAULT: '#059669',
+        hover: '#047857',
+        active: '#065f46',
+        light: '#ecfdf5'
+      },
+      emerald: {
+        DEFAULT: '#059669',
+        hover: '#047857',
+        active: '#065f46',
+        light: '#ecfdf5',
+        soft: '#d1fae5'
       },
       navy: {
         DEFAULT: '#1b2a47',
@@ -29,9 +36,9 @@ module.exports = {
         border: '#d2d6dc'
       },
       section: {
-        bar: '#474747',
-        accent: '#d93829',
-        bg: '#f4f4f4'
+        bar: '#334155',
+        accent: '#059669',
+        bg: '#f8faf9'
       },
       border: {
         light: '#e2e8f0',

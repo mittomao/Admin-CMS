@@ -3,5 +3,5 @@
   <circle cx="16" cy="6" r="3.4" fill="currentColor"/>
   <circle cx="7" cy="26" r="2.8" fill="currentColor"/>
   <circle cx="16" cy="26" r="2.8" fill="currentColor"/>
-  <circle cx="25" cy="26" r="2.8" fill="var(--logo-accent, #ef4444)"/>
+  <circle cx="25" cy="26" r="2.8" fill="var(--logo-accent, #059669)"/>
 </svg>

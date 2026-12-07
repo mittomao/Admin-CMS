@@ -4,7 +4,10 @@
   <%- include('../partials/head') %>
   <%- style %>
 </head>
-<body class="layout-fluid <%= (typeof isEmbed !== 'undefined' && isEmbed) ? 'admin-embed-mode' : '' %>">
+<body class="layout-fluid <%= (typeof isEmbed !== 'undefined' && isEmbed) ? 'admin-embed-mode' : 'tc-has-app-rail' %>">
+  <% if (typeof isEmbed === 'undefined' || !isEmbed) { %>
+    <%- include('../partials/app-rail') %>
+  <% } %>
   <div class="page">
     <div class="page-wrapper">
       <% if (typeof isEmbed === 'undefined' || !isEmbed) { %>
@@ -19,10 +22,6 @@
       </main>
     </div>
   </div>
-
-  <% if (typeof isEmbed === 'undefined' || !isEmbed) { %>
-    <%- include('../partials/taskbar') %>
-  <% } %>
 
   <!-- Global Toast Notification Container -->
   <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;" id="adminToastContainer" aria-live="polite" aria-atomic="true"></div>
