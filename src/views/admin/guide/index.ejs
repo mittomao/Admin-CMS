@@ -205,10 +205,28 @@
       <!-- Tab 3: Developer -->
       <div class="tab-pane fade" id="role-dev" role="tabpanel">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="template manager 33 custom fields multilist repeater datasource">
-            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-template text-blue-600"></i> Định nghĩa Template &amp; 33 Custom Fields</div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="template manager 33 custom fields multilist repeater datasource icon auto suggest">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-template text-blue-600"></i> Định nghĩa Template, 33 Fields &amp; 97 Icon Mẫu</div>
             <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
-              Tạo Template tại <a href="/admin/template-manager" class="text-blue-600 underline">Template Manager</a> với thanh chọn nhanh 10 field cơ bản, bộ chọn Datasource trực quan cho Multilist và preset mẫu cho Repeater.
+              Tạo Template tại <a href="/admin/template-manager" class="text-blue-600 underline">Template Manager</a> với bộ chọn <strong>97 icon theo 10 ngành nghề</strong> (tự động gợi ý icon &amp; màu theo tên Template), thanh chọn nhanh field, Datasource cho Multilist và preset mẫu cho Repeater.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="add component scaffold cli section config rendering ejs tự động tạo khối">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-wand text-violet-600"></i> Tạo nhanh Component 1 lệnh (<code class="font-mono">add:component</code>)</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Chạy <code class="font-mono">npm run add:component -- PricingTable</code> (hoặc thêm <code class="font-mono">--fields "Title:text,Banner:image,Items:repeater"</code> / <code class="font-mono">--empty</code>) để tự động sinh <strong>Component Template</strong> (Section <code class="font-mono">Config</code> + Auto-Icon), <strong>Rendering Item</strong>, file <strong>EJS chuẩn</strong> và xuất sẵn YAML.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="init site mới submodule with-docker docker compose mongodb minio">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-brand-docker text-sky-600"></i> Khởi tạo Site mới (<code class="font-mono">treecraft init</code> &amp; <code class="font-mono">--with-docker</code>)</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Chạy <code class="font-mono">node core/bin/treecraft.js init</code> để tạo dự án Site tách biệt (dùng chung MongoDB/MinIO trên máy dev). Thêm cờ <code class="font-mono">--with-docker</code> khi cần sinh riêng <code class="font-mono">docker-compose.yml</code> (MongoDB + MinIO cô lập theo slug) để bàn giao độc lập.
+            </p>
+          </div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="media storage local minio s3 r2 cloudinary storage_provider /media">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-database-share text-teal-600"></i> Lưu trữ Media Độc Lập (MinIO S3 / Local / Cloudinary)</div>
+            <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
+              Hỗ trợ <code class="font-mono">STORAGE_PROVIDER=auto | s3 | local | cloudinary</code> (0 thư viện ngoài). Khi dùng <strong>Docker MinIO / R2 / S3</strong> hoặc <strong>Local Storage</strong>, ảnh được phục vụ qua proxy <code class="font-mono">/media/*</code> — không dính cứng URL môi trường vào DB.
             </p>
           </div>
           <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="cmsutils getstring getrichtext getmultiplelist ejs code fields guide">
@@ -305,6 +323,14 @@
           {
             q: 'Tôi lỡ xóa nhầm một trang quan trọng, làm sao khôi phục lại?',
             a: 'Mọi mục bị xóa đều được chuyển vào Thùng rác (/admin/recycle-bin) chứ không mất ngay. Bạn chỉ cần mở Thùng rác, tìm mục đó và bấm Khôi phục — hệ thống sẽ đưa trang về đúng vị trí cũ trên cây nội dung.'
+          },
+          {
+            q: 'Dự án Site mới không sử dụng Cloudinary thì Media Library lưu ở đâu?',
+            a: 'Treecraft hỗ trợ Pluggable Storage qua biến STORAGE_PROVIDER (auto | s3 | local | cloudinary). Bạn có thể chạy Docker MinIO (S3-Compatible, sạch Git repo 100%) bằng docker compose up -d với STORAGE_PROVIDER=s3, hoặc đặt STORAGE_PROVIDER=local để lưu trực tiếp tại site/uploads/media. Cả hai đều phục vụ ảnh gọn đẹp qua /media/* và tự ẩn khối Cloudinary Sync.'
+          },
+          {
+            q: 'Làm sao tạo nhanh 1 Component mới (Template + Rendering + EJS) mà không cần thao tác tay nhiều bước?',
+            a: 'Chạy 1 lệnh duy nhất: npm run add:component -- TenComponent (hỗ trợ thêm --fields "Title:text,Banner:image,Items:repeater" hoặc --empty). Lệnh tự tạo Component Template với Section "Config" + Auto-Suggest Icon, Rendering Item gắn sẵn viewPath, file EJS chuẩn cmsUtils.js và xuất luôn YAML.'
           },
           {
             q: 'Làm sao để tự đổi mật khẩu đăng nhập của tôi?',

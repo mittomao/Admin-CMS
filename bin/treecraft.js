@@ -194,26 +194,122 @@ async function runInit(cliArgs) {
   }
 
   // 2. Generate project root package.json if not present
+  const withDocker = Boolean(cliArgs['with-docker']);
+  const dockerSlug = projectSlug.replace(/_/g, '-');
   const projectPkgPath = path.join(projectRoot, 'package.json');
   if (!fs.existsSync(projectPkgPath)) {
     logInfo('Generating root package.json with Treecraft CLI wrappers...');
     const pkg = {
-      name: projectSlug.replace(/_/g, '-'),
+      name: dockerSlug,
       version: '1.0.0',
       private: true,
       description: `${projectName} built with Treecraft CMS`,
       scripts: {
         dev: 'node core/bin/treecraft.js dev',
         start: 'node core/bin/treecraft.js start',
+        'add:component': 'node core/bin/treecraft.js add:component',
         'sync:export': 'node core/bin/treecraft.js sync:export',
         'sync:import': 'node core/bin/treecraft.js sync:import',
         backup: 'node core/bin/treecraft.js backup',
         restore: 'node core/bin/treecraft.js restore',
         'tree:compare': 'node core/bin/treecraft.js tree:compare',
+        ...(withDocker
+          ? {
+              'docker:up': 'docker compose up -d',
+              'docker:down': 'docker compose down',
+            }
+          : {}),
       },
     };
     fs.writeFileSync(projectPkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
     logSuccess('Created package.json');
+  }
+
+  // 2b. Optional isolated docker-compose.yml when --with-docker flag is passed
+  if (withDocker) {
+    const composePath = path.join(projectRoot, 'docker-compose.yml');
+    if (!fs.existsSync(composePath)) {
+      const composeContent = `services:
+  mongo:
+    image: mongo:8.0
+    container_name: treecraft-${dockerSlug}-mongo
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:\${MONGO_PORT:-27017}:27017"
+    volumes:
+      - treecraft-${dockerSlug}-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --port 27017 --eval \\"db.adminCommand('ping')\\" || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  mongo-init:
+    image: mongo:8.0
+    container_name: treecraft-${dockerSlug}-mongo-init
+    depends_on:
+      mongo:
+        condition: service_healthy
+    command: >
+      mongosh --host mongo:27017 --eval '
+        try {
+          if (rs.status().ok === 1) console.log("[Treecraft Docker] rs0 already active.");
+        } catch {
+          rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27017" }] });
+        }
+      '
+    restart: "no"
+
+  minio:
+    image: minio/minio:latest
+    container_name: treecraft-${dockerSlug}-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: \${S3_ACCESS_KEY:-treecraft}
+      MINIO_ROOT_PASSWORD: \${S3_SECRET_KEY:-treecraft123}
+    ports:
+      - "127.0.0.1:\${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:\${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - treecraft-${dockerSlug}-minio-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: treecraft-${dockerSlug}-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: \${S3_ACCESS_KEY:-treecraft}
+      MINIO_ROOT_PASSWORD: \${S3_SECRET_KEY:-treecraft123}
+      S3_BUCKET: \${S3_BUCKET:-${dockerSlug}-media}
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 \\"\$MINIO_ROOT_USER\\" \\"\$MINIO_ROOT_PASSWORD\\" &&
+      mc mb --ignore-existing \\"local/\$S3_BUCKET\\" &&
+      mc anonymous set download \\"local/\$S3_BUCKET\\" &&
+      echo \\"[Treecraft Docker] MinIO bucket \$S3_BUCKET is ready.\\"
+      "
+    restart: "no"
+
+volumes:
+  treecraft-${dockerSlug}-mongo-data:
+    name: treecraft-${dockerSlug}-mongo-data
+  treecraft-${dockerSlug}-minio-data:
+    name: treecraft-${dockerSlug}-minio-data
+`;
+      fs.writeFileSync(composePath, composeContent, 'utf8');
+      logSuccess('Created isolated docker-compose.yml (MongoDB + MinIO)');
+    }
   }
 
   // 3. Generate .gitignore if not present
@@ -221,9 +317,9 @@ async function runInit(cliArgs) {
   if (!fs.existsSync(gitignorePath)) {
     const gitignoreContent = [
       'node_modules/',
-      'core/',
       'site/.env*',
       '!site/.env.example',
+      'site/uploads/',
       'site/backups/',
       'site/logs/',
       '.DS_Store',
@@ -274,7 +370,21 @@ async function runInit(cliArgs) {
       `MONGO_URI=${fullMongoUri}`,
       `MONGO_DB_NAME=${dbName}`,
       `SESSION_SECRET=${sessionSecret}`,
+      '',
+      '# Media Storage: auto | local | s3 | cloudinary',
       'STORAGE_PROVIDER=local',
+      '# Docker MinIO / Cloudflare R2 / AWS S3 (uncomment to use S3/MinIO)',
+      '# S3_ENDPOINT=http://127.0.0.1:9000',
+      '# S3_REGION=us-east-1',
+      '# S3_BUCKET=treecraft-media',
+      '# S3_ACCESS_KEY=treecraft',
+      '# S3_SECRET_KEY=treecraft123',
+      '# S3_FORCE_PATH_STYLE=true',
+      '',
+      '# Optional Transactional Email (Forgot Password & Lead Notifications)',
+      '# RESEND_API_KEY=',
+      '# BREVO_API_KEY=',
+      '# MAIL_FROM=no-reply@example.com',
       '',
     ].join('\n');
     fs.writeFileSync(envDevPath, envDevContent, 'utf8');
@@ -290,7 +400,26 @@ async function runInit(cliArgs) {
       `MONGO_URI=mongodb://127.0.0.1:27017/${dbName}`,
       `MONGO_DB_NAME=${dbName}`,
       'SESSION_SECRET=change_me_in_production',
-      'STORAGE_PROVIDER=local',
+      '',
+      '# Media Storage: auto | local | s3 | cloudinary',
+      'STORAGE_PROVIDER=auto',
+      '# Docker MinIO / Cloudflare R2 / AWS S3',
+      '# S3_ENDPOINT=http://127.0.0.1:9000',
+      '# S3_REGION=us-east-1',
+      '# S3_BUCKET=treecraft-media',
+      '# S3_ACCESS_KEY=treecraft',
+      '# S3_SECRET_KEY=treecraft123',
+      '# S3_FORCE_PATH_STYLE=true',
+      '',
+      '# Cloudinary Cloud (optional)',
+      '# CLOUDINARY_CLOUD_NAME=',
+      '# CLOUDINARY_API_KEY=',
+      '# CLOUDINARY_API_SECRET=',
+      '',
+      '# Transactional Email (optional)',
+      '# RESEND_API_KEY=',
+      '# BREVO_API_KEY=',
+      '# MAIL_FROM=no-reply@example.com',
       '',
     ].join('\n');
     fs.writeFileSync(envExamplePath, envExampleContent, 'utf8');
@@ -308,6 +437,7 @@ async function runInit(cliArgs) {
   }
 
   // 8. Seed Database (System Seed + Serialization Sync)
+  let seedAndSyncOk = true;
   logInfo(`Connecting to database [${fullMongoUri}] to seed initial data...`);
   try {
     const seedScript = path.join(CORE_DIR, 'src', 'scripts', 'seed-initial-data.js');
@@ -321,6 +451,8 @@ async function runInit(cliArgs) {
         MONGO_DB_NAME: dbName,
         TREECRAFT_SITE_DIR: siteDir,
         SEED_SYSTEM_ONLY: 'true',
+        ...(adminUser ? { SEED_ADMIN_USERNAME: adminUser } : {}),
+        ...(adminPass ? { SEED_ADMIN_PASSWORD: adminPass } : {}),
       },
       stdio: 'inherit',
     });
@@ -346,16 +478,24 @@ async function runInit(cliArgs) {
       logSuccess('Starter YAML synchronization completed.');
     }
   } catch (err) {
-    logWarn(`Seed warning: ${err.message}. (Database may have been initialized partially)`);
+    seedAndSyncOk = false;
+    logError(`Database seed/sync failed: ${err.message}`);
+    logWarn('Please ensure MongoDB is running, then run: npm run sync:import');
   }
 
-  console.log(`\n${colors.bold}${colors.green}===================================================${colors.reset}`);
-  console.log(`${colors.bold}${colors.green}  🎉 Treecraft project initialized successfully!   ${colors.reset}`);
-  console.log(`${colors.bold}${colors.green}===================================================${colors.reset}\n`);
+  if (seedAndSyncOk) {
+    console.log(`\n${colors.bold}${colors.green}===================================================${colors.reset}`);
+    console.log(`${colors.bold}${colors.green}  🎉 Treecraft project initialized successfully!   ${colors.reset}`);
+    console.log(`${colors.bold}${colors.green}===================================================${colors.reset}\n`);
+  } else {
+    console.log(`\n${colors.bold}${colors.yellow}===================================================${colors.reset}`);
+    console.log(`${colors.bold}${colors.yellow}  ⚠ Project files created, but DB seed incomplete  ${colors.reset}`);
+    console.log(`${colors.bold}${colors.yellow}===================================================${colors.reset}\n`);
+  }
   console.log(`Admin Portal:  ${colors.cyan}http://localhost:${port}/admin${colors.reset}`);
   console.log(`Public Site:   ${colors.cyan}http://localhost:${port}/${colors.reset}`);
   console.log(`Admin User:    ${colors.bold}${adminUser}${colors.reset}`);
-  console.log(`Admin Pass:    ${colors.bold}${adminPass || 'Admin@123456'}${colors.reset}\n`);
+  console.log(`Admin Pass:    ${colors.bold}${adminPass || 'admin123'}${colors.reset}\n`);
   console.log(`${colors.yellow}To start your development server:${colors.reset}`);
   console.log(`  ${colors.bold}npm run dev${colors.reset}\n`);
 }
@@ -421,6 +561,44 @@ async function main() {
       runStart(parsed);
       break;
 
+    case 'add:component': {
+      const script = path.join(CORE_DIR, 'src', 'scripts', 'add-component-cli.js');
+      const childArgs = args.slice(1);
+      spawn('node', [script, ...childArgs], { cwd: process.cwd(), stdio: 'inherit' });
+      break;
+    }
+
+    case 'sync:export': {
+      const script = path.join(CORE_DIR, 'src', 'scripts', 'serialize-section-cli.js');
+      const extraArgs = args.slice(1);
+      const childArgs = extraArgs.length > 0 ? ['reserialize', ...extraArgs] : ['reserialize', 'all'];
+      spawn('node', [script, ...childArgs], { cwd: process.cwd(), stdio: 'inherit' });
+      break;
+    }
+
+    case 'sync:import': {
+      const script = path.join(CORE_DIR, 'src', 'scripts', 'serialize-section-cli.js');
+      const extraArgs = args.slice(1);
+      const childArgs = extraArgs.length > 0 ? ['sync', ...extraArgs] : ['sync', 'all'];
+      spawn('node', [script, ...childArgs], { cwd: process.cwd(), stdio: 'inherit' });
+      break;
+    }
+
+    case 'backup': {
+      const script = path.join(CORE_DIR, 'src', 'scripts', 'backup-cli.js');
+      const subArgs = args.slice(1);
+      const childArgs = subArgs.length > 0 && !subArgs[0].startsWith('-') ? subArgs : ['create', ...subArgs];
+      spawn('node', [script, ...childArgs], { cwd: process.cwd(), stdio: 'inherit' });
+      break;
+    }
+
+    case 'restore': {
+      const script = path.join(CORE_DIR, 'src', 'scripts', 'backup-cli.js');
+      const childArgs = ['restore', ...args.slice(1)];
+      spawn('node', [script, ...childArgs], { cwd: process.cwd(), stdio: 'inherit' });
+      break;
+    }
+
     case 'tree:snapshot': {
       const script = path.join(CORE_DIR, 'src', 'scripts', 'tree-snapshot.js');
       const childArgs = args.slice(1);
@@ -447,6 +625,11 @@ Commands:
   ${colors.green}init${colors.reset}             Initialize a new site in the current directory
   ${colors.green}dev${colors.reset}              Start development server
   ${colors.green}start${colors.reset}            Start production server
+  ${colors.green}add:component${colors.reset}    Scaffold Component Template + Rendering + EJS view in 1 step
+  ${colors.green}sync:export${colors.reset}      Reserialize DB sections to YAML files
+  ${colors.green}sync:import${colors.reset}      Sync YAML sections into MongoDB
+  ${colors.green}backup${colors.reset}           Create or manage database backups
+  ${colors.green}restore${colors.reset}          Restore database from a backup
   ${colors.green}tree:snapshot${colors.reset}    Export content tree snapshot manifest
   ${colors.green}tree:compare${colors.reset}     Compare two content trees for 100% parity
   ${colors.green}help${colors.reset}             Show this help message
@@ -456,6 +639,7 @@ Options for init:
   --slug <slug>         Project slug (e.g. "corporate")
   --mongo-uri <uri>     MongoDB URI base (default: mongodb://127.0.0.1:27017)
   --port <port>         Server port (default: 4000)
+  --with-docker         Generate isolated docker-compose.yml (MongoDB + MinIO)
   --yes, -y             Run non-interactively with defaults
 `);
       break;

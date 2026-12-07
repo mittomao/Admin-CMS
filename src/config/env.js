@@ -124,6 +124,7 @@ const env = {
   APP_NAME: process.env.APP_NAME || branding.PROJECT_TITLE,
   APP_URL: process.env.APP_URL || `http://localhost:${process.env.PORT || 4000}`,
   MONGO_URI: process.env.MONGO_URI,
+  MONGO_DB_NAME: process.env.MONGO_DB_NAME || '',
   SESSION_SECRET: process.env.SESSION_SECRET || 'default_insecure_session_secret_2026',
   SESSION_NAME: process.env.SESSION_NAME || branding.SESSION_COOKIE_NAME,
   SESSION_MAX_AGE: parseInt(process.env.SESSION_MAX_AGE, 10) || 86400000,

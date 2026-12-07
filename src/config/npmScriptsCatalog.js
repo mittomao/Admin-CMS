@@ -76,6 +76,17 @@ const SCRIPT_PLAYBOOKS = [
       'npm run maintenance:off',
     ],
   },
+  {
+    id: 'scaffold-component',
+    title: '4. Tạo nhanh Component mới trong 1 lệnh',
+    desc: 'Sinh đồng thời Component Template (Section Config + Auto-Icon), Rendering Item, file EJS chuẩn và YAML.',
+    badge: 'Developer DX',
+    commands: [
+      'npm run add:component -- PricingTable',
+      'npm run add:component -- SpaService --fields "Title:text,Banner:image,Items:repeater"',
+      'npm run check:cms-helpers',
+    ],
+  },
 ];
 
 const SCRIPTS_METADATA = {
@@ -247,6 +258,12 @@ const SCRIPTS_METADATA = {
     risk: 'caution',
     description: 'Tạo trang chủ mẫu (Home) và xuất bản sẵn sang Web DB để xem ngay website.',
     whenToUse: 'Dùng trên môi trường dev hoặc demo cho khách hàng.',
+  },
+  'add:component': {
+    category: 'seed',
+    risk: 'caution',
+    description: 'Scaffold trọn gói 1 Component mới: Component Template (Section "Config" + Auto-Suggest Icon), Rendering Item, file EJS chuẩn cmsUtils.js và tự xuất YAML.',
+    whenToUse: 'Chạy mỗi khi cần tạo khối giao diện mới: `npm run add:component -- PricingTable` (hỗ trợ `--fields`, `--empty`, `--section`, `--no-sync`).',
   },
   'media:sync': {
     category: 'seed',
