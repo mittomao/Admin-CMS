@@ -807,6 +807,9 @@ class YamlSectionService {
         if (!layoutId && data.presentation.layoutId) {
           layoutId = layoutMapById.get(data.presentation.layoutId)?._id || null;
         }
+        if (!layoutId && data.presentation.layoutId && mongoose.Types.ObjectId.isValid(data.presentation.layoutId)) {
+          layoutId = new mongoose.Types.ObjectId(data.presentation.layoutId);
+        }
 
         const renderings = Array.isArray(data.presentation.renderings)
           ? data.presentation.renderings.map((r) => {
@@ -816,6 +819,9 @@ class YamlSectionService {
               }
               if (!rendId && r.renderingId) {
                 rendId = layoutMapById.get(r.renderingId)?._id || null;
+              }
+              if (!rendId && r.renderingId && mongoose.Types.ObjectId.isValid(r.renderingId)) {
+                rendId = new mongoose.Types.ObjectId(r.renderingId);
               }
               return {
                 uid: r.uid || r.id || crypto.randomUUID(),
