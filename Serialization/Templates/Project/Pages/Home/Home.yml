@@ -28,3 +28,37 @@ languages:
         validTo: null
         version: 1
         workflowState: 6aef3037ff3d4ea2efe4c138
+presentation:
+  layoutId: 6aeaccf1b200083aee587065
+  layoutPath: /root/layout/Layouts/HomeLayout
+  renderings:
+    - sortOrder: 100
+      datasource: null
+      hidden: false
+      parameters: {}
+      placeholder: maincontent
+      placeholderKey: maincontent
+      renderingId: 6aeaccf1b200083aee58706a
+      renderingName: HeroBanner
+      renderingPath: /root/layout/Renderings/HeroBanner
+      uid: hero-std-uid-0000-0000-000000000001
+    - sortOrder: 200
+      datasource: null
+      hidden: false
+      parameters: {}
+      placeholder: maincontent
+      placeholderKey: maincontent
+      renderingId: 6aeaccf1b200083aee58706f
+      renderingName: Introduction
+      renderingPath: /root/layout/Renderings/Introduction
+      uid: intro-std-uid-0000-0000-000000000002
+    - sortOrder: 300
+      datasource: null
+      hidden: false
+      parameters: {}
+      placeholder: maincontent
+      placeholderKey: maincontent
+      renderingId: 6aeaccf1b200083aee587074
+      renderingName: ImageText
+      renderingPath: /root/layout/Renderings/ImageText
+      uid: imgtxt-std-uid-0000-0000-000000000003

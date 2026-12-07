@@ -30,8 +30,16 @@ languages:
           6b15541a3cf61dd526366188: Gửi yêu cầu
           6b15541a3cf61dd5263661c9: Sẵn sàng xây dựng website tiếp theo trên Treecraft CMS?
           6b15541a3cf61dd5263661ca: Bắt đầu biên tập trong Content Editor, khám phá 33 Custom Fields hoặc xem sổ tay hướng dẫn 5 phút.
-          6b15541a3cf61dd5263661cb: '{"url":"/admin/login","text":"Vào Quản trị CMS","target":"_self","nofollow":false}'
-          6b15541a3cf61dd5263661cc: '{"url":"/admin/guide/fields-setup","text":"Tài liệu 33 Fields","target":"_self","nofollow":false}'
+          6b15541a3cf61dd5263661cb:
+            nofollow: false
+            target: _self
+            text: Vào Quản trị CMS
+            url: /admin/login
+          6b15541a3cf61dd5263661cc:
+            nofollow: false
+            target: _self
+            text: Tài liệu 33 Fields
+            url: /admin/guide/fields-setup
           MetaDescription: Treecraft CMS — Nền tảng quản trị nội dung phân cấp (Master/Web) kết xuất 100% Server-Side Rendering bằng Node.js, MongoDB và EJS.
           PageTitle: Treecraft CMS — Nền tảng Quản trị Nội dung Phân cấp & EJS SSR
         neverPublish: false
@@ -39,7 +47,7 @@ languages:
         validFrom: null
         validTo: null
         version: 1
-        workflowState: 6aef3037ff3d4ea2efe4c13a
+        workflowState: 6aef3037ff3d4ea2efe4c138
   - code: en
     unversionedFields: {}
     versions:
@@ -68,3 +76,26 @@ languages:
         validTo: null
         version: 1
         workflowState: 6aef3037ff3d4ea2efe4c13a
+presentation:
+  layoutId: null
+  renderings:
+    - sortOrder: 400
+      datasource: null
+      hidden: false
+      parameters: {}
+      placeholder: maincontent
+      placeholderKey: maincontent
+      renderingId: 6b15541a3cf61dd526366198
+      renderingName: ContactForm
+      renderingPath: /root/layout/Renderings/ContactForm
+      uid: 6b15541a3cf61dd5263661dd
+    - sortOrder: 500
+      datasource: null
+      hidden: false
+      parameters: {}
+      placeholder: maincontent
+      placeholderKey: maincontent
+      renderingId: 6b15541a3cf61dd5263661d4
+      renderingName: CtaBanner
+      renderingPath: /root/layout/Renderings/CtaBanner
+      uid: 6b15541a3cf61dd5263661de

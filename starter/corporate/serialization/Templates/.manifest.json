@@ -1,13 +1,13 @@
 {
   "sectionKey": "template",
   "itemCount": 15,
-  "lastReserializedAt": "2026-12-06T12:46:50.042Z",
-  "lastReserializedBy": "cli-user",
+  "lastReserializedAt": "2026-12-07T08:04:55.740Z",
+  "lastReserializedBy": "system",
   "stats": {
     "created": 0,
     "updated": 0,
     "unchanged": 15,
-    "orphansDetected": 0,
-    "orphansPruned": 0
+    "orphansDetected": 1,
+    "orphansPruned": 1
   }
 }

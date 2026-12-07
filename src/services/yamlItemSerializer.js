@@ -110,28 +110,41 @@ function formatLanguages(languages) {
 function formatPresentation(presentation, { layoutMap = new Map(), renderingMap = new Map() } = {}) {
   if (!presentation || typeof presentation !== 'object') return null;
 
-  const finalPresentation = presentation.final || presentation;
-  if (!finalPresentation || (!finalPresentation.layoutId && (!finalPresentation.renderings || finalPresentation.renderings.length === 0))) {
+  // Item schema stores shared presentation at presentation.shared = { layoutId, renderings }
+  // and presentation.final = [] (Array, which is truthy in JS!). Template stores { layoutId, renderings } directly.
+  let sourcePres = null;
+  if (presentation.shared && typeof presentation.shared === 'object' && !Array.isArray(presentation.shared)) {
+    sourcePres = presentation.shared;
+  } else if (presentation.final && typeof presentation.final === 'object' && !Array.isArray(presentation.final)) {
+    sourcePres = presentation.final;
+  } else if (!Array.isArray(presentation)) {
+    sourcePres = presentation;
+  }
+
+  if (!sourcePres || (!sourcePres.layoutId && (!Array.isArray(sourcePres.renderings) || sourcePres.renderings.length === 0))) {
     return null;
   }
 
-  const layoutIdStr = finalPresentation.layoutId ? finalPresentation.layoutId.toString() : null;
+  const layoutIdStr = sourcePres.layoutId ? sourcePres.layoutId.toString() : null;
   const layoutObj = layoutIdStr ? layoutMap.get(layoutIdStr) : null;
 
-  const formattedRenderings = Array.isArray(finalPresentation.renderings)
-    ? finalPresentation.renderings.map((r) => {
+  const formattedRenderings = Array.isArray(sourcePres.renderings)
+    ? sourcePres.renderings.map((r) => {
         const rendIdStr = r.renderingId ? r.renderingId.toString() : null;
         const rendObj = rendIdStr ? renderingMap.get(rendIdStr) : null;
+        const dsIdStr = r.datasourceId ? r.datasourceId.toString() : (r.datasource ? r.datasource.toString() : null);
         return {
           id: r.id || r._id ? (r.id || r._id).toString() : undefined,
           uid: r.uid || undefined,
           renderingId: rendIdStr,
           renderingPath: rendObj ? rendObj.path : undefined,
           renderingName: rendObj ? rendObj.name : undefined,
-          placeholder: r.placeholder || '',
-          sortOrder: r.sortOrder || 0,
+          placeholder: r.placeholder || r.placeholderKey || 'maincontent',
+          placeholderKey: r.placeholderKey || r.placeholder || 'maincontent',
+          sortOrder: typeof r.sortOrder === 'number' ? r.sortOrder : 100,
           parameters: toPlainObject(r.parameters),
-          datasource: r.datasource || null,
+          datasource: dsIdStr,
+          hidden: Boolean(r.hidden),
         };
       })
     : [];
@@ -358,7 +371,9 @@ function serializeItemToYaml(item, referenceMaps = {}) {
   data.sharedFields = toPlainObject(item.sharedFields);
   data.languages = formatLanguages(item.languages);
 
-  const pres = formatPresentation(item.presentation, { layoutMap, renderingMap });
+  const pres =
+    formatPresentation(item.presentation, { layoutMap, renderingMap }) ||
+    (tplSchema ? formatPresentation(tplSchema.presentation, { layoutMap, renderingMap }) : null);
   if (pres) {
     data.presentation = pres;
   }

@@ -1,13 +1,13 @@
 {
   "sectionKey": "rendering",
   "itemCount": 8,
-  "lastReserializedAt": "2026-12-06T12:46:50.060Z",
-  "lastReserializedBy": "cli-user",
+  "lastReserializedAt": "2026-12-07T08:04:55.760Z",
+  "lastReserializedBy": "system",
   "stats": {
     "created": 0,
-    "updated": 1,
-    "unchanged": 7,
-    "orphansDetected": 1,
+    "updated": 0,
+    "unchanged": 8,
+    "orphansDetected": 0,
     "orphansPruned": 0
   }
 }

@@ -159,7 +159,11 @@ function buildSectionMongoQuery(section) {
     $or: [{ path: root }, { path: { $regex: `^${root}/` } }],
   }));
 
-  const query = { $or: rootConditions };
+  const query = {
+    $or: rootConditions,
+    deleted: { $ne: true },
+    isDeleted: { $ne: true },
+  };
 
   if (section.excludeRoots && section.excludeRoots.length > 0) {
     const excludeConditions = section.excludeRoots.map((exc) => ({
@@ -816,20 +820,22 @@ class YamlSectionService {
               return {
                 uid: r.uid || r.id || crypto.randomUUID(),
                 renderingId: rendId,
-                placeholder: r.placeholder || 'maincontent',
-                placeholderKey: r.placeholder || 'maincontent',
-                sortOrder: r.sortOrder || 100,
+                placeholder: r.placeholder || r.placeholderKey || 'maincontent',
+                placeholderKey: r.placeholderKey || r.placeholder || 'maincontent',
+                sortOrder: typeof r.sortOrder === 'number' ? r.sortOrder : 100,
                 parameters: r.parameters || {},
                 datasourceId: r.datasource || null,
+                hidden: Boolean(r.hidden),
               };
             })
           : [];
 
         resolvedPresentation = {
-          final: {
+          shared: {
             layoutId,
             renderings,
           },
+          final: [],
         };
       }
 
@@ -961,6 +967,9 @@ class YamlSectionService {
           if (data.standardValues) {
             existingTpl.standardValues = new Map(Object.entries(data.standardValues));
           }
+          if (resolvedPresentation && resolvedPresentation.shared) {
+            existingTpl.presentation = resolvedPresentation.shared;
+          }
 
           existingTpl.updatedBy = user?._id || null;
           await existingTpl.save();
@@ -1012,6 +1021,7 @@ class YamlSectionService {
                   .map((id) => new mongoose.Types.ObjectId(id))
               : [],
             standardValues: data.standardValues ? new Map(Object.entries(data.standardValues)) : {},
+            ...(resolvedPresentation && resolvedPresentation.shared ? { presentation: resolvedPresentation.shared } : {}),
             createdBy: user?._id || null,
             updatedBy: user?._id || null,
           });
