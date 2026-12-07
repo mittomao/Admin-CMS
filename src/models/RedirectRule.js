@@ -11,6 +11,13 @@ const redirectRuleSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    siteKey: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '*',
+      index: true,
+    },
     targetUrl: {
       type: String,
       required: true,

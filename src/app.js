@@ -56,6 +56,8 @@ const adminFormInboxRoutes = require('./routes/admin/formInboxRoutes');
 const adminGuideRoutes = require('./routes/admin/guideRoutes');
 const adminScriptIdeRoutes = require('./routes/admin/scriptIdeRoutes');
 const apiScriptIdeRoutes = require('./routes/api/scriptIdeRoutes');
+const adminSiteManagerRoutes = require('./routes/admin/siteManagerRoutes');
+const apiSiteManagerRoutes = require('./routes/api/siteManagerRoutes');
 const apiPublicFormRoutes = require('./routes/api/publicFormRoutes');
 const siteRoutes = require('./routes/site/siteRoutes');
 const mediaController = require('./controllers/admin/mediaController');
@@ -345,6 +347,7 @@ app.use('/admin/experience-editor', adminExperienceEditorRoutes);
 app.use('/admin/forms', adminFormInboxRoutes);
 app.use('/admin/guide', adminGuideRoutes);
 app.use('/admin/script-ide', adminScriptIdeRoutes);
+app.use('/admin/sites', adminSiteManagerRoutes);
 app.get('/fields-guide', (req, res) => res.redirect(301, '/admin/guide/fields-setup'));
 app.use('/api/public', apiPublicFormRoutes);
 app.use('/api/presentation', apiPresentationRoutes);
@@ -362,6 +365,7 @@ app.use('/api/basic-auth', apiBasicAuthRoutes);
 app.use('/api/serialization', apiSerializationRoutes);
 app.use('/api/backups', apiBackupRoutes);
 app.use('/api/script-ide', apiScriptIdeRoutes);
+app.use('/api/sites', apiSiteManagerRoutes);
 app.use('/api', apiNavigateRoutes);
 
 // 10. Public Site Renderer (100% Server-Side EJS - DEC-031 / GĐ 10)

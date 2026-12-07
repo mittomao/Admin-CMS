@@ -1,7 +1,11 @@
 const express = require('express');
 const siteController = require('../../controllers/site/siteController');
+const siteContextMiddleware = require('../../middlewares/siteContextMiddleware');
 
 const router = express.Router();
+
+// 0. Multi-Site Host Context Resolution (applies to all public endpoints)
+router.use(siteContextMiddleware);
 
 // 1. Technical SEO Endpoints
 router.get('/robots.txt', (req, res) => siteController.getRobotsTxt(req, res));

@@ -233,6 +233,16 @@ const seedData = async () => {
         allowedRoles: [rolesMap['Administrator']],
       },
       {
+        name: 'Multi-Site Manager',
+        description: 'Quản lý đa domain (Host Routing), ánh xạ nhánh Content, viewsSubdir và SEO riêng cho từng website',
+        icon: 'ti ti-world-www',
+        iconBg: 'teal',
+        group: 'Control Panel & Maintenance',
+        url: '/admin/sites',
+        sortOrder: 26,
+        allowedRoles: [rolesMap['Administrator']],
+      },
+      {
         name: 'Audit Log',
         description: 'Track author actions, publish history, and changes',
         icon: 'ti ti-history',

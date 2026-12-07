@@ -1,0 +1,310 @@
+<div class="py-3 pb-5">
+  <!-- Header -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <div class="d-inline-flex align-items-center justify-content-center rounded-xl bg-teal-100 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200/80 dark:border-teal-800/60" style="width: 44px; height: 44px;">
+        <i class="ti ti-world-www fs-2"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h2 class="m-0 fw-bold fs-2 text-slate-800 dark:text-slate-100">Multi-Site Manager</h2>
+          <span class="badge bg-teal-lt text-teal font-mono fw-semibold">Host Routing</span>
+        </div>
+        <p class="text-muted small m-0 mt-0.5">
+          Vận hành nhiều domain trên cùng 1 Treecraft Core — ánh xạ nhánh Content, cache HTML, Sitemap/Robots và cấu hình thương hiệu độc lập cho từng website.
+        </p>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <a href="/admin/launchpad" class="btn btn-white border border-slate-200 dark:border-slate-700 btn-sm d-inline-flex align-items-center gap-1.5">
+        <i class="ti ti-layout-grid"></i>
+        <span>Launchpad</span>
+      </a>
+      <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1.5 fw-semibold" id="btnOpenCreateSite">
+        <i class="ti ti-plus"></i>
+        <span>Thêm Website / Domain</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Hostname Routing Tester -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs mb-4">
+    <div class="card-body py-3 px-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <i class="ti ti-radar-2 text-primary fs-3"></i>
+          <div>
+            <div class="fw-semibold text-sm text-slate-800 dark:text-slate-100">Kiểm tra nhanh Host Routing</div>
+            <div class="text-muted text-xs">Nhập bất kỳ tên miền nào (ví dụ <code>brand-a.vn</code>, <code>sub.brand-a.vn</code>) để xem hệ thống sẽ định tuyến vào nhánh Content nào.</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end" style="max-width: 460px;">
+          <input type="text" class="form-control form-control-sm" id="testHostnameInput" placeholder="Nhập hostname (VD: brand-a.vn)">
+          <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" id="btnTestHostname">
+            <i class="ti ti-search me-1"></i>Kiểm tra
+          </button>
+        </div>
+      </div>
+      <div id="testHostnameResult" class="mt-2 small d-none"></div>
+    </div>
+  </div>
+
+  <!-- Sites Table -->
+  <div class="card border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs overflow-hidden">
+    <div class="card-header d-flex align-items-center justify-content-between py-3 px-4">
+      <div class="fw-bold text-slate-800 dark:text-slate-100">
+        Danh sách Website đã cấu hình (<span id="sitesTotalCount"><%= sites.length %></span>)
+      </div>
+      <div class="text-muted small">
+        Mẹo: Trên local, dùng <code>/?__site=&lt;key&gt;</code> để xem trước từng site mà không cần sửa <code>/etc/hosts</code>.
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-vcenter card-table mb-0">
+        <thead>
+          <tr>
+            <th>Website / Key</th>
+            <th>Hostnames (Domains)</th>
+            <th>Nhánh Content &amp; Trang chủ</th>
+            <th>Views / Lang</th>
+            <th>Trạng thái</th>
+            <th class="text-end">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="sitesTableBody">
+          <% if (sites.length === 0) { %>
+            <tr>
+              <td colspan="6" class="text-center py-5 text-muted">
+                <i class="ti ti-world-off fs-1 d-block mb-2 opacity-50"></i>
+                Chưa có bản ghi Multi-Site nào. Hệ thống đang chạy ở chế độ <strong>Single-Site mặc định</strong> (<code><%= contentRoot %>/Home</code>).
+                <div class="mt-2">
+                  <button type="button" class="btn btn-sm btn-outline-primary js-open-create-empty">
+                    <i class="ti ti-plus me-1"></i>Tạo cấu hình Site đầu tiên
+                  </button>
+                </div>
+              </td>
+            </tr>
+          <% } else { %>
+            <% sites.forEach(function(s) { %>
+              <tr data-site-id="<%= s._id %>">
+                <td>
+                  <div class="fw-semibold text-slate-800 dark:text-slate-100 d-flex align-items-center gap-1.5">
+                    <span><%= s.name %></span>
+                    <% if (s.isDefault) { %>
+                      <span class="badge bg-indigo-lt text-indigo">Mặc định</span>
+                    <% } %>
+                  </div>
+                  <div class="text-muted small font-mono"><%= s.key %></div>
+                </td>
+                <td>
+                  <% if (s.hostnames && s.hostnames.length > 0) { %>
+                    <div class="d-flex flex-wrap gap-1">
+                      <% s.hostnames.forEach(function(h) { %>
+                        <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono"><%= h %></span>
+                      <% }) %>
+                    </div>
+                  <% } else { %>
+                    <span class="text-muted small">Fallback mặc định</span>
+                  <% } %>
+                </td>
+                <td>
+                  <div class="small font-mono text-slate-700 dark:text-slate-200">
+                    <a href="/admin/content-editor?path=<%= encodeURIComponent(s.rootPath) %>" class="text-decoration-none" title="Mở nhánh trong Content Editor">
+                      <i class="ti ti-folder me-1"></i><%= s.rootPath %>
+                    </a>
+                  </div>
+                  <div class="text-muted small font-mono">
+                    <i class="ti ti-home me-1"></i><%= s.startItemPath %>
+                  </div>
+                </td>
+                <td>
+                  <div class="small font-mono"><%= s.viewsSubdir || '(Dùng chung)' %></div>
+                  <div class="text-muted small">Lang: <%= s.defaultLanguage || 'Mặc định' %></div>
+                </td>
+                <td>
+                  <% if (s.isActive !== false) { %>
+                    <span class="badge bg-success-lt text-success">Đang chạy</span>
+                  <% } else { %>
+                    <span class="badge bg-warning-lt text-warning">Tạm ngưng (503)</span>
+                  <% } %>
+                  <% if (s.robotsDisallowAll) { %>
+                    <span class="badge bg-danger-lt text-danger d-block mt-1">NoIndex</span>
+                  <% } %>
+                </td>
+                <td class="text-end text-nowrap">
+                  <a href="/?__site=<%= encodeURIComponent(s.key) %>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-white border" title="Xem trước Site này trên Local">
+                    <i class="ti ti-external-link"></i>
+                  </a>
+                  <button type="button" class="btn btn-sm btn-outline-primary js-edit-site" data-site-id="<%= s._id %>" title="Chỉnh sửa">
+                    <i class="ti ti-edit"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger js-delete-site" data-site-id="<%= s._id %>" data-site-name="<%= s.name %>" title="Xóa">
+                    <i class="ti ti-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Create / Edit Site Modal -->
+<div class="modal modal-blur fade" id="siteDefinitionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <form id="siteDefinitionForm" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="siteModalTitle">Thêm Website / Domain mới</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <input type="hidden" id="siteFormId" value="">
+      <div class="modal-body">
+          <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="tabSiteRouting" data-bs-toggle="tab" data-bs-target="#paneSiteRouting" type="button" role="tab">
+                <i class="ti ti-route me-1"></i>Host &amp; Routing
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tabSiteBranding" data-bs-toggle="tab" data-bs-target="#paneSiteBranding" type="button" role="tab">
+                <i class="ti ti-palette me-1"></i>Override SEO &amp; Branding
+              </button>
+            </li>
+          </ul>
+
+          <div class="tab-content">
+            <!-- Tab 1: Routing -->
+            <div class="tab-pane fade show active" id="paneSiteRouting" role="tabpanel">
+              <div class="row g-3">
+                <div class="col-md-5">
+                  <label class="form-label required" for="siteKeyInput">Site Key (Slug)</label>
+                  <input type="text" class="form-control font-mono" id="siteKeyInput" placeholder="brand-a" required>
+                  <div class="form-hint">Chỉ gồm chữ thường, số, <code>-</code> hoặc <code>_</code>.</div>
+                </div>
+                <div class="col-md-7">
+                  <label class="form-label required" for="siteNameInput">Tên Website</label>
+                  <input type="text" class="form-control" id="siteNameInput" placeholder="VD: Thương hiệu A" required>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label" for="siteHostnamesInput">Hostnames (Mỗi domain 1 dòng hoặc cách nhau bằng dấu phẩy)</label>
+                  <textarea class="form-control font-mono" id="siteHostnamesInput" rows="2" placeholder="brand-a.vn&#10;www.brand-a.vn&#10;*.brand-a.vn"></textarea>
+                  <div class="form-hint">Hỗ trợ tên miền chính xác và wildcard (<code>*.domain.com</code>). Không cần ghi <code>http://</code> hay port.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label required" for="siteRootPathInput">Root Path (Nhánh cây Content)</label>
+                  <input type="text" class="form-control font-mono" id="siteRootPathInput" value="<%= contentRoot %>" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label required" for="siteStartItemInput">Start Item Path (Trang chủ)</label>
+                  <input type="text" class="form-control font-mono" id="siteStartItemInput" value="<%= contentRoot %>/Home" required>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label" for="siteViewsSubdirInput">Views Subdir (Tùy chọn)</label>
+                  <input type="text" class="form-control font-mono" id="siteViewsSubdirInput" placeholder="VD: sites/brand-a (để trống = dùng chung)">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="siteDefaultLangInput">Ngôn ngữ mặc định riêng</label>
+                  <select class="form-select" id="siteDefaultLangInput">
+                    <option value="">(Theo ngôn ngữ mặc định hệ thống)</option>
+                    <% languages.forEach(function(l) { %>
+                      <option value="<%= l.code %>"><%= l.nativeName || l.name %> (<%= l.code %>)</option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div class="col-12">
+                  <div class="row g-2 pt-1">
+                    <div class="col-md-6">
+                      <label class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="siteIsActiveInput" checked>
+                        <span class="form-check-label">Đang hoạt động</span>
+                      </label>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="siteIsDefaultInput">
+                        <span class="form-check-label">Đặt làm Site mặc định (Fallback)</span>
+                      </label>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="siteRobotsDisallowInput">
+                        <span class="form-check-label">Chặn Google Index (<code>Disallow: /</code>)</span>
+                      </label>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="siteScaffoldTreeInput" checked>
+                        <span class="form-check-label">Tự khởi tạo <code>rootPath</code> &amp; <code>Home</code></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 2: Branding & SEO Override -->
+            <div class="tab-pane fade" id="paneSiteBranding" role="tabpanel">
+              <div class="alert alert-info small py-2 mb-3">
+                Để trống các trường bên dưới nếu muốn kế thừa từ <strong>Cài đặt Website &amp; SEO</strong> chung của hệ thống.
+              </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="optSiteName">Tên thương hiệu (Site Name)</label>
+                  <input type="text" class="form-control" id="optSiteName">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="optTagline">Khẩu hiệu (Tagline)</label>
+                  <input type="text" class="form-control" id="optTagline">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="optLogoUrl">Logo URL</label>
+                  <input type="text" class="form-control font-mono" id="optLogoUrl" placeholder="/media/logo.png">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="optFaviconUrl">Favicon URL</label>
+                  <input type="text" class="form-control font-mono" id="optFaviconUrl" placeholder="/media/favicon.ico">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="optContactEmail">Email liên hệ</label>
+                  <input type="email" class="form-control" id="optContactEmail">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="optHotline">Hotline</label>
+                  <input type="text" class="form-control" id="optHotline">
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="optFooterText">Footer Text</label>
+                  <input type="text" class="form-control" id="optFooterText">
+                </div>
+                <div class="col-md-8">
+                  <label class="form-label" for="optMetaDesc">Default Meta Description</label>
+                  <input type="text" class="form-control" id="optMetaDesc">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="optAnalytics">GA4 / GTM ID</label>
+                  <input type="text" class="form-control font-mono" id="optAnalytics" placeholder="G-XXXXXXXXXX">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-white border" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-primary fw-semibold" id="btnSaveSite">
+          <i class="ti ti-device-floppy me-1"></i>Lưu cấu hình Site
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="application/json" id="siteManagerData"><%- JSON.stringify({ sites, contentRoot }).replace(/</g, "\\u003c") %></script>
+<script src="/js/admin/site-manager.js" defer></script>

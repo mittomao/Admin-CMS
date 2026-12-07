@@ -14,6 +14,7 @@ const AccessControl = require('./AccessControl');
 const Domain = require('./Domain');
 const Setting = require('./Setting');
 const UserPreference = require('./UserPreference');
+const SiteDefinition = require('./SiteDefinition');
 
 module.exports = {
   Role,
@@ -32,4 +33,5 @@ module.exports = {
   Domain,
   Setting,
   UserPreference,
+  SiteDefinition,
 };

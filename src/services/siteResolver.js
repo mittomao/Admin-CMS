@@ -53,9 +53,10 @@ class SiteResolver {
     }
 
     // 2. Fetch enabled languages and default language from Web store (DEC-048)
+    const siteContext = options.siteContext || null;
     const enabledLanguages = await languageService.list({ enabledOnly: true, store: 'web' });
     const defaultLanguageObj = await languageService.getDefault({ store: 'web' });
-    const defaultLangCode = options.defaultLang || defaultLanguageObj.code;
+    const defaultLangCode = options.defaultLang || siteContext?.defaultLanguage || defaultLanguageObj.code;
 
     // 3. Extract Language Prefix
     let lang = defaultLangCode;
@@ -85,12 +86,17 @@ class SiteResolver {
       return { redirect: redirectTarget, statusCode: 301 };
     }
 
-    // 4. Resolve Item Path from Segments (DEC-034)
+    // 4. Resolve Item Path from Segments (DEC-034 + Multi-Site Host Routing)
+    const contentRoot = branding.PATHS.CONTENT || '/root/content';
+    const siteRootPath = siteContext?.rootPath || contentRoot;
+    const siteStartPath = siteContext?.startItemPath || this.startItemPath;
+    const isLegacyDefaultSite = !siteContext || siteContext.isVirtualDefault || siteRootPath.toLowerCase() === contentRoot.toLowerCase();
+
     let candidatePaths = [];
 
     if (cleanPath === '/') {
-      candidatePaths = [this.startItemPath];
-      if (this.startItemPath !== '/root/content/Home') {
+      candidatePaths = [siteStartPath];
+      if (isLegacyDefaultSite && siteStartPath !== '/root/content/Home') {
         candidatePaths.push('/root/content/Home');
       }
     } else {
@@ -99,21 +105,27 @@ class SiteResolver {
       // Also try replacing hyphens with spaces for CMS Item names: 'about-us' -> 'about us'
       const spacedSegments = segments.map((s) => s.replace(/-/g, ' ')).join('/');
 
-      const contentRoot = branding.PATHS.CONTENT;
       candidatePaths = [
-        // Sibling under /root/content
-        `${contentRoot}/${joinedSegments}`,
-        `${contentRoot}/${spacedSegments}`,
-        // Child under Start Item (e.g. /root/content/Home)
-        `${this.startItemPath}/${joinedSegments}`,
-        `${this.startItemPath}/${spacedSegments}`,
-        // Backward compatibility fallback for /root/content
-        `/root/content/${joinedSegments}`,
-        `/root/content/${spacedSegments}`,
-        `/root/content/Home/${joinedSegments}`,
-        `/root/content/Home/${spacedSegments}`,
+        // Child under Site Start Item (e.g. /root/content/brand-a/Home/about-us)
+        `${siteStartPath}/${joinedSegments}`,
+        `${siteStartPath}/${spacedSegments}`,
+        // Sibling under Site Root (e.g. /root/content/brand-a/about-us)
+        `${siteRootPath}/${joinedSegments}`,
+        `${siteRootPath}/${spacedSegments}`,
       ];
+
+      if (isLegacyDefaultSite) {
+        candidatePaths.push(
+          `/root/content/${joinedSegments}`,
+          `/root/content/${spacedSegments}`,
+          `/root/content/Home/${joinedSegments}`,
+          `/root/content/Home/${spacedSegments}`
+        );
+      }
     }
+
+    // Deduplicate candidatePaths preserving order
+    candidatePaths = Array.from(new Set(candidatePaths));
 
     // 5. Query Web Store (PublishedItem) - Case Insensitive
     let item = null;
@@ -127,19 +139,24 @@ class SiteResolver {
       if (item) break;
     }
 
-    // Fallback: Segment-by-segment hierarchical tree traversal starting from /root/content or /root/content
+    // Fallback: Segment-by-segment hierarchical tree traversal scoped to Site Root
     if (!item && cleanPath !== '/') {
-      item = await this.resolveHierarchically(segments);
+      item = await this.resolveHierarchically(segments, siteContext);
     }
 
     if (!item) {
-      logger.debug(`[SiteResolver] Item not found in Web store for URL: ${rawUrl} (cleanPath: ${cleanPath})`);
+      logger.debug(`[SiteResolver] Item not found in Web store for URL: ${rawUrl} (cleanPath: ${cleanPath}, site: ${siteContext?.key || 'default'})`);
       throw new NotFoundError(`Page not found: ${rawUrl}`);
     }
 
     // 6. Validations
-    // 6.1. Exclude System/Template/Media items from being rendered as pages
+    // 6.0. Cross-Site Isolation Guard: prevent leaking items outside current site's rootPath
     const lowerPath = item.path.toLowerCase();
+    const lowerSiteRoot = siteRootPath.toLowerCase();
+    if (lowerPath !== lowerSiteRoot && !lowerPath.startsWith(`${lowerSiteRoot}/`)) {
+      logger.warn(`[SiteResolver] Cross-site access blocked: site=${siteContext?.key || 'default'} requested ${item.path}`);
+      throw new NotFoundError(`Page not found: ${rawUrl}`);
+    }
     if (
       lowerPath.startsWith(branding.PATHS.MEDIA.toLowerCase()) ||
       lowerPath.startsWith(branding.PATHS.TEMPLATES.toLowerCase()) ||
@@ -167,35 +184,40 @@ class SiteResolver {
     }
 
     // 6.3. Verify Ancestors are all published in Web Store
-    await this.verifyPublishedAncestors(item);
+    await this.verifyPublishedAncestors(item, siteContext);
 
     return {
       item,
       lang,
       cleanPath,
       rawUrl,
+      siteContext,
       publishedVersion: langEntry.publishedVersion,
     };
   }
 
   /**
-   * Traverse segments hierarchically in items_web
-   * @param {string[]} segments 
+   * Traverse segments hierarchically in items_web scoped to Site Root
+   * @param {string[]} segments
+   * @param {object|null} siteContext
    * @returns {Promise<object|null>}
    */
-  async resolveHierarchically(segments) {
+  async resolveHierarchically(segments, siteContext = null) {
     if (!segments || segments.length === 0) return null;
 
-    // Start node: Content root (/root/content) or Start Item (/root/content/Home)
+    const siteStartPath = siteContext?.startItemPath || this.startItemPath;
+    const siteRootPath = siteContext?.rootPath || branding.PATHS.CONTENT;
+
+    // Start node: Site Start Item first, then Site Root
     let currentParent = await PublishedItem.findOne({
-      path: { $regex: new RegExp(`^${this.startItemPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}$`, 'i') },
+      path: { $regex: new RegExp(`^${siteStartPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}$`, 'i') },
       isDeleted: { $ne: true },
     }).lean();
 
     if (!currentParent) {
-      const contentRootEscaped = branding.PATHS.CONTENT.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+      const rootEscaped = siteRootPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
       currentParent = await PublishedItem.findOne({
-        path: { $regex: new RegExp(`^(${contentRootEscaped}|/root/content)$`, 'i') },
+        path: { $regex: new RegExp(`^${rootEscaped}$`, 'i') },
         isDeleted: { $ne: true },
       }).lean();
     }
@@ -225,10 +247,12 @@ class SiteResolver {
   }
 
   /**
-   * Verify all ancestors up to /root/content are published in Web Store
-   * @param {object} item 
+   * Verify all ancestors up to siteRootPath or /root/content are published in Web Store
+   * @param {object} item
+   * @param {object|null} siteContext
    */
-  async verifyPublishedAncestors(item) {
+  async verifyPublishedAncestors(item, siteContext = null) {
+    const siteRootLower = (siteContext?.rootPath || '/root/content').toLowerCase();
     let currParentId = item.parentId;
     while (currParentId) {
       const parent = await PublishedItem.findOne({
@@ -240,8 +264,9 @@ class SiteResolver {
         throw new NotFoundError(`An ancestor of the item is not published or unavailable`);
       }
 
-      // Stop once we reach /root/content or root
-      if (parent.path === '/root/content' || parent.path === '/root' || !parent.parentId) {
+      const pLower = (parent.path || '').toLowerCase();
+      // Stop once we reach siteRootPath, /root/content, or /root
+      if (pLower === siteRootLower || pLower === '/root/content' || pLower === '/root' || !parent.parentId) {
         break;
       }
 

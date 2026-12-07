@@ -40,11 +40,12 @@ class SiteRenderer {
   }
 
   /**
-   * Validate and resolve safe viewPath inside site views directory (DEC-033 / DEC-056)
-   * @param {string} rawViewPath 
+   * Validate and resolve safe viewPath inside site views directory (DEC-033 / DEC-056 + Multi-Site viewsSubdir)
+   * @param {string} rawViewPath
+   * @param {object|null} siteContext
    * @returns {string} Absolute file path
    */
-  resolveSafeViewPath(rawViewPath) {
+  resolveSafeViewPath(rawViewPath, siteContext = null) {
     if (!rawViewPath || typeof rawViewPath !== 'string') {
       throw new AppError('View path is required', 400);
     }
@@ -62,6 +63,15 @@ class SiteRenderer {
 
     if (normalized.includes('..') || path.isAbsolute(normalized)) {
       throw new AppError(`Path traversal or absolute view path is forbidden: ${rawViewPath}`, 403);
+    }
+
+    // Multi-Site optional viewsSubdir override (Phương án A: prefer site subdir if file exists, else fallback to shared views)
+    const subdir = siteContext?.viewsSubdir ? String(siteContext.viewsSubdir).trim().replace(/^\/+|\/+$/g, '') : '';
+    if (subdir && !subdir.includes('..')) {
+      const subResolved = path.resolve(this.viewsSiteDir, subdir, normalized);
+      if (sitePaths.isPathInside(this.viewsSiteDir, subResolved) && fs.existsSync(subResolved)) {
+        return subResolved;
+      }
     }
 
     const resolved = path.resolve(this.viewsSiteDir, normalized);
@@ -90,8 +100,10 @@ class SiteRenderer {
       throw new AppError('Item is required for rendering', 400);
     }
 
+    const siteContext = options.siteContext || options.req?.siteContext || null;
+    const siteKey = siteContext?.key || 'default';
     const defaultLang = await languageService.getDefault('web');
-    const code = (lang || defaultLang.code).toLowerCase();
+    const code = (lang || siteContext?.defaultLanguage || defaultLang.code).toLowerCase();
     const isPreview = Boolean(options.isPreview);
 
     // 1. In-Memory Cache Check (Only for public requests)
@@ -101,7 +113,7 @@ class SiteRenderer {
       const langEntry = languages.find((l) => l.code === code);
       const pubVersion = langEntry?.publishedVersion || 1;
 
-      cacheKey = renderCache.createKey(item._id, code, pubVersion);
+      cacheKey = renderCache.createKey(item._id, code, pubVersion, siteKey);
       const cached = renderCache.get(cacheKey);
       if (cached) {
         return {
@@ -140,8 +152,8 @@ class SiteRenderer {
 
     const pageFields = resolvedFieldsData.fields || {};
 
-    // 3. Resolve Navigation Items (Child pages of Home or /root/content)
-    const navItems = await this.resolveNavItems(isPreview);
+    // 3. Resolve Navigation Items (Child pages of Site Start Item or /root/content)
+    const navItems = await this.resolveNavItems(isPreview, siteContext);
 
     // 4. View Helpers
     const helpers = {
@@ -207,17 +219,42 @@ class SiteRenderer {
         videoEmbedUrl: helpers.videoEmbedUrl,
       }));
     }
-    const [resolvedSiteSettings, resolvedPublicMenus, resolvedLangInfo, resolvedAvailableLanguages] = await Promise.all([
+    const [globalSiteSettings, resolvedPublicMenus, resolvedLangInfo, resolvedAvailableLanguages] = await Promise.all([
       siteSettingsService.getSettings(),
       menuService.getPublicMenus(),
       languageService.getByCode(code, { store: isPreview ? 'master' : 'web' }),
       languageService.list({ enabledOnly: true, store: isPreview ? 'master' : 'web' }),
     ]);
 
+    // Merge site-specific settings overrides (only non-empty values override global defaults)
+    const siteOverrides = {};
+    if (siteContext?.settings && typeof siteContext.settings === 'object') {
+      for (const [k, v] of Object.entries(siteContext.settings)) {
+        if (v !== undefined && v !== null && String(v).trim() !== '') {
+          siteOverrides[k] = v;
+        }
+      }
+    }
+    const resolvedSiteSettings = {
+      ...globalSiteSettings,
+      ...siteOverrides,
+    };
+
+    const ejsViewsDirs = [this.viewsSiteDir];
+    if (siteContext?.viewsSubdir) {
+      const subDirFull = path.resolve(this.viewsSiteDir, siteContext.viewsSubdir);
+      if (sitePaths.isPathInside(this.viewsSiteDir, subDirFull) && fs.existsSync(subDirFull)) {
+        ejsViewsDirs.unshift(subDirFull);
+      }
+    }
+
     Object.assign(helpers, {
       site: {
-        name: resolvedSiteSettings.siteName || branding.PROJECT_NAME,
-        startItem: branding.PATHS.START_ITEM,
+        key: siteKey,
+        name: resolvedSiteSettings.siteName || siteContext?.name || branding.PROJECT_NAME,
+        rootPath: siteContext?.rootPath || branding.PATHS.CONTENT,
+        startItem: siteContext?.startItemPath || branding.PATHS.START_ITEM,
+        viewsSubdir: siteContext?.viewsSubdir || '',
         host: options.req?.headers?.host || 'localhost:4000',
         protocol: (options.req?.headers?.['x-forwarded-proto'] || options.req?.protocol || (env.isProd ? 'https' : 'http')).split(',')[0].trim(),
         isDev: Boolean(env.isDev),
@@ -244,7 +281,7 @@ class SiteRenderer {
       for (const rendering of renderings) {
         try {
           // Resolve Component View Path
-          const componentViewPath = this.resolveSafeViewPath(rendering.viewPath);
+          const componentViewPath = this.resolveSafeViewPath(rendering.viewPath, siteContext);
 
           // Resolve Datasource if defined
           let datasourceFields = null;
@@ -284,7 +321,7 @@ class SiteRenderer {
 
           const html = await ejs.renderFile(componentViewPath, componentContext, {
             async: true,
-            views: [this.viewsSiteDir],
+            views: ejsViewsDirs,
           });
 
           renderedHtmlBlocks.push(html);
@@ -315,7 +352,7 @@ class SiteRenderer {
 
     // 6. Resolve Layout View Path
     const layoutView = presentation.layout?.viewPath || 'layouts/HomeLayout.ejs';
-    const layoutPath = this.resolveSafeViewPath(layoutView);
+    const layoutPath = this.resolveSafeViewPath(layoutView, siteContext);
 
     // 7. Render Layout Template
     const layoutContext = {
@@ -326,7 +363,7 @@ class SiteRenderer {
 
     let renderedHtml = await ejs.renderFile(layoutPath, layoutContext, {
       async: true,
-      views: [this.viewsSiteDir],
+      views: ejsViewsDirs,
     });
 
     // 8. Inject Preview Banner for Admin Preview Mode (skip when embedded inside Preview Modal iframe)
@@ -389,15 +426,16 @@ class SiteRenderer {
   }
 
   /**
-   * Resolve navigation items for header/menu
+   * Resolve navigation items for header/menu scoped to current SiteContext
    */
-  async resolveNavItems(isPreview) {
+  async resolveNavItems(isPreview, siteContext = null) {
     try {
+      const startPath = siteContext?.startItemPath || branding.PATHS.HOME;
       let homeNode = null;
       if (isPreview) {
-        homeNode = (await itemService.getByPath(branding.PATHS.HOME)) || (await itemService.getByPath('/root/content/Home'));
+        homeNode = (await itemService.getByPath(startPath)) || (await itemService.getByPath('/root/content/Home'));
       } else {
-        homeNode = (await webItemService.getByPath(branding.PATHS.HOME)) || (await webItemService.getByPath('/root/content/Home'));
+        homeNode = (await webItemService.getByPath(startPath)) || (await webItemService.getByPath('/root/content/Home'));
       }
 
       if (!homeNode) return [];

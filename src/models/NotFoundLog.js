@@ -12,6 +12,13 @@ const notFoundLogSchema = new mongoose.Schema(
       lowercase: true,
       maxlength: 500,
     },
+    siteKey: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: 'default',
+      index: true,
+    },
     hitCount: {
       type: Number,
       default: 1,

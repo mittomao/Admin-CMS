@@ -92,10 +92,11 @@ const siteSettingsService = {
     return RedirectRule.find({}).sort({ createdAt: -1 }).lean();
   },
 
-  async createRedirect({ sourcePath, targetUrl, statusCode = 301, note = '' }, username = 'admin') {
+  async createRedirect({ sourcePath, targetUrl, statusCode = 301, note = '', siteKey = '*' }, username = 'admin') {
     const normalized = normalizeSourcePath(sourcePath);
     const target = String(targetUrl || '').trim();
     const code = Number(statusCode) === 302 ? 302 : 301;
+    const cleanSiteKey = String(siteKey || '*').trim().toLowerCase() || '*';
 
     if (!normalized || normalized === '/') {
       throw new Error('Đường dẫn nguồn không hợp lệ (không được để trống hoặc trùng trang chủ "/").');
@@ -117,6 +118,7 @@ const siteSettingsService = {
 
     const created = await RedirectRule.create({
       sourcePath: normalized,
+      siteKey: cleanSiteKey,
       targetUrl: target,
       statusCode: code,
       isActive: true,
@@ -143,13 +145,21 @@ const siteSettingsService = {
     return deleted;
   },
 
-  async matchRedirect(reqPath) {
+  async matchRedirect(reqPath, siteKey = 'default') {
     const normalized = normalizeSourcePath(reqPath);
     if (!normalized || normalized === '/') return null;
+    const sKey = String(siteKey || 'default').trim().toLowerCase();
 
     try {
-      const rule = await RedirectRule.findOne({ sourcePath: normalized, isActive: true }).lean();
-      if (!rule) return null;
+      // Match site-specific redirect first, then global wildcard '*' or legacy null/missing siteKey
+      const candidates = await RedirectRule.find({
+        sourcePath: normalized,
+        isActive: true,
+        $or: [{ siteKey: sKey }, { siteKey: '*' }, { siteKey: { $exists: false } }, { siteKey: null }],
+      }).lean();
+
+      if (!candidates || candidates.length === 0) return null;
+      const rule = candidates.find((c) => c.siteKey === sKey) || candidates[0];
 
       // Increment hitCount asynchronously without blocking redirect response
       RedirectRule.updateOne({ _id: rule._id }, { $inc: { hitCount: 1 } }).catch(() => {});
@@ -164,7 +174,7 @@ const siteSettingsService = {
     }
   },
 
-  async recordNotFound(reqPath, { referrer = '', userAgent = '' } = {}) {
+  async recordNotFound(reqPath, { referrer = '', userAgent = '', siteKey = 'default' } = {}) {
     const normalized = normalizeSourcePath(reqPath);
     if (!normalized || normalized === '/' || normalized.length > 500) return;
 
@@ -188,6 +198,7 @@ const siteSettingsService = {
         {
           $inc: { hitCount: 1 },
           $set: {
+            siteKey: String(siteKey || 'default').trim().toLowerCase(),
             lastSeenAt: new Date(),
             lastReferrer: String(referrer || '').slice(0, 500),
             lastUserAgent: String(userAgent || '').slice(0, 300),

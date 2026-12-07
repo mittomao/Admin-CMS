@@ -37,14 +37,17 @@ class SiteController {
     }
 
     try {
-      // 2.5. Check custom 301/302 Redirect Rules (SEO Redirect Manager)
-      const matchedRedirect = await siteSettingsService.matchRedirect(req.path);
+      const siteContext = req.siteContext || null;
+      const siteKey = siteContext?.key || 'default';
+
+      // 2.5. Check custom 301/302 Redirect Rules (SEO Redirect Manager - scoped by siteKey)
+      const matchedRedirect = await siteSettingsService.matchRedirect(req.path, siteKey);
       if (matchedRedirect && matchedRedirect.targetUrl) {
         return res.redirect(matchedRedirect.statusCode || 301, matchedRedirect.targetUrl);
       }
 
-      // 3. Resolve URL to published item
-      const resolution = await siteResolver.resolve(req.path);
+      // 3. Resolve URL to published item scoped to current siteContext
+      const resolution = await siteResolver.resolve(req.path, { siteContext });
 
       // Handle 301 Redirect for trailing slashes or aliases
       if (resolution.redirect) {
@@ -54,7 +57,7 @@ class SiteController {
       const { item, lang } = resolution;
 
       // 4. Render HTML
-      const { html, etag } = await siteRenderer.render(item, lang, { req, res });
+      const { html, etag } = await siteRenderer.render(item, lang, { req, res, siteContext });
 
       // 5. ETag / 304 Handling
       if (etag) {
@@ -90,6 +93,7 @@ class SiteController {
       siteSettingsService.recordNotFound(req.path, {
         referrer: typeof req.get === 'function' ? req.get('referer') || '' : '',
         userAgent: typeof req.get === 'function' ? req.get('user-agent') || '' : '',
+        siteKey: req.siteContext?.key || 'default',
       }).catch(() => {});
     }
 
@@ -137,19 +141,22 @@ class SiteController {
   }
 
   /**
-   * Serve dynamic robots.txt
+   * Serve dynamic robots.txt (Multi-Site aware)
    */
   async getRobotsTxt(req, res) {
     const host = req.get('host') || 'localhost:4000';
-    const protocol = req.protocol || 'http';
-    const content = [
-      'User-agent: *',
-      'Allow: /',
-      'Disallow: /admin/',
-      'Disallow: /api/',
-      '',
-      `Sitemap: ${protocol}://${host}/sitemap.xml`,
-    ].join('\n');
+    const protocol = (req.headers?.['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+    const disallowAll = Boolean(req.siteContext?.robotsDisallowAll);
+    const content = disallowAll
+      ? ['User-agent: *', 'Disallow: /'].join('\n')
+      : [
+          'User-agent: *',
+          'Allow: /',
+          'Disallow: /admin/',
+          'Disallow: /api/',
+          '',
+          `Sitemap: ${protocol}://${host}/sitemap.xml`,
+        ].join('\n');
 
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=86400');
@@ -157,16 +164,20 @@ class SiteController {
   }
 
   /**
-   * Serve dynamic sitemap.xml for all published public pages
+   * Serve dynamic sitemap.xml strictly scoped to current SiteContext
    */
   async getSitemapXml(req, res, next) {
     try {
       const host = req.get('host') || 'localhost:4000';
-      const protocol = req.protocol || 'http';
+      const protocol = (req.headers?.['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
       const baseUrl = `${protocol}://${host}`;
 
-      // Query all published pages from Web Store
-      const contentPattern = new RegExp(`^(${branding.PATHS.CONTENT}|/root/content)`, 'i');
+      const siteRootPath = req.siteContext?.rootPath || branding.PATHS.CONTENT || '/root/content';
+      const siteStartPath = req.siteContext?.startItemPath || branding.PATHS.HOME || '/root/content/Home';
+      const escapedRoot = siteRootPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+
+      // Query only published pages strictly inside this site's rootPath
+      const contentPattern = new RegExp(`^${escapedRoot}(/|$)`, 'i');
       const publishedPages = await PublishedItem.find({
         path: { $regex: contentPattern },
         isDeleted: { $ne: true },
@@ -180,12 +191,12 @@ class SiteController {
       const tpls = tplIds.length > 0 ? await Template.find({ _id: { $in: tplIds } }).select('_id name displayName path').lean() : [];
       const tplMap = new Map(tpls.map((t) => [t._id.toString(), t]));
 
+      const rootLower = siteRootPath.toLowerCase();
+      const startLower = siteStartPath.toLowerCase();
+
       for (const item of publishedPages) {
         const pLower = (item.path || '').toLowerCase();
-        if (pLower === branding.PATHS.HOME.toLowerCase() ||
-            pLower === branding.PATHS.CONTENT.toLowerCase() ||
-            pLower === '/root/content/home' ||
-            pLower === '/root/content') continue;
+        if (pLower === startLower || pLower === rootLower) continue;
 
         const tpl = item.templateId ? tplMap.get(item.templateId.toString()) : null;
         const tplPath = (tpl?.path || '').toLowerCase();
@@ -198,10 +209,29 @@ class SiteController {
           continue;
         }
 
-        const slug = item.name.toLowerCase().replace(/\s+/g, '-');
-        const lastMod = item.publishedAt ? new Date(item.publishedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+        // Compute clean relative URL path from startItemPath or rootPath
+        let rel = '';
+        if (pLower.startsWith(`${startLower}/`)) {
+          rel = item.path.slice(siteStartPath.length);
+        } else if (pLower.startsWith(`${rootLower}/`)) {
+          rel = item.path.slice(siteRootPath.length);
+        } else {
+          rel = `/${item.name}`;
+        }
 
-        urls.push(`  <url>\n    <loc>${baseUrl}/${slug}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`);
+        const slugPath = rel
+          .split('/')
+          .filter(Boolean)
+          .map((seg) => encodeURIComponent(seg.toLowerCase().replace(/\s+/g, '-')))
+          .join('/');
+
+        if (!slugPath) continue;
+
+        const lastMod = item.publishedAt
+          ? new Date(item.publishedAt).toISOString().split('T')[0]
+          : new Date().toISOString().split('T')[0];
+
+        urls.push(`  <url>\n    <loc>${baseUrl}/${slugPath}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`);
       }
 
       const xml = [

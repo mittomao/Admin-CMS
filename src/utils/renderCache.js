@@ -48,18 +48,36 @@ class RenderCache {
     eventBus.on('language.disabled', () => clearOnLangEvent('language.disabled'));
     eventBus.on('language.deleted', () => clearOnLangEvent('language.deleted'));
     eventBus.on('language.updated', () => clearOnLangEvent('language.updated'));
+
+    // Multi-Site invalidation
+    eventBus.on('site.updated', ({ siteKey } = {}) => {
+      if (siteKey) {
+        this.invalidateSite(siteKey);
+      } else {
+        this.clear();
+      }
+    });
+    eventBus.on('site.deleted', ({ siteKey } = {}) => {
+      if (siteKey) {
+        this.invalidateSite(siteKey);
+      } else {
+        this.clear();
+      }
+    });
   }
 
   /**
-   * Generate cache key
-   * @param {string|object} itemId 
-   * @param {string} lang 
-   * @param {number|string} version 
+   * Generate cache key (Multi-site aware: site:{siteKey}:{itemId}:{lang}:{version})
+   * @param {string|object} itemId
+   * @param {string} lang
+   * @param {number|string} version
+   * @param {string} siteKey
    * @returns {string}
    */
-  createKey(itemId, lang = 'vi', version = 1) {
+  createKey(itemId, lang = 'vi', version = 1, siteKey = 'default') {
     const id = typeof itemId === 'object' && itemId !== null ? itemId.toString() : String(itemId);
-    return `site:${id}:${(lang || 'vi').toLowerCase()}:${version || 1}`;
+    const sKey = String(siteKey || 'default').trim().toLowerCase() || 'default';
+    return `site:${sKey}:${id}:${(lang || 'vi').toLowerCase()}:${version || 1}`;
   }
 
   /**
@@ -111,13 +129,35 @@ class RenderCache {
   }
 
   /**
-   * Invalidate all cache entries for a specific itemId
-   * @param {string|object} itemId 
+   * Invalidate all cache entries for a specific itemId across all sites
+   * @param {string|object} itemId
    */
   invalidateItem(itemId) {
     if (!itemId) return;
     const idStr = typeof itemId === 'object' ? itemId.toString() : String(itemId);
-    const prefix = `site:${idStr}:`;
+    const token = `:${idStr}:`;
+    let count = 0;
+
+    for (const key of this.cache.keys()) {
+      if (key.includes(token)) {
+        this.cache.delete(key);
+        count++;
+      }
+    }
+
+    if (count > 0) {
+      logger.info(`[RenderCache] Invalidated ${count} entries for item ${idStr}`);
+    }
+  }
+
+  /**
+   * Invalidate all cache entries belonging to a specific siteKey
+   * @param {string} siteKey
+   */
+  invalidateSite(siteKey) {
+    if (!siteKey) return;
+    const sKey = String(siteKey).trim().toLowerCase();
+    const prefix = `site:${sKey}:`;
     let count = 0;
 
     for (const key of this.cache.keys()) {
@@ -128,7 +168,7 @@ class RenderCache {
     }
 
     if (count > 0) {
-      logger.info(`[RenderCache] Invalidated ${count} entries for item ${idStr}`);
+      logger.info(`[RenderCache] Invalidated ${count} entries for site "${sKey}"`);
     }
   }
 
