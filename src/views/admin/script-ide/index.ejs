@@ -1,0 +1,218 @@
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/dracula.min.css">
+
+<div class="tc-ide-page py-3">
+  <!-- Compact Header -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2.5">
+      <div class="tc-ide-header-icon">
+        <i class="ti ti-terminal-2"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h2 class="m-0 fw-bold fs-3 text-slate-800 dark:text-slate-100">Treecraft Script IDE</h2>
+          <span class="badge bg-indigo-lt text-indigo font-mono fw-semibold">Node.js Sandbox</span>
+          <% if (ideEnabled) { %>
+            <span class="badge bg-emerald-lt text-emerald">
+              <i class="ti ti-shield-check me-1"></i>Sẵn sàng
+            </span>
+          <% } else { %>
+            <span class="badge bg-rose-lt text-rose">
+              <i class="ti ti-lock me-1"></i>Đang tắt (Production)
+            </span>
+          <% } %>
+        </div>
+        <p class="text-muted small m-0">Thực thi script <code>async/await</code> quản trị hàng loạt qua <code>cms.*</code> SDK — có Dry-Run mặc định &amp; AuditLog.</p>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <a href="/admin/content-editor" class="btn btn-white border border-slate-200 dark:border-slate-700 btn-sm d-inline-flex align-items-center gap-1.5">
+        <i class="ti ti-folder"></i>
+        <span>Content Editor</span>
+      </a>
+      <a href="/admin/launchpad" class="btn btn-white border border-slate-200 dark:border-slate-700 btn-sm d-inline-flex align-items-center gap-1.5">
+        <i class="ti ti-layout-grid"></i>
+        <span>Launchpad</span>
+      </a>
+    </div>
+  </div>
+
+  <% if (!ideEnabled) { %>
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-3" role="alert">
+      <i class="ti ti-alert-triangle fs-3"></i>
+      <div>
+        <strong>Script IDE đang bị vô hiệu hóa trên môi trường này.</strong>
+        Đặt biến môi trường <code>SCRIPT_IDE_ENABLED=true</code> trong <code>.env</code> và khởi động lại server nếu bạn muốn bật thực thi script.
+      </div>
+    </div>
+  <% } %>
+
+  <!-- 3-Pane IDE Shell -->
+  <div class="tc-ide-shell">
+    <!-- Left Sidebar: Samples, Saved Scripts, SDK Snippets -->
+    <aside class="tc-ide-sidebar">
+      <div class="tc-ide-sidebar-section">
+        <div class="tc-ide-sidebar-title">
+          <i class="ti ti-sparkles"></i>
+          <span>Script mẫu (<%= samples.length %>)</span>
+        </div>
+        <div class="tc-ide-list" id="sampleScriptsList">
+          <% samples.forEach(function(sample) { %>
+            <button type="button" class="tc-ide-list-item js-load-sample" data-sample-id="<%= sample.id %>" title="<%= sample.description %>">
+              <div class="tc-ide-list-item-name"><%= sample.name %></div>
+              <div class="tc-ide-list-item-meta">
+                <span class="tc-ide-cat-tag"><%= sample.category %></span>
+              </div>
+            </button>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="tc-ide-sidebar-section">
+        <div class="tc-ide-sidebar-title d-flex align-items-center justify-content-between">
+          <span class="d-inline-flex align-items-center gap-1.5">
+            <i class="ti ti-bookmarks"></i>
+            <span>Script đã lưu</span>
+          </span>
+          <span class="badge bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" id="savedScriptsCount"><%= savedScripts.length %></span>
+        </div>
+        <div class="tc-ide-list" id="savedScriptsList">
+          <% if (savedScripts.length === 0) { %>
+            <div class="tc-ide-empty-hint">Chưa có script nào được lưu.</div>
+          <% } else { %>
+            <% savedScripts.forEach(function(sc) { %>
+              <div class="tc-ide-saved-row" data-saved-id="<%= sc._id %>">
+                <button type="button" class="tc-ide-list-item js-load-saved" data-saved-id="<%= sc._id %>" title="<%= sc.description || sc.name %>">
+                  <div class="tc-ide-list-item-name"><%= sc.name %></div>
+                  <div class="tc-ide-list-item-meta">
+                    <span class="tc-ide-cat-tag"><%= sc.category || 'Tùy chỉnh' %></span>
+                  </div>
+                </button>
+                <button type="button" class="tc-ide-delete-btn js-delete-saved" data-saved-id="<%= sc._id %>" data-saved-name="<%= sc.name %>" title="Xóa script">
+                  <i class="ti ti-trash"></i>
+                </button>
+              </div>
+            <% }) %>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="tc-ide-sidebar-section">
+        <div class="tc-ide-sidebar-title">
+          <i class="ti ti-code"></i>
+          <span>CMS SDK Snippets</span>
+        </div>
+        <div class="tc-ide-snippets" id="sdkSnippetsList">
+          <% snippets.forEach(function(sn, idx) { %>
+            <button type="button" class="tc-ide-snippet-chip js-insert-snippet" data-snippet-index="<%= idx %>" title="Chèn vào vị trí con trỏ">
+              <i class="ti ti-plus"></i>
+              <span><%= sn.label %></span>
+            </button>
+          <% }) %>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Workspace: Toolbar + Editor + Output -->
+    <section class="tc-ide-main">
+      <!-- Toolbar -->
+      <div class="tc-ide-toolbar">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1.5 fw-semibold" id="btnRunScript" <%= ideEnabled ? '' : 'disabled' %>>
+            <i class="ti ti-player-play"></i>
+            <span>Chạy Script</span>
+            <kbd class="tc-ide-kbd">Ctrl+Enter</kbd>
+          </button>
+
+          <label class="tc-ide-dryrun-toggle" title="Khi bật, mọi thao tác ghi (update/create/publish) chỉ mô phỏng và không sửa database">
+            <input type="checkbox" class="form-check-input m-0" id="chkDryRun" checked>
+            <span class="tc-ide-dryrun-label">
+              <i class="ti ti-shield-half-filled"></i>
+              Dry-Run (Mô phỏng)
+            </span>
+          </label>
+
+          <span class="tc-ide-active-name" id="ideCurrentScriptName">Untitled Script</span>
+        </div>
+
+        <div class="d-flex align-items-center gap-1.5">
+          <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" id="btnSaveScript" <%= ideEnabled ? '' : 'disabled' %>>
+            <i class="ti ti-device-floppy"></i>
+            <span>Lưu Script</span>
+          </button>
+          <button type="button" class="btn btn-white border border-slate-200 dark:border-slate-700 btn-sm d-inline-flex align-items-center gap-1" id="btnClearScript" title="Tạo script mới">
+            <i class="ti ti-file-plus"></i>
+            <span>Mới</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Code Editor Pane -->
+      <div class="tc-ide-editor-pane">
+        <textarea id="scriptCodeEditor" class="tc-ide-raw-textarea" spellcheck="false" aria-label="Script Editor"></textarea>
+      </div>
+
+      <!-- Output Pane (Console & Table) -->
+      <div class="tc-ide-output-pane" id="ideOutputPane">
+        <div class="tc-ide-output-header">
+          <div class="tc-ide-output-tabs" role="tablist">
+            <button type="button" class="tc-ide-tab active" id="tabBtnConsole" data-tab="console" role="tab" aria-selected="true">
+              <i class="ti ti-terminal"></i>
+              <span>Console</span>
+              <span class="tc-ide-tab-badge" id="consoleCountBadge">0</span>
+            </button>
+            <button type="button" class="tc-ide-tab" id="tabBtnTable" data-tab="table" role="tab" aria-selected="false">
+              <i class="ti ti-table"></i>
+              <span>Table Output</span>
+              <span class="tc-ide-tab-badge" id="tableCountBadge">0</span>
+            </button>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="tc-ide-stats" id="ideRunStats">
+              <span class="text-muted">Chưa chạy</span>
+            </div>
+            <div class="tc-ide-output-actions">
+              <button type="button" class="btn btn-white border border-slate-200 dark:border-slate-700 btn-sm d-inline-flex align-items-center gap-1 d-none" id="btnCopyOutput" title="Sao chép kết quả hiện tại">
+                <i class="ti ti-copy"></i>
+                <span>Copy</span>
+              </button>
+              <button type="button" class="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1 d-none" id="btnExportCsv" title="Tải bảng hiện tại dưới dạng CSV">
+                <i class="ti ti-download"></i>
+                <span>Xuất CSV</span>
+              </button>
+              <button type="button" class="btn btn-white border border-slate-200 dark:border-slate-700 btn-sm d-inline-flex align-items-center gap-1" id="btnClearOutput" title="Xóa kết quả hiện tại">
+                <i class="ti ti-eraser"></i>
+              </button>
+              <button type="button" class="btn btn-white border border-slate-200 dark:border-slate-700 btn-sm d-inline-flex align-items-center gap-1" id="btnExpandOutput" title="Mở rộng / Thu gọn vùng kết quả">
+                <i class="ti ti-arrows-maximize"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tc-ide-output-body">
+          <!-- Console Panel -->
+          <div class="tc-ide-panel active" id="panelConsole">
+            <div class="tc-ide-console-empty">
+              Chọn một script mẫu bên trái hoặc viết code <code>await cms.findItems(...)</code> rồi nhấn <strong>Ctrl+Enter</strong> để chạy thử ở chế độ Dry-Run.
+            </div>
+          </div>
+
+          <!-- Table Panel -->
+          <div class="tc-ide-panel" id="panelTable">
+            <div class="tc-ide-console-empty">
+              Gọi <code>cms.table(rows, 'Tiêu đề')</code> trong script để xuất báo cáo dạng bảng và tải về CSV.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script type="application/json" id="scriptIdeData"><%- JSON.stringify({ samples, savedScripts, snippets, ideEnabled }).replace(/</g, "\\u003c") %></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/javascript/javascript.min.js" defer></script>
+<script src="/js/admin/script-ide.js" defer></script>

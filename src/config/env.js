@@ -161,6 +161,10 @@ const env = {
   MONGODUMP_PATH: process.env.MONGODUMP_PATH || 'mongodump',
   MONGORESTORE_PATH: process.env.MONGORESTORE_PATH || 'mongorestore',
   MAINTENANCE_MODE: process.env.MAINTENANCE_MODE === 'true' || process.env.MAINTENANCE_MODE === '1',
+  SCRIPT_IDE_ENABLED:
+    process.env.SCRIPT_IDE_ENABLED !== undefined
+      ? (process.env.SCRIPT_IDE_ENABLED === 'true' || process.env.SCRIPT_IDE_ENABLED === '1')
+      : appEnv !== 'production',
   // Serialization Directory (DEC-054 & DEC-056 sitePaths)
   SERIALIZATION_DIR: process.env.SERIALIZATION_DIR || sitePaths.getSerializationDir(),
   isDev: appEnv === 'development',

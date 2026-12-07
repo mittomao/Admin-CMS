@@ -223,6 +223,16 @@ const seedData = async () => {
         allowedRoles: [rolesMap['Administrator'], rolesMap['Editor']],
       },
       {
+        name: 'Script IDE',
+        description: 'Chạy kịch bản tự động hóa CMS an toàn (Sandbox JS + CMS SDK, Dry-Run, Export CSV)',
+        icon: 'ti ti-terminal-2',
+        iconBg: 'dark',
+        group: 'Control Panel & Maintenance',
+        url: '/admin/script-ide',
+        sortOrder: 25,
+        allowedRoles: [rolesMap['Administrator']],
+      },
+      {
         name: 'Audit Log',
         description: 'Track author actions, publish history, and changes',
         icon: 'ti ti-history',
