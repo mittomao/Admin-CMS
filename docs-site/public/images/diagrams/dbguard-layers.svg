@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 230" width="820" height="230" font-family="Inter, system-ui, -apple-system, sans-serif">
+  <rect width="820" height="230" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="410" y="32" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="700">Cơ Chế Bảo Vệ Môi Trường dbGuard (Chống Ghi Nhầm Production)</text>
+
+  <!-- Layer 1 -->
+  <rect x="28" y="58" width="235" height="142" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+  <rect x="28" y="58" width="235" height="30" rx="10" fill="#059669"/>
+  <text x="145" y="78" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">Lớp 1: URI Host Guard</text>
+  <text x="42" y="112" fill="#334155" font-size="11">• Kiểm tra APP_ENV=development</text>
+  <text x="42" y="134" fill="#334155" font-size="11">• Chặn mongodb+srv:// &amp; IP ngoài</text>
+  <text x="42" y="156" fill="#dc2626" font-size="11" font-weight="600">→ Từ chối khởi động nếu sai!</text>
+  <text x="42" y="180" fill="#64748b" font-size="10">Chỉ cho phép localhost / 127.0.0.1</text>
+
+  <!-- Layer 2 -->
+  <rect x="292" y="58" width="235" height="142" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="292" y="58" width="235" height="30" rx="10" fill="#2563eb"/>
+  <text x="409" y="78" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">Lớp 2: Fingerprint Guard</text>
+  <text x="306" y="112" fill="#334155" font-size="11">• Đọc settings.environmentFingerprint</text>
+  <text x="306" y="134" fill="#334155" font-size="11">• Đối chiếu đúng env của database</text>
+  <text x="306" y="156" fill="#dc2626" font-size="11" font-weight="600">→ Chặn lệnh destructive nếu lệch!</text>
+  <text x="306" y="180" fill="#64748b" font-size="10">Bảo vệ lệnh restore / seed / reset</text>
+
+  <!-- Layer 3 -->
+  <rect x="556" y="58" width="235" height="142" rx="10" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/>
+  <rect x="556" y="58" width="235" height="30" rx="10" fill="#7c3aed"/>
+  <text x="673" y="78" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">Lớp 3: Isolated Test DB</text>
+  <text x="570" y="112" fill="#334155" font-size="11">• Test chạy trên MongoMemoryServer</text>
+  <text x="570" y="134" fill="#334155" font-size="11">• Hoặc database tiền tố _tmp_*</text>
+  <text x="570" y="156" fill="#059669" font-size="11" font-weight="600">→ 100% an toàn cho Dev DB</text>
+  <text x="570" y="180" fill="#64748b" font-size="10">Tự động dọn dẹp sau khi test xong</text>
+</svg>

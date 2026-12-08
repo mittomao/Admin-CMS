@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" font-family="Inter, system-ui, -apple-system, sans-serif">
+  <rect width="820" height="340" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <!-- Root Node -->
+  <rect x="330" y="24" width="160" height="46" rx="10" fill="#059669"/>
+  <text x="410" y="46" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">/root</text>
+  <text x="410" y="62" text-anchor="middle" fill="#d1fae5" font-size="10">Gốc chuẩn hoá duy nhất</text>
+
+  <!-- Connector Lines -->
+  <path d="M410 70 V102 M86 102 H734 M86 102 V128 M248 102 V128 M410 102 V128 M572 102 V128 M734 102 V128" stroke="#94a3b8" stroke-width="2" fill="none"/>
+
+  <!-- Branch 1: Content -->
+  <rect x="16" y="128" width="140" height="178" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="16" y="128" width="140" height="32" rx="10" fill="#ecfdf5"/>
+  <text x="86" y="149" text-anchor="middle" fill="#047857" font-size="12" font-weight="700">/content</text>
+  <text x="28" y="182" fill="#334155" font-size="11" font-weight="600">• Home</text>
+  <text x="28" y="204" fill="#334155" font-size="11" font-weight="600">• About Us</text>
+  <text x="28" y="226" fill="#334155" font-size="11" font-weight="600">• Brand A / Home</text>
+  <text x="28" y="256" fill="#64748b" font-size="10">Cây trang web công</text>
+  <text x="28" y="270" fill="#64748b" font-size="10">khai &amp; Datasources</text>
+
+  <!-- Branch 2: Templates -->
+  <rect x="178" y="128" width="140" height="178" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="178" y="128" width="140" height="32" rx="10" fill="#eff6ff"/>
+  <text x="248" y="149" text-anchor="middle" fill="#1d4ed8" font-size="12" font-weight="700">/templates</text>
+  <text x="190" y="182" fill="#334155" font-size="11" font-weight="600">• System / Common</text>
+  <text x="190" y="204" fill="#334155" font-size="11" font-weight="600">• Project / Pages</text>
+  <text x="190" y="226" fill="#334155" font-size="11" font-weight="600">• __Standard Values</text>
+  <text x="190" y="256" fill="#64748b" font-size="10">Schema, Fields &amp;</text>
+  <text x="190" y="270" fill="#64748b" font-size="10">Base Templates</text>
+
+  <!-- Branch 3: Layout -->
+  <rect x="340" y="128" width="140" height="178" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="340" y="128" width="140" height="32" rx="10" fill="#f5f3ff"/>
+  <text x="410" y="149" text-anchor="middle" fill="#6d28d9" font-size="12" font-weight="700">/layout</text>
+  <text x="352" y="182" fill="#334155" font-size="11" font-weight="600">• Layouts (.ejs)</text>
+  <text x="352" y="204" fill="#334155" font-size="11" font-weight="600">• Placeholders</text>
+  <text x="352" y="226" fill="#334155" font-size="11" font-weight="600">• Renderings (.ejs)</text>
+  <text x="352" y="256" fill="#64748b" font-size="10">Cấu trúc giao diện</text>
+  <text x="352" y="270" fill="#64748b" font-size="10">Server-Side EJS</text>
+
+  <!-- Branch 4: Media Library -->
+  <rect x="502" y="128" width="140" height="178" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="502" y="128" width="140" height="32" rx="10" fill="#fffbeb"/>
+  <text x="572" y="149" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">/media library</text>
+  <text x="514" y="182" fill="#334155" font-size="11" font-weight="600">• Images / Banners</text>
+  <text x="514" y="204" fill="#334155" font-size="11" font-weight="600">• Documents</text>
+  <text x="514" y="226" fill="#334155" font-size="11" font-weight="600">• Cloudinary 1-1</text>
+  <text x="514" y="256" fill="#64748b" font-size="10">Media quản lý như</text>
+  <text x="514" y="270" fill="#64748b" font-size="10">Item kèm CDN URL</text>
+
+  <!-- Branch 5: System -->
+  <rect x="664" y="128" width="140" height="178" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="664" y="128" width="140" height="32" rx="10" fill="#fef2f2"/>
+  <text x="734" y="149" text-anchor="middle" fill="#b91c1c" font-size="12" font-weight="700">/system</text>
+  <text x="676" y="182" fill="#334155" font-size="11" font-weight="600">• Languages</text>
+  <text x="676" y="204" fill="#334155" font-size="11" font-weight="600">• Workflows</text>
+  <text x="676" y="226" fill="#334155" font-size="11" font-weight="600">• Settings</text>
+  <text x="676" y="256" fill="#64748b" font-size="10">Cấu hình động</text>
+  <text x="676" y="270" fill="#64748b" font-size="10">toàn hệ thống</text>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 270" width="820" height="270" font-family="Inter, system-ui, -apple-system, sans-serif">
+  <rect width="820" height="270" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="410" y="32" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="700">Luồng Kết Xuất Presentation Engine (100% EJS SSR)</text>
+
+  <!-- Box 1: Request -->
+  <rect x="24" y="64" width="145" height="145" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="24" y="64" width="145" height="28" rx="10" fill="#0f172a"/>
+  <text x="96" y="83" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">1. HTTP Request</text>
+  <text x="96" y="116" text-anchor="middle" fill="#059669" font-size="12" font-weight="700">GET /about-us</text>
+  <text x="96" y="142" text-anchor="middle" fill="#475569" font-size="10">URL Resolver tìm item</text>
+  <text x="96" y="158" text-anchor="middle" fill="#475569" font-size="10">trong items_web</text>
+  <text x="96" y="184" text-anchor="middle" fill="#64748b" font-size="10">(Hỗ trợ /:lang/:slug)</text>
+
+  <path d="M169 136 H198" stroke="#059669" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Box 2: Final Presentation -->
+  <rect x="200" y="64" width="175" height="145" rx="10" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
+  <rect x="200" y="64" width="175" height="28" rx="10" fill="#059669"/>
+  <text x="287" y="83" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">2. Final Presentation</text>
+  <text x="214" y="114" fill="#334155" font-size="11" font-weight="600">• Standard Values</text>
+  <text x="214" y="136" fill="#334155" font-size="11" font-weight="600">+ Shared Presentation</text>
+  <text x="214" y="158" fill="#334155" font-size="11" font-weight="600">+ Final Delta (Lang/Ver)</text>
+  <text x="214" y="186" fill="#047857" font-size="10" font-weight="600">→ Layout + Renderings</text>
+
+  <path d="M375 136 H404" stroke="#059669" stroke-width="2"/>
+
+  <!-- Box 3: Placeholder Engine -->
+  <rect x="406" y="64" width="195" height="145" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="406" y="64" width="195" height="28" rx="10" fill="#4f46e5"/>
+  <text x="503" y="83" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">3. Placeholder Helper</text>
+  <text x="503" y="114" text-anchor="middle" fill="#4f46e5" font-size="11" font-weight="700">&lt;%- await placeholder('main') %&gt;</text>
+  <text x="420" y="142" fill="#334155" font-size="10">• Nạp component EJS an toàn</text>
+  <text x="420" y="160" fill="#334155" font-size="10">• Nạp Datasource riêng nếu có</text>
+  <text x="420" y="178" fill="#334155" font-size="10">• Error Boundary (try/catch)</text>
+
+  <path d="M601 136 H630" stroke="#059669" stroke-width="2"/>
+
+  <!-- Box 4: HTML Output -->
+  <rect x="632" y="64" width="164" height="145" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+  <rect x="632" y="64" width="164" height="28" rx="10" fill="#047857"/>
+  <text x="714" y="83" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">4. HTML SSR Output</text>
+  <text x="714" y="118" text-anchor="middle" fill="#065f46" font-size="12" font-weight="700">200 OK (HTML)</text>
+  <text x="714" y="144" text-anchor="middle" fill="#047857" font-size="10">Render Cache &lt; 50ms</text>
+  <text x="714" y="164" text-anchor="middle" fill="#047857" font-size="10">Escape XSS &amp; Sanitize</text>
+  <text x="714" y="184" text-anchor="middle" fill="#047857" font-size="10">SEO-friendly 100%</text>
+</svg>

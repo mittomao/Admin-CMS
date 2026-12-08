@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 220" width="820" height="220" font-family="Inter, system-ui, -apple-system, sans-serif">
+  <rect width="820" height="220" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="410" y="32" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="700">Quy Trình Phê Duyệt Workflow &amp; Xuất Bản (Master → Web)</text>
+
+  <!-- Step 1: Draft -->
+  <rect x="24" y="68" width="165" height="96" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="106" y="96" text-anchor="middle" fill="#475569" font-size="12" font-weight="700">1. Draft</text>
+  <text x="106" y="118" text-anchor="middle" fill="#64748b" font-size="10">Soạn thảo trên items_master</text>
+  <text x="106" y="136" text-anchor="middle" fill="#64748b" font-size="10">Lưu nháp không ảnh hưởng Web</text>
+
+  <path d="M189 116 H224" stroke="#64748b" stroke-width="2"/>
+  <text x="206" y="106" text-anchor="middle" fill="#059669" font-size="9" font-weight="700">Submit</text>
+
+  <!-- Step 2: Awaiting Approval -->
+  <rect x="226" y="68" width="175" height="96" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="313" y="96" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">2. Awaiting Approval</text>
+  <text x="313" y="118" text-anchor="middle" fill="#92400e" font-size="10">Chờ duyệt trong Workbox</text>
+  <text x="313" y="136" text-anchor="middle" fill="#92400e" font-size="10">Approver kiểm tra Diff</text>
+
+  <path d="M401 116 H436" stroke="#f59e0b" stroke-width="2"/>
+  <text x="418" y="106" text-anchor="middle" fill="#059669" font-size="9" font-weight="700">Approve</text>
+
+  <!-- Reject Loop -->
+  <path d="M313 164 V192 H106 V164" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+  <text x="210" y="187" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="600">Reject (Trả về sửa kèm ghi chú)</text>
+
+  <!-- Step 3: Approved -->
+  <rect x="438" y="68" width="165" height="96" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="520" y="96" text-anchor="middle" fill="#1d4ed8" font-size="12" font-weight="700">3. Approved</text>
+  <text x="520" y="118" text-anchor="middle" fill="#1e40af" font-size="10">Sẵn sàng xuất bản</text>
+  <text x="520" y="136" text-anchor="middle" fill="#1e40af" font-size="10">Kiểm tra Related Items</text>
+
+  <path d="M603 116 H638" stroke="#059669" stroke-width="2"/>
+  <text x="620" y="106" text-anchor="middle" fill="#059669" font-size="9" font-weight="700">Publish</text>
+
+  <!-- Step 4: items_web -->
+  <rect x="640" y="68" width="156" height="96" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="718" y="96" text-anchor="middle" fill="#047857" font-size="12" font-weight="700">4. Live on Web</text>
+  <text x="718" y="118" text-anchor="middle" fill="#065f46" font-size="10">Ghi sang items_web</text>
+  <text x="718" y="136" text-anchor="middle" fill="#065f46" font-size="10">Xóa &amp; nạp mới Render Cache</text>
+</svg>

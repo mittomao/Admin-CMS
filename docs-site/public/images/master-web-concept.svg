@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 240" width="820" height="240" font-family="Inter, system-ui, -apple-system, sans-serif">
+  <rect width="820" height="240" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="410" y="32" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="700">Kiến Trúc Tách Biệt Master Authoring &amp; Web Delivery (1 DB — 2 Collections)</text>
+
+  <!-- Left: items_master -->
+  <rect x="30" y="58" width="290" height="154" rx="12" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+  <rect x="30" y="58" width="290" height="34" rx="12" fill="#059669"/>
+  <text x="175" y="80" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">items_master (Kho Soạn Thảo)</text>
+  <text x="48" y="116" fill="#334155" font-size="11" font-weight="600">• Hỗ trợ lưu nháp (Draft) &amp; chỉnh sửa</text>
+  <text x="48" y="138" fill="#334155" font-size="11" font-weight="600">• Đa phiên bản (v1, v2, v3...)</text>
+  <text x="48" y="160" fill="#334155" font-size="11" font-weight="600">• Đa ngôn ngữ động (vi, en, ja...)</text>
+  <text x="48" y="182" fill="#047857" font-size="11" font-weight="600">• Phê duyệt qua Workflow / Workbox</text>
+
+  <!-- Center Arrow: Publish -->
+  <path d="M320 135 H492" stroke="#059669" stroke-width="3"/>
+  <polygon points="492,128 504,135 492,142" fill="#059669"/>
+  <rect x="352" y="106" width="118" height="24" rx="12" fill="#ecfdf5" stroke="#34d399" stroke-width="1"/>
+  <text x="411" y="122" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="700">Publish Engine</text>
+  <text x="411" y="158" text-anchor="middle" fill="#64748b" font-size="10">Transaction + Cache Clear</text>
+
+  <!-- Right: items_web -->
+  <rect x="504" y="58" width="286" height="154" rx="12" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <rect x="504" y="58" width="286" height="34" rx="12" fill="#0f172a"/>
+  <text x="647" y="80" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">items_web (Kho Xuất Bản — Chỉ Đọc)</text>
+  <text x="522" y="116" fill="#334155" font-size="11" font-weight="600">• Chỉ chứa các bản đã duyệt &amp; xuất bản</text>
+  <text x="522" y="138" fill="#334155" font-size="11" font-weight="600">• Public Site Renderer đọc trực tiếp</text>
+  <text x="522" y="160" fill="#334155" font-size="11" font-weight="600">• Bảo vệ khóa ghi từ Content Editor</text>
+  <text x="522" y="182" fill="#047857" font-size="11" font-weight="600">• Tốc độ phản hồi cực nhanh (Cache)</text>
+</svg>
