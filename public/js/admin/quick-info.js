@@ -165,5 +165,8 @@
   }
 
   applyQuickInfoState();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyQuickInfoState);
+  }
   window.applyQuickInfoState = applyQuickInfoState;
 })();

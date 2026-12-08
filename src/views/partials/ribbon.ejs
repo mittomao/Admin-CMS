@@ -4,7 +4,7 @@
   const navTab = tabs.find((t) => t.id === 'navigate') || null;
   const menuTabs = tabs.filter((t) => t.id !== 'home' && t.id !== 'navigate');
 
-  // Split Home tab actions into primary bar pills vs grouped "Thao tác" menu
+  // Split Home tab actions into primary bar pills vs grouped "Thao tác" inline submenu
   const primaryHomeActions = [];
   const secondaryHomeGroups = [];
   if (homeTab && Array.isArray(homeTab.groups)) {
@@ -58,45 +58,153 @@
   }
 %>
 <div class="tc-cmd-bar select-none" id="tcStudioCommandBar" role="toolbar" aria-label="Treecraft Studio Command Bar">
-  <!-- 1. Left: Primary Write / Insert Quick Actions + Item Operations Dropdown -->
-  <div class="tc-cmd-group">
-    <% primaryHomeActions.forEach(function(act) { %>
-      <% const iconOnly = isIconOnlyPrimary(act); %>
-      <button
-        type="button"
-        class="tc-cmd-btn <%= act.action === 'save' ? 'tc-cmd-btn-primary' : '' %> <%= iconOnly ? 'tc-cmd-btn-icon' : '' %>"
-        id="<%= act.id %>"
-        data-action="<%= act.action %>"
-        title="<%= act.tooltip || act.title %>"
-        aria-label="<%= act.title %>"
-      >
-        <i class="<%= act.icon %>"></i>
-        <% if (!iconOnly) { %>
-          <span><%= getCompactLabel(act) %></span>
-        <% } %>
-      </button>
-    <% }) %>
-
-    <% if (secondaryHomeGroups.length > 0) { %>
-      <div class="dropdown d-inline-flex">
+  <!-- PRIMARY VIEW: All top-level actions & submenu triggers -->
+  <div class="tc-cmd-primary-view">
+    <!-- 1. Left: Primary Write / Insert Quick Actions + Item Operations Submenu Trigger -->
+    <div class="tc-cmd-group">
+      <% primaryHomeActions.forEach(function(act) { %>
+        <% const iconOnly = isIconOnlyPrimary(act); %>
         <button
           type="button"
-          class="tc-cmd-btn tc-cmd-menu-trigger dropdown-toggle"
-          data-bs-toggle="dropdown"
+          class="tc-cmd-btn <%= act.action === 'save' ? 'tc-cmd-btn-primary' : '' %> <%= iconOnly ? 'tc-cmd-btn-icon' : '' %>"
+          id="<%= act.id %>"
+          data-action="<%= act.action %>"
+          title="<%= act.tooltip || act.title %>"
+          aria-label="<%= act.title %>"
+        >
+          <i class="<%= act.icon %>"></i>
+          <% if (!iconOnly) { %>
+            <span><%= getCompactLabel(act) %></span>
+          <% } %>
+        </button>
+      <% }) %>
+
+      <% if (secondaryHomeGroups.length > 0) { %>
+        <button
+          type="button"
+          class="tc-cmd-btn tc-cmd-menu-trigger"
+          data-submenu-trigger="operations"
+          data-submenu-title="Thao tác"
           aria-expanded="false"
           title="Thao tác với Item (Duplicate, Move, Copy, Rename, Sort, Delete)"
         >
           <i class="ti ti-dots"></i>
           <span>Thao tác</span>
+          <i class="ti ti-chevron-right tc-cmd-trigger-arrow"></i>
         </button>
-        <div class="dropdown-menu tc-cmd-dropdown shadow-lg">
+      <% } %>
+    </div>
+
+    <div class="tc-cmd-divider" aria-hidden="true"></div>
+
+    <!-- 2. Middle: Workspace Domain Submenu Triggers (Workflow, Publish, Versions, Presentation, Security, View) -->
+    <div class="tc-cmd-group tc-cmd-domains">
+      <% menuTabs.forEach(function(tab) { %>
+        <% const iconCls = tabIcons[tab.id] || 'ti-apps'; %>
+        <button
+          type="button"
+          class="tc-cmd-btn tc-cmd-menu-trigger"
+          id="ribbon-tab-<%= tab.id %>"
+          data-submenu-trigger="<%= tab.id %>"
+          data-submenu-title="<%= tab.title %>"
+          aria-expanded="false"
+          title="<%= tab.title %>"
+        >
+          <i class="ti <%= iconCls %>"></i>
+          <span><%= tab.title %></span>
+          <i class="ti ti-chevron-right tc-cmd-trigger-arrow"></i>
+        </button>
+      <% }) %>
+    </div>
+
+    <!-- 3. Right: Compact Icon-Only Navigate Popovers (Open, Subitems, Favorites, Links) -->
+    <% if (navDirectDropdowns.length > 0 || navOtherGroups.length > 0) { %>
+      <div class="tc-cmd-group tc-cmd-right ms-auto">
+        <% navDirectDropdowns.forEach(function(act) { %>
+          <div class="dropdown d-inline-flex">
+            <button
+              type="button"
+              class="tc-cmd-btn tc-cmd-btn-icon position-relative"
+              id="<%= act.id %>"
+              data-action="<%= act.action %>"
+              data-bs-toggle="dropdown"
+              data-bs-auto-close="outside"
+              aria-expanded="false"
+              title="<%= act.title %> — <%= act.tooltip || '' %>"
+              aria-label="<%= act.title %>"
+            >
+              <i class="<%= act.icon %>"></i>
+              <% if (act.badgeId) { %>
+                <span id="<%= act.badgeId %>" class="tc-cmd-badge tc-cmd-badge-float d-none">0</span>
+              <% } %>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end shadow-lg border border-slate-200 dark:border-slate-700 rounded-xl p-1.5 text-xs min-w-[265px]" id="<%= act.dropdownId %>" aria-labelledby="<%= act.id %>">
+              <div class="px-2 py-2 text-muted text-center">Đang tải...</div>
+            </div>
+          </div>
+        <% }) %>
+
+        <% if (navOtherGroups.length > 0) { %>
+          <div class="dropdown d-inline-flex">
+            <button
+              type="button"
+              class="tc-cmd-btn tc-cmd-btn-icon dropdown-toggle"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              title="Điều hướng nhanh"
+              aria-label="Điều hướng nhanh"
+            >
+              <i class="ti ti-compass"></i>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end tc-cmd-dropdown shadow-lg">
+              <% navOtherGroups.forEach(function(grp, gIdx) { %>
+                <% if (gIdx > 0) { %><div class="dropdown-divider my-1"></div><% } %>
+                <div class="tc-cmd-dropdown-header"><%= grp.title %></div>
+                <% (grp.actions || []).forEach(function(act) { %>
+                  <button
+                    type="button"
+                    class="dropdown-item tc-cmd-dropdown-item"
+                    id="<%= act.id %>"
+                    data-action="<%= act.action %>"
+                    title="<%= act.tooltip || act.title %>"
+                  >
+                    <i class="<%= act.icon %>"></i>
+                    <span><%= act.title %></span>
+                  </button>
+                <% }) %>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- SUBMENU EXPANDED VIEW: Shows X close button + active submenu items inline while hiding other actions -->
+  <div class="tc-cmd-submenu-view" id="tcRibbonSubmenuView" aria-live="polite">
+    <div class="tc-cmd-submenu-header">
+      <button
+        type="button"
+        class="tc-cmd-btn tc-cmd-close-btn"
+        id="btnCloseRibbonSubmenu"
+        title="Đóng menu và quay lại (Esc)"
+        aria-label="Đóng menu"
+      >
+        <i class="ti ti-x"></i>
+      </button>
+      <span class="tc-cmd-submenu-label" id="tcRibbonSubmenuLabel"></span>
+      <div class="tc-cmd-divider" aria-hidden="true"></div>
+    </div>
+
+    <div class="tc-cmd-submenu-items">
+      <% if (secondaryHomeGroups.length > 0) { %>
+        <div class="tc-cmd-submenu-panel" data-submenu-panel="operations">
           <% secondaryHomeGroups.forEach(function(grp, gIdx) { %>
-            <% if (gIdx > 0) { %><div class="dropdown-divider my-1"></div><% } %>
-            <div class="tc-cmd-dropdown-header"><%= grp.title %></div>
+            <% if (gIdx > 0) { %><div class="tc-cmd-divider" aria-hidden="true"></div><% } %>
             <% (grp.actions || []).forEach(function(act) { %>
               <button
                 type="button"
-                class="dropdown-item tc-cmd-dropdown-item <%= act.isDestructive ? 'is-danger' : '' %>"
+                class="tc-cmd-btn <%= act.isDestructive ? 'tc-cmd-btn-danger' : '' %>"
                 id="<%= act.id %>"
                 data-action="<%= act.action %>"
                 title="<%= act.tooltip || act.title %>"
@@ -107,37 +215,17 @@
             <% }) %>
           <% }) %>
         </div>
-      </div>
-    <% } %>
-  </div>
+      <% } %>
 
-  <div class="tc-cmd-divider" aria-hidden="true"></div>
-
-  <!-- 2. Middle: Workspace Domain Menus (Workflow, Publish, Versions, Presentation, Security, View) -->
-  <div class="tc-cmd-group tc-cmd-domains">
-    <% menuTabs.forEach(function(tab) { %>
-      <% const iconCls = tabIcons[tab.id] || 'ti-apps'; %>
-      <div class="dropdown d-inline-flex">
-        <button
-          type="button"
-          class="tc-cmd-btn tc-cmd-menu-trigger dropdown-toggle"
-          id="ribbon-tab-<%= tab.id %>"
-          data-bs-toggle="dropdown"
-          aria-expanded="false"
-          title="<%= tab.title %>"
-        >
-          <i class="ti <%= iconCls %>"></i>
-          <span><%= tab.title %></span>
-        </button>
-        <div class="dropdown-menu tc-cmd-dropdown shadow-lg">
+      <% menuTabs.forEach(function(tab) { %>
+        <div class="tc-cmd-submenu-panel" data-submenu-panel="<%= tab.id %>">
           <% if (tab.groups && tab.groups.length > 0) { %>
             <% tab.groups.forEach(function(grp, gIdx) { %>
-              <% if (gIdx > 0) { %><div class="dropdown-divider my-1"></div><% } %>
-              <div class="tc-cmd-dropdown-header"><%= grp.title %></div>
+              <% if (gIdx > 0) { %><div class="tc-cmd-divider" aria-hidden="true"></div><% } %>
               <% (grp.actions || []).forEach(function(act) { %>
                 <button
                   type="button"
-                  class="dropdown-item tc-cmd-dropdown-item <%= act.isDestructive ? 'is-danger' : '' %>"
+                  class="tc-cmd-btn <%= act.isDestructive ? 'tc-cmd-btn-danger' : '' %>"
                   id="<%= act.id %>"
                   data-action="<%= act.action %>"
                   title="<%= act.tooltip || act.title %>"
@@ -145,78 +233,16 @@
                   <i class="<%= act.icon %>"></i>
                   <span><%= act.title %></span>
                   <% if (act.badgeId) { %>
-                    <span id="<%= act.badgeId %>" class="badge bg-secondary-lt text-secondary rounded-pill ms-auto px-1.5 py-0 text-[10px] d-none">0</span>
+                    <span id="<%= act.badgeId %>" class="tc-cmd-badge d-none">0</span>
                   <% } %>
                 </button>
               <% }) %>
             <% }) %>
           <% } else { %>
-            <div class="px-3 py-2 text-muted small"><%= tab.phaseNotice || 'Đang cập nhật.' %></div>
+            <span class="text-muted text-xs px-2"><%= tab.phaseNotice || 'Đang cập nhật.' %></span>
           <% } %>
         </div>
-      </div>
-    <% }) %>
-  </div>
-
-  <!-- 3. Right: Compact Icon-Only Navigate Popovers (Open, Subitems, Favorites, Links) -->
-  <% if (navDirectDropdowns.length > 0 || navOtherGroups.length > 0) { %>
-    <div class="tc-cmd-group tc-cmd-right ms-auto">
-      <% navDirectDropdowns.forEach(function(act) { %>
-        <div class="dropdown d-inline-flex">
-          <button
-            type="button"
-            class="tc-cmd-btn tc-cmd-btn-icon position-relative"
-            id="<%= act.id %>"
-            data-action="<%= act.action %>"
-            data-bs-toggle="dropdown"
-            data-bs-auto-close="outside"
-            aria-expanded="false"
-            title="<%= act.title %> — <%= act.tooltip || '' %>"
-            aria-label="<%= act.title %>"
-          >
-            <i class="<%= act.icon %>"></i>
-            <% if (act.badgeId) { %>
-              <span id="<%= act.badgeId %>" class="tc-cmd-badge tc-cmd-badge-float d-none">0</span>
-            <% } %>
-          </button>
-          <div class="dropdown-menu dropdown-menu-end shadow-lg border border-slate-200 dark:border-slate-700 rounded-xl p-1.5 text-xs" style="min-width: 265px;" id="<%= act.dropdownId %>" aria-labelledby="<%= act.id %>">
-            <div class="px-2 py-2 text-muted text-center">Đang tải...</div>
-          </div>
-        </div>
       <% }) %>
-
-      <% if (navOtherGroups.length > 0) { %>
-        <div class="dropdown d-inline-flex">
-          <button
-            type="button"
-            class="tc-cmd-btn tc-cmd-btn-icon dropdown-toggle"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-            title="Điều hướng nhanh"
-            aria-label="Điều hướng nhanh"
-          >
-            <i class="ti ti-compass"></i>
-          </button>
-          <div class="dropdown-menu dropdown-menu-end tc-cmd-dropdown shadow-lg">
-            <% navOtherGroups.forEach(function(grp, gIdx) { %>
-              <% if (gIdx > 0) { %><div class="dropdown-divider my-1"></div><% } %>
-              <div class="tc-cmd-dropdown-header"><%= grp.title %></div>
-              <% (grp.actions || []).forEach(function(act) { %>
-                <button
-                  type="button"
-                  class="dropdown-item tc-cmd-dropdown-item"
-                  id="<%= act.id %>"
-                  data-action="<%= act.action %>"
-                  title="<%= act.tooltip || act.title %>"
-                >
-                  <i class="<%= act.icon %>"></i>
-                  <span><%= act.title %></span>
-                </button>
-              <% }) %>
-            <% }) %>
-          </div>
-        </div>
-      <% } %>
     </div>
-  <% } %>
+  </div>
 </div>

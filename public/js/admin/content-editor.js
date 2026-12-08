@@ -487,6 +487,10 @@ async function loadItemWorkspace(itemId, mode = 'content', lang = null, version 
     attachItemFormEvents();
     attachFolderViewEvents();
 
+    if (typeof window.applyQuickInfoState === 'function') {
+      window.applyQuickInfoState();
+    }
+
     if (document.getElementById('templateEditorWrapper')) {
       if (typeof window.initTemplateWorkspace === 'function') {
         window.initTemplateWorkspace();
@@ -512,6 +516,89 @@ function initRibbonEvents() {
 
     const action = btn.getAttribute('data-action');
     handleRibbonAction(action, btn);
+  });
+
+  initRibbonSubmenuExpansion();
+}
+
+/**
+ * Inline Submenu Expansion on Studio Command Bar (Drill-down + X close + Esc)
+ */
+function initRibbonSubmenuExpansion() {
+  const bar = document.getElementById('tcStudioCommandBar');
+  const labelEl = document.getElementById('tcRibbonSubmenuLabel');
+  const closeBtn = document.getElementById('btnCloseRibbonSubmenu');
+  if (!bar) return;
+
+  let closeTimer = null;
+
+  const openSubmenu = (key, title) => {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+      bar.classList.remove('is-submenu-closing');
+    }
+
+    const panels = bar.querySelectorAll('[data-submenu-panel]');
+    let activePanel = null;
+    panels.forEach((p) => {
+      const match = p.getAttribute('data-submenu-panel') === key;
+      p.classList.toggle('is-active', match);
+      if (match) activePanel = p;
+    });
+    if (!activePanel) return;
+
+    // Assign stagger index for cascading entrance animation
+    const btns = activePanel.querySelectorAll('.tc-cmd-btn');
+    btns.forEach((b, idx) => {
+      b.style.setProperty('--tc-btn-idx', String(Math.min(idx, 10)));
+    });
+
+    if (labelEl) {
+      labelEl.textContent = title || key;
+    }
+    bar.querySelectorAll('[data-submenu-trigger]').forEach((t) => {
+      t.setAttribute('aria-expanded', t.getAttribute('data-submenu-trigger') === key ? 'true' : 'false');
+    });
+    bar.classList.add('is-submenu-active');
+  };
+
+  const closeSubmenu = () => {
+    if (!bar.classList.contains('is-submenu-active') || bar.classList.contains('is-submenu-closing')) {
+      return;
+    }
+    bar.classList.add('is-submenu-closing');
+    closeTimer = setTimeout(() => {
+      bar.classList.remove('is-submenu-active', 'is-submenu-closing');
+      bar.querySelectorAll('[data-submenu-panel]').forEach((p) => p.classList.remove('is-active'));
+      bar.querySelectorAll('[data-submenu-trigger]').forEach((t) => t.setAttribute('aria-expanded', 'false'));
+      closeTimer = null;
+    }, 150);
+  };
+
+  bar.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-submenu-trigger]');
+    if (!trigger) return;
+    e.preventDefault();
+    const key = trigger.getAttribute('data-submenu-trigger');
+    const title = trigger.getAttribute('data-submenu-title') || trigger.textContent.trim();
+    openSubmenu(key, title);
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeSubmenu();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && bar.classList.contains('is-submenu-active')) {
+      const hasOpenModal = document.querySelector('.modal.show');
+      if (!hasOpenModal) {
+        closeSubmenu();
+      }
+    }
   });
 }
 

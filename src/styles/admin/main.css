@@ -3419,6 +3419,209 @@ textarea.form-control-sm {
   color: #fca5a5;
 }
 
+/* Inline Submenu Expansion (Single-Row Drill-Down + Spring Animations) */
+.tc-cmd-primary-view {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  animation: tcCmdPrimaryFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (max-width: 1023px) {
+  .tc-cmd-primary-view {
+    flex-wrap: wrap;
+  }
+}
+
+.tc-cmd-trigger-arrow {
+  font-size: 0.72rem !important;
+  opacity: 0.5;
+  margin-left: 1px;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease;
+}
+
+.tc-cmd-menu-trigger:hover .tc-cmd-trigger-arrow {
+  transform: translateX(2px);
+  opacity: 0.9;
+}
+
+.tc-cmd-submenu-view {
+  display: none;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  animation: tcCmdSubmenuFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes tcCmdPrimaryFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tcCmdSubmenuFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tcCmdItemPopIn {
+  from {
+    opacity: 0;
+    transform: translateX(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.tc-cmd-bar.is-submenu-active .tc-cmd-primary-view {
+  display: none;
+}
+
+.tc-cmd-bar.is-submenu-active .tc-cmd-submenu-view {
+  display: flex;
+}
+
+.tc-cmd-bar.is-submenu-closing .tc-cmd-submenu-view {
+  opacity: 0;
+  transform: translateX(10px);
+  pointer-events: none;
+}
+
+.tc-cmd-submenu-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tc-cmd-close-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tc-cmd-close-btn i {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
+}
+.tc-cmd-close-btn:hover {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+.tc-cmd-close-btn:hover i {
+  color: #dc2626;
+  transform: rotate(90deg);
+}
+.tc-cmd-close-btn:active {
+  transform: scale(0.92);
+}
+[data-bs-theme="dark"] .tc-cmd-close-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+[data-bs-theme="dark"] .tc-cmd-close-btn:hover {
+  background: rgba(220, 38, 38, 0.2);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #f87171;
+}
+[data-bs-theme="dark"] .tc-cmd-close-btn:hover i {
+  color: #f87171;
+}
+
+.tc-cmd-submenu-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #059669;
+  white-space: nowrap;
+}
+[data-bs-theme="dark"] .tc-cmd-submenu-label {
+  color: #34d399;
+}
+
+.tc-cmd-submenu-items {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tc-cmd-submenu-items::-webkit-scrollbar {
+  display: none;
+}
+
+.tc-cmd-submenu-panel {
+  display: none;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.tc-cmd-submenu-panel.is-active {
+  display: inline-flex;
+}
+.tc-cmd-submenu-panel.is-active .tc-cmd-btn {
+  animation: tcCmdItemPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--tc-btn-idx, 0) * 20ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-cmd-primary-view,
+  .tc-cmd-submenu-view,
+  .tc-cmd-submenu-panel.is-active .tc-cmd-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.tc-cmd-btn-danger {
+  color: #dc2626;
+}
+.tc-cmd-btn-danger i {
+  color: #dc2626;
+}
+.tc-cmd-btn-danger:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.tc-cmd-btn-danger:hover i {
+  color: #b91c1c;
+}
+[data-bs-theme="dark"] .tc-cmd-btn-danger {
+  color: #f87171;
+}
+[data-bs-theme="dark"] .tc-cmd-btn-danger i {
+  color: #f87171;
+}
+[data-bs-theme="dark"] .tc-cmd-btn-danger:hover {
+  background: rgba(220, 38, 38, 0.16);
+  color: #fca5a5;
+}
+
 /* ==========================================================================
    Treecraft Studio UI (Phase 3: Brand Hero, Login & Launchpad Surfaces)
    ========================================================================== */
