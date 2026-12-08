@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { runInTransaction } = require('../utils/dbTransaction');
 const Item = require('../models/Item');
 const PublishedItem = require('../models/PublishedItem');
 const Template = require('../models/Template');
@@ -1213,38 +1214,39 @@ const itemService = {
     const newPath = `${targetParent.path === '/' ? '' : targetParent.path}/${item.name}`;
     const newAncestors = [...(targetParent.ancestors || []), targetParent._id];
 
-    item.parentId = targetParent._id;
-    item.ancestors = newAncestors;
-    item.path = newPath;
-    item.updatedBy = userId;
-    await item.save();
+    await runInTransaction(async (session) => {
+      const sessionOpt = session ? { session } : {};
 
-    // Update path and ancestors for all descendants
-    const descendants = await Item.find({
-      ancestors: item._id,
-      deleted: false,
-    });
+      item.parentId = targetParent._id;
+      item.ancestors = newAncestors;
+      item.path = newPath;
+      item.updatedBy = userId;
+      await item.save(sessionOpt);
 
-    for (const desc of descendants) {
-      // 1. Update path
-      if (desc.path.startsWith(oldPath)) {
-        desc.path = newPath + desc.path.slice(oldPath.length);
-      }
-      // 2. Update ancestors: remove elements up to item._id, prepend newAncestors + item._id
-      const itemIndexInDesc = desc.ancestors.findIndex(
-        (a) => a.toString() === item._id.toString()
+      // Update path and ancestors for all descendants atomically
+      const descendants = await Item.find(
+        { ancestors: item._id, deleted: false },
+        null,
+        sessionOpt
       );
-      if (itemIndexInDesc !== -1) {
-        const remainingAncestors = desc.ancestors.slice(itemIndexInDesc);
-        desc.ancestors = [...newAncestors, ...remainingAncestors];
-      }
-      await desc.save();
-      // Keep Template.path in sync if descendant is a template
-      await Template.findByIdAndUpdate(desc._id, { path: desc.path });
-    }
 
-    // Keep moved item's Template.path in sync if it is a template
-    await Template.findByIdAndUpdate(item._id, { path: item.path });
+      for (const desc of descendants) {
+        if (desc.path.startsWith(oldPath)) {
+          desc.path = newPath + desc.path.slice(oldPath.length);
+        }
+        const itemIndexInDesc = desc.ancestors.findIndex(
+          (a) => a.toString() === item._id.toString()
+        );
+        if (itemIndexInDesc !== -1) {
+          const remainingAncestors = desc.ancestors.slice(itemIndexInDesc);
+          desc.ancestors = [...newAncestors, ...remainingAncestors];
+        }
+        await desc.save(sessionOpt);
+        await Template.findByIdAndUpdate(desc._id, { path: desc.path }, sessionOpt);
+      }
+
+      await Template.findByIdAndUpdate(item._id, { path: item.path }, sessionOpt);
+    });
 
     return this.getById(item._id);
   },

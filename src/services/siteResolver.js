@@ -127,16 +127,34 @@ class SiteResolver {
     // Deduplicate candidatePaths preserving order
     candidatePaths = Array.from(new Set(candidatePaths));
 
-    // 5. Query Web Store (PublishedItem) - Case Insensitive
+    // 5. Query Web Store (PublishedItem) via B-tree indexed pathLower (1 query instead of N regex COLLSCANs)
     let item = null;
-    for (const cPath of candidatePaths) {
-      const escaped = cPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
-      item = await PublishedItem.findOne({
-        path: { $regex: new RegExp(`^${escaped}$`, 'i') },
-        isDeleted: { $ne: true },
-      }).lean();
+    const lowerCandidates = candidatePaths.map((p) => p.toLowerCase());
+    const matchedDocs = await PublishedItem.find({
+      pathLower: { $in: lowerCandidates },
+      isDeleted: { $ne: true },
+    }).lean();
 
-      if (item) break;
+    if (matchedDocs.length > 0) {
+      for (const lp of lowerCandidates) {
+        const hit = matchedDocs.find((d) => (d.pathLower || (d.path || '').toLowerCase()) === lp);
+        if (hit) {
+          item = hit;
+          break;
+        }
+      }
+    }
+
+    // Legacy fallback if a test inserted docs without pathLower populated
+    if (!item && matchedDocs.length === 0) {
+      for (const cPath of candidatePaths) {
+        const escaped = cPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+        item = await PublishedItem.findOne({
+          path: { $regex: new RegExp(`^${escaped}$`, 'i') },
+          isDeleted: { $ne: true },
+        }).lean();
+        if (item) break;
+      }
     }
 
     // Fallback: Segment-by-segment hierarchical tree traversal scoped to Site Root
@@ -208,16 +226,15 @@ class SiteResolver {
     const siteStartPath = siteContext?.startItemPath || this.startItemPath;
     const siteRootPath = siteContext?.rootPath || branding.PATHS.CONTENT;
 
-    // Start node: Site Start Item first, then Site Root
+    // Start node: Site Start Item first, then Site Root (B-tree indexed pathLower)
     let currentParent = await PublishedItem.findOne({
-      path: { $regex: new RegExp(`^${siteStartPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}$`, 'i') },
+      pathLower: siteStartPath.toLowerCase(),
       isDeleted: { $ne: true },
     }).lean();
 
     if (!currentParent) {
-      const rootEscaped = siteRootPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
       currentParent = await PublishedItem.findOne({
-        path: { $regex: new RegExp(`^${rootEscaped}$`, 'i') },
+        pathLower: siteRootPath.toLowerCase(),
         isDeleted: { $ne: true },
       }).lean();
     }

@@ -37,27 +37,30 @@ class WebItemService {
   async getByPath(path) {
     if (!path) return null;
     const cleanPath = path.trim().replace(/\/+$/, '') || '/';
-    // Case-insensitive match or exact trimmed match
-    let item = await PublishedItem.findOne({
-      path: { $regex: new RegExp(`^${cleanPath}$`, 'i') },
+    const cleanLower = cleanPath.toLowerCase();
+
+    const candidates = [cleanLower];
+    if (cleanLower.startsWith('/root')) {
+      const alt = (branding.PATHS.ROOT + cleanPath.slice('/root'.length)).toLowerCase();
+      if (alt !== cleanLower) candidates.push(alt);
+    } else if (cleanLower.startsWith(branding.PATHS.ROOT.toLowerCase())) {
+      const alt = ('/root' + cleanPath.slice(branding.PATHS.ROOT.length)).toLowerCase();
+      if (alt !== cleanLower) candidates.push(alt);
+    }
+
+    // Fast O(log N) B-tree index lookup on pathLower
+    const item = await PublishedItem.findOne({
+      pathLower: { $in: candidates },
       isDeleted: { $ne: true },
     }).lean();
+    if (item) return item;
 
-    if (!item) {
-      let altPath = null;
-      if (cleanPath.toLowerCase().startsWith('/root')) {
-        altPath = branding.PATHS.ROOT + cleanPath.slice('/root'.length);
-      } else if (cleanPath.toLowerCase().startsWith(branding.PATHS.ROOT.toLowerCase())) {
-        altPath = '/root' + cleanPath.slice(branding.PATHS.ROOT.length);
-      }
-      if (altPath) {
-        item = await PublishedItem.findOne({
-          path: { $regex: new RegExp(`^${altPath}$`, 'i') },
-          isDeleted: { $ne: true },
-        }).lean();
-      }
-    }
-    return item;
+    // Fallback for legacy unmigrated docs
+    const escaped = cleanPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+    return PublishedItem.findOne({
+      path: { $regex: new RegExp(`^${escaped}$`, 'i') },
+      isDeleted: { $ne: true },
+    }).lean();
   }
 
   /**

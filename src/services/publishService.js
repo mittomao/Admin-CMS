@@ -32,8 +32,9 @@ class PublishService {
     const itemsToInspect = [root];
 
     if (options.includeSubitems) {
+      const escapedRootLower = (root.pathLower || root.path || '').toLowerCase().replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
       const descendants = await Item.find({
-        path: { $regex: new RegExp(`^${root.path}/`, 'i') },
+        pathLower: { $regex: new RegExp(`^${escapedRootLower}/`) },
         deleted: { $ne: true },
         isDeleted: { $ne: true },
       }).lean();

@@ -96,6 +96,12 @@ const publishedItemSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    pathLower: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+    },
     sortOrder: {
       type: Number,
       default: 100,
@@ -157,6 +163,7 @@ const publishedItemSchema = new mongoose.Schema(
 
 // Indexes optimizing Public Site Renderer (GĐ 10) queries
 publishedItemSchema.index({ path: 1 }, { unique: true });
+publishedItemSchema.index({ pathLower: 1, isDeleted: 1 });
 publishedItemSchema.index({ parentId: 1, sortOrder: 1, isDeleted: 1 });
 publishedItemSchema.index({ ancestors: 1 });
 publishedItemSchema.index({ templateId: 1 });
@@ -199,6 +206,33 @@ publishedItemSchema.methods.getFieldValue = function (fieldId, fieldName, langCo
 
   return undefined;
 };
+
+function syncPublishedPathLowerOnUpdate(next) {
+  const update = this.getUpdate();
+  if (update && typeof update === 'object') {
+    const nextPath = update.path || (update.$set && update.$set.path);
+    if (typeof nextPath === 'string' && nextPath.trim()) {
+      const lowered = nextPath.trim().toLowerCase();
+      if (update.$set) {
+        update.$set.pathLower = lowered;
+      } else {
+        update.pathLower = lowered;
+      }
+    }
+  }
+  if (typeof next === 'function') next();
+}
+
+publishedItemSchema.pre('validate', function (next) {
+  if (typeof this.path === 'string') {
+    this.pathLower = this.path.trim().toLowerCase();
+  }
+  if (typeof next === 'function') next();
+});
+publishedItemSchema.pre('findOneAndUpdate', syncPublishedPathLowerOnUpdate);
+publishedItemSchema.pre('updateOne', syncPublishedPathLowerOnUpdate);
+publishedItemSchema.pre('updateMany', syncPublishedPathLowerOnUpdate);
+publishedItemSchema.pre('replaceOne', syncPublishedPathLowerOnUpdate);
 
 const PublishedItem = mongoose.model('PublishedItem', publishedItemSchema);
 

@@ -168,6 +168,12 @@ const itemSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    pathLower: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+    },
     sortOrder: {
       type: Number,
       default: 100,
@@ -338,6 +344,7 @@ const itemSchema = new mongoose.Schema(
 // Indexes for high performance hierarchical and multilingual queries
 itemSchema.index({ parentId: 1, sortOrder: 1, deleted: 1 });
 itemSchema.index({ path: 1, deleted: 1 });
+itemSchema.index({ pathLower: 1, deleted: 1 });
 itemSchema.index({ ancestors: 1 });
 itemSchema.index({ templateId: 1 });
 itemSchema.index({ deleted: 1, deletedAt: -1 });
@@ -385,6 +392,42 @@ itemSchema.methods.getVersion = function (langCode = 'vi', versionNumber = 1) {
   const vNum = parseInt(versionNumber, 10) || 1;
   return lang.versions.find((v) => v.version === vNum) || null;
 };
+
+function syncPathLowerOnUpdate(next) {
+  const update = this.getUpdate();
+  if (update && typeof update === 'object') {
+    const nextPath = update.path || (update.$set && update.$set.path);
+    if (typeof nextPath === 'string' && nextPath.trim()) {
+      const lowered = nextPath.trim().toLowerCase();
+      if (update.$set) {
+        update.$set.pathLower = lowered;
+      } else {
+        update.pathLower = lowered;
+      }
+    }
+  }
+  if (typeof next === 'function') next();
+}
+
+itemSchema.pre('validate', function (next) {
+  if (typeof this.path === 'string') {
+    this.pathLower = this.path.trim().toLowerCase();
+  }
+  if (typeof next === 'function') next();
+});
+itemSchema.pre('findOneAndUpdate', syncPathLowerOnUpdate);
+itemSchema.pre('updateOne', syncPathLowerOnUpdate);
+itemSchema.pre('updateMany', syncPathLowerOnUpdate);
+itemSchema.pre('insertMany', function (next, docs) {
+  if (Array.isArray(docs)) {
+    for (const d of docs) {
+      if (d && typeof d.path === 'string') {
+        d.pathLower = d.path.trim().toLowerCase();
+      }
+    }
+  }
+  if (typeof next === 'function') next();
+});
 
 const Item = mongoose.model('Item', itemSchema);
 

@@ -2,7 +2,7 @@ services:
   mongo:
     image: mongo:8.0
     container_name: treecraft-mongo-dev
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "${MONGO_CACHE_SIZE_GB:-0.5}"]
     ports:
       # Bind strictly to local loopback interface for maximum security
       - "127.0.0.1:27017:27017"

@@ -174,12 +174,12 @@ class SiteController {
 
       const siteRootPath = req.siteContext?.rootPath || branding.PATHS.CONTENT || '/root/content';
       const siteStartPath = req.siteContext?.startItemPath || branding.PATHS.HOME || '/root/content/Home';
-      const escapedRoot = siteRootPath.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+      const escapedRootLower = siteRootPath.toLowerCase().replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
 
-      // Query only published pages strictly inside this site's rootPath
-      const contentPattern = new RegExp(`^${escapedRoot}(/|$)`, 'i');
+      // Query only published pages strictly inside this site's rootPath using B-tree indexed pathLower prefix
+      const contentPattern = new RegExp(`^${escapedRootLower}(/|$)`);
       const publishedPages = await PublishedItem.find({
-        path: { $regex: contentPattern },
+        pathLower: { $regex: contentPattern },
         isDeleted: { $ne: true },
       }).lean();
 
