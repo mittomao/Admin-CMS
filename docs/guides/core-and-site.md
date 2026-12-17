@@ -67,14 +67,20 @@ git submodule add https://github.com/organization/treecraft-core.git core
 
 Chạy lệnh init qua Node.js trực tiếp từ thư mục `core/bin`:
 
-**Chế độ Tương tác (Interactive Mode):**
+**Chế độ Mặc định — Web Setup Wizard (Trực quan trên trình duyệt):**
 ```bash
 node core/bin/treecraft.js init
 ```
-CLI sẽ tự động nhận diện tên thư mục hiện tại làm tên dự án mặc định, sau đó hỏi xác nhận:
-- **Project Name:** Mặc định là tên thư mục hiện tại (ví dụ: `my-portal`).
-- **Project Slug:** Tự động chuẩn hoá thành snake_case để đặt tên Database: `treecraft_<slug>` (ví dụ: `treecraft_my_portal`).
-- **Port & MongoDB URI:** Cổng chạy server (mặc định: `4000`) và kết nối MongoDB cục bộ (mặc định: `mongodb://127.0.0.1:27017`).
+CLI tự động khởi chạy một Setup Server nội bộ (0-dependency `node:http` trên `127.0.0.1` kèm One-Time Token bảo mật) và mở trình duyệt qua 4 bước cấu hình trực quan:
+- **Bước 1 (Website):** Tên dự án, Slug (`treecraft_<slug>`), Port (`4000`), tùy chọn sinh `docker-compose.yml` độc lập.
+- **Bước 2 (Database & Media):** MongoDB URI kèm nút **Kiểm tra kết nối**, chọn Media Storage (`local` / `s3` MinIO-R2 / `cloudinary`).
+- **Bước 3 (Admin):** Tạo tài khoản quản trị viên với công cụ sinh mật khẩu mạnh.
+- **Bước 4 (Khởi tạo & Chạy ngay):** Stream tiến trình cài đặt real-time và hỗ trợ bấm nút bật thẳng server phát triển để chuyển sang `/admin`.
+
+**Chế độ Terminal CLI (Dành cho SSH / server không có trình duyệt):**
+```bash
+node core/bin/treecraft.js init --cli
+```
 
 **Chế độ Tự động Nhanh (--yes / Thích hợp cho CI/CD hoặc chạy nhanh):**
 ```bash

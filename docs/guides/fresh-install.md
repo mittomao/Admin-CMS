@@ -51,19 +51,22 @@ git submodule update --init --recursive
 
 ---
 
-### Bước 2: Khởi tạo dự án bằng CLI tương tác
+### Bước 2: Khởi tạo dự án bằng Web Setup Wizard (Trực quan trên trình duyệt)
 
 Chạy lệnh khởi tạo tự động từ Core CLI:
 ```bash
 node core/bin/treecraft.js init
 ```
-CLI sẽ tự động nhận diện tên thư mục, hướng dẫn bạn nhập:
-1. **Tên dự án (Project Name):** Mặc định theo tên thư mục hiện tại.
-2. **Slug & Tên Database:** Tự động sinh `treecraft_<slug>`.
-3. **Cổng mạng (PORT):** Mặc định `4000`.
-4. **MongoDB Connection URI:** Mặc định `mongodb://127.0.0.1:27017`.
+Lệnh sẽ khởi chạy **Treecraft Web Setup Wizard** (0-dependency, chỉ lắng nghe `127.0.0.1` kèm One-Time Token bảo mật) và tự động mở trình duyệt qua 4 bước trực quan:
+1. **Thông tin Website:** Tên dự án, Slug (tự sinh tên DB `treecraft_<slug>`), Cổng mạng (`4000`), tùy chọn tạo `docker-compose.yml` độc lập (MongoDB + MinIO).
+2. **Database & Media Storage:** MongoDB URI + nút **Kiểm tra kết nối trực tiếp**, chọn kho lưu ảnh (`Local Disk`, `MinIO / S3 / R2`, hoặc `Cloudinary`).
+3. **Tài khoản Quản trị viên:** Thiết lập Username & Mật khẩu Admin (có thanh đo độ mạnh & nút tạo ngẫu nhiên).
+4. **Khởi tạo Live Stream:** Theo dõi tiến trình 6 bước + log thực tế theo thời gian thực và bấm **"Khởi động Treecraft & Mở Admin"** để chạy thẳng server dev.
 
-*(Nếu muốn khởi tạo tự động không cần hỏi, thêm cờ `--yes`: `node core/bin/treecraft.js init --yes`)*
+> **Các chế độ dòng lệnh (cho SSH / CI-CD):**
+> - Hỏi-đáp trực tiếp trên terminal (không mở trình duyệt): `node core/bin/treecraft.js init --cli`
+> - Tự động 100% không cần hỏi: `node core/bin/treecraft.js init --yes`
+> - Tùy chọn cổng Wizard / không tự mở trình duyệt: `--wizard-port 4173 --no-open`
 
 ---
 

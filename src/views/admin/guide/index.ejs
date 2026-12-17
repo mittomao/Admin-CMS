@@ -217,10 +217,10 @@
               Chạy <code class="font-mono">npm run add:component -- PricingTable</code> (hoặc thêm <code class="font-mono">--fields "Title:text,Banner:image,Items:repeater"</code> / <code class="font-mono">--empty</code>) để tự động sinh <strong>Component Template</strong> (Section <code class="font-mono">Config</code> + Auto-Icon), <strong>Rendering Item</strong>, file <strong>EJS chuẩn</strong> và xuất sẵn YAML.
             </p>
           </div>
-          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="init site mới submodule with-docker docker compose mongodb minio">
-            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-brand-docker text-sky-600"></i> Khởi tạo Site mới (<code class="font-mono">treecraft init</code> &amp; <code class="font-mono">--with-docker</code>)</div>
+          <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="init site mới web setup wizard trình duyệt submodule with-docker docker compose mongodb minio cli">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i class="ti ti-browser-check text-emerald-600"></i> Khởi tạo Site trực quan (<code class="font-mono">treecraft init</code> — Web Setup Wizard)</div>
             <p class="text-slate-600 dark:text-slate-400 m-0 leading-relaxed">
-              Chạy <code class="font-mono">node core/bin/treecraft.js init</code> để tạo dự án Site tách biệt (dùng chung MongoDB/MinIO trên máy dev). Thêm cờ <code class="font-mono">--with-docker</code> khi cần sinh riêng <code class="font-mono">docker-compose.yml</code> (MongoDB + MinIO cô lập theo slug) để bàn giao độc lập.
+              Chạy <code class="font-mono">node core/bin/treecraft.js init</code> để mở <strong>Web Setup Wizard 4 bước</strong> trên trình duyệt (test kết nối MongoDB, chọn Media Storage, tạo tài khoản Admin, tùy chọn sinh <code class="font-mono">docker-compose.yml</code> và bấm chạy thẳng server). Dùng cờ <code class="font-mono">--cli</code> cho SSH hoặc <code class="font-mono">--yes</code> cho CI/CD.
             </p>
           </div>
           <div class="guide-searchable p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5" data-search="media storage local minio s3 r2 cloudinary storage_provider /media">
